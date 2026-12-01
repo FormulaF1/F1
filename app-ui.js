@@ -331,20 +331,6 @@ function updateSelectorHeaderTitle(slotId) {
   }
 }
 
-function updateSelectorHeaderTitle(slotId) {
-  const titles = { 
-    'pos1': 'P1 (อันดับที่ 1)', 
-    'pos2': 'P2 (อันดับที่ 2)', 
-    'pos3': 'P3 (อันดับที่ 3)', 
-    'pos4': 'P4 (อันดับที่ 4)', 
-    'posFL': 'Fastest Lap' 
-  };
-  const titleEl = document.getElementById('driverSelectorTitle');
-  if (titleEl) {
-    titleEl.innerHTML = '<i class="fa-solid fa-helmet-safety text-danger me-2"></i>เลือกนักแข่งสำหรับ ' + (titles[slotId] || '');
-  }
-}
-
 function openDriverSelector(slotId) {
   triggerHaptic();
   currentSelectingSlot = slotId;
@@ -710,25 +696,16 @@ function renderUI(data) {
         return '<option value="' + item.id + '" data-type="' + item.type + '" data-dl="' + item.deadline + '" data-sprint-id="' + item.sprintId + '">' + item.label + '</option>';
       }).join('');
     
-    if (currentSelected && mergedOpenRaces.some(function(r) { return r.id === currentSelected; })) {
+        if (currentSelected && mergedOpenRaces.some(function(r) { return r.id === currentSelected; })) {
       selRace.value = currentSelected;
     } else if (!currentSelected && mergedOpenRaces.length === 1) {
       selRace.value = mergedOpenRaces[0].id;
       setTimeout(onRaceChange, 100); 
     }
   }
- 
-    selRace.innerHTML = '<option value="" disabled selected>-- เลือกสนาม --</option>' + openRaces.map(function(r) { return '<option value="' + r.id + '" data-type="' + r.type + '" data-dl="' + r.deadline + '">🟢 ' + r.name + '</option>'; }).join('');
-    
-    if (currentSelected && openRaces.some(function(r) { return r.id === currentSelected; })) {
-      selRace.value = currentSelected;
-    } else if (!currentSelected && openRaces.length === 1) {
-      selRace.value = openRaces[0].id;
-      setTimeout(onRaceChange, 100); 
-    }
-  }
 
   const allRaceOpts = '<option value="" disabled selected>-- เลือกสนาม --</option>' + globalRaces.map(function(r) { return '<option value="' + r.id + '" data-type="' + r.type + '">' + (r.status === 'OPEN' ? '🔴' : (r.status === 'CALCULATED' ? '🏁' : '⚡')) + ' ' + r.name + '</option>'; }).join('');
+
   ['selCommRace','adminRace','adRaceDead','adRaceCheck','adMediaRace','selCenterRace','sel2025Race', 'selFinishedRace'].forEach(function(id) { let el = document.getElementById(id); if(el) el.innerHTML = allRaceOpts; });
 
   if (globalRaces.length > 0) { document.getElementById('adMediaRace').value = globalRaces[0].id; onAdminMediaRaceChange(); }
