@@ -166,6 +166,114 @@ function buildDriverGrid() {
   container.innerHTML = html;
 }
 
+let pairedSprintRaceId = null; // เก็บรหัสสนาม Sprint ที่จับคู่กับสนาม Main ในสัปดาห์เดียวกัน
+
+// สร้างกล่องเลือกนักแข่ง Sprint P1-P4 แทรกเหนือกล่อง Main Race อัตโนมัติ (ไม่ต้องแก้ index.html)
+function ensureSprintComboDOM() {
+  if (document.getElementById('sprintComboWrapper')) return;
+  const cardPos1 = document.getElementById('card-pos1');
+  if (!cardPos1) return;
+
+  // หาจุดแทรกเหนือการ์ด P1 ของ Main Race
+  const mainGridParent = cardPos1.closest('.row') || cardPos1.parentElement;
+  if (!mainGridParent || !mainGridParent.parentNode) return;
+
+  const sprintWrap = document.createElement('div');
+  sprintWrap.id = 'sprintComboWrapper';
+  sprintWrap.style.display = 'none';
+  sprintWrap.className = 'mb-3';
+
+  let cardsHtml = '';
+  const spMeta = [
+    { id: 'spPos1', lbl: 'SPRINT P1', badgeBg: '#f59e0b', txtColor: '#000' },
+    { id: 'spPos2', lbl: 'SPRINT P2', badgeBg: '#cbd5e1', txtColor: '#000' },
+    { id: 'spPos3', lbl: 'SPRINT P3', badgeBg: '#fb923c', txtColor: '#000' },
+    { id: 'spPos4', lbl: 'SPRINT P4', badgeBg: '#334155', txtColor: '#fff' }
+  ];
+
+  spMeta.forEach(function(m) {
+    // คัดลอกโครงสร้างการ์ดต้นฉบับจาก card-pos1 เพื่อให้ดีไซน์เหมือนกัน 100%
+    const clone = cardPos1.cloneNode(true);
+    clone.id = 'card-' + m.id;
+    clone.classList.remove('filled');
+    clone.setAttribute('onclick', "openDriverSelector('" + m.id + "')");
+
+    const sel = clone.querySelector('select');
+    if (sel) sel.remove();
+
+    const nameEl = clone.querySelector('#name-pos1');
+    if (nameEl) { nameEl.id = 'name-' + m.id; nameEl.innerText = ''; }
+    const teamEl = clone.querySelector('#team-pos1');
+    if (teamEl) { teamEl.id = 'team-' + m.id; teamEl.innerText = ''; }
+    const imgEl = clone.querySelector('#img-pos1');
+    if (imgEl) { imgEl.id = 'img-' + m.id; imgEl.src = ''; }
+    const wmEl = clone.querySelector('#watermark-pos1');
+    if (wmEl) { wmEl.id = 'watermark-' + m.id; wmEl.src = ''; }
+
+    const emptySt = clone.querySelector('.slot-empty-state');
+    const filledSt = clone.querySelector('.slot-filled-state');
+    if (emptySt) emptySt.classList.remove('d-none');
+    if (filledSt) filledSt.classList.add('d-none');
+
+    // เปลี่ยนป้ายกำกับบนการ์ดเป็น SPRINT P1..P4
+    clone.querySelectorAll('.slot-pos-badge, .pos-tag, .badge').forEach(function(b) {
+      if (/P1|1ST/i.test(b.textContent)) {
+        b.textContent = m.lbl;
+        b.style.background = m.badgeBg;
+        b.style.color = m.txtColor;
+      }
+    });
+
+    const colWrap = document.createElement('div');
+    colWrap.className = cardPos1.parentElement !== mainGridParent ? cardPos1.parentElement.className : 'col-6 mb-2';
+    colWrap.appendChild(clone);
+    cardsHtml += colWrap.outerHTML + '<input type="hidden" id="' + m.id + '" value="">';
+  });
+
+  sprintWrap.innerHTML =
+    '<div class="d-flex justify-content-between align-items-center mb-2 px-1">' +
+      '<span class="fw-bold f1-font text-info" style="font-size:0.9rem; letter-spacing:0.8px;"><i class="fa-solid fa-bolt me-1"></i>PART 1: SPRINT RACE (P1 - P4)</span>' +
+      '<span class="badge bg-info text-dark" style="font-size:0.68rem;">SPRINT</span>' +
+    '</div>' +
+    '<div class="' + (mainGridParent.className || 'row g-2') + '">' + cardsHtml + '</div>' +
+    '<hr class="border-secondary my-3 opacity-25">' +
+    '<div class="d-flex justify-content-between align-items-center mb-2 px-1">' +
+      '<span class="fw-bold f1-font text-warning" style="font-size:0.9rem; letter-spacing:0.8px;"><i class="fa-solid fa-flag-checkered me-1"></i>PART 2: MAIN GRAND PRIX</span>' +
+      '<button type="button" class="btn btn-xs btn-outline-warning py-0 px-2" style="font-size:0.72rem; border-radius:20px;" onclick="copySprintToMainPicks()">' +
+        '<i class="fa-regular fa-copy me-1"></i>ใช้ P1-P4 เดียวกับ Sprint' +
+      '</button>' +
+    '</div>';
+
+  mainGridParent.parentNode.insertBefore(sprintWrap, mainGridParent);
+}
+
+function copySprintToMainPicks() {
+  triggerHaptic();
+  const pairs = [['spPos1', 'pos1'], ['spPos2', 'pos2'], ['spPos3', 'pos3'], ['spPos4', 'pos4']];
+  let copied = 0;
+  pairs.forEach(function(pair) {
+    const val = document.getElementById(pair[0]) ? document.getElementById(pair[0]).value : '';
+    if (val) {
+      const dst = document.getElementById(pair[1]);
+      if (dst) dst.value = val;
+      updateCardUI(pair[1], val);
+      copied++;
+    }
+  });
+  refreshDriverGridBadges();
+  if (copied > 0) showToast('คัดลอก P1-P4 จาก Sprint ลง Main Race แล้ว! (อย่าลืมเลือก Fastest Lap)', 'success');
+  else showToast('กรุณาเลือกนักแข่งฝั่ง Sprint ก่อนครับ', 'error');
+}
+
+function getActiveSlotSequence() {
+  if (pairedSprintRaceId) {
+    return ['spPos1', 'spPos2', 'spPos3', 'spPos4', 'pos1', 'pos2', 'pos3', 'pos4', 'posFL'];
+  }
+  const flWrapper = document.getElementById('flWrapper');
+  const isSprintOnly = flWrapper && flWrapper.style.display === 'none';
+  return isSprintOnly ? ['pos1', 'pos2', 'pos3', 'pos4'] : ['pos1', 'pos2', 'pos3', 'pos4', 'posFL'];
+}
+
 function refreshDriverGridBadges() {
   document.querySelectorAll('.driver-pick-btn').forEach(function(btn) {
     btn.classList.remove('already-selected');
@@ -173,14 +281,22 @@ function refreshDriverGridBadges() {
     if (badgeContainer) badgeContainer.innerHTML = '';
   });
 
-  const currentPicks = {
+  const isSelectingSprint = currentSelectingSlot && currentSelectingSlot.indexOf('spPos') === 0;
+  const currentPicks = isSelectingSprint ? {
+    'p1': document.getElementById('spPos1') ? document.getElementById('spPos1').value : '',
+    'p2': document.getElementById('spPos2') ? document.getElementById('spPos2').value : '',
+    'p3': document.getElementById('spPos3') ? document.getElementById('spPos3').value : '',
+    'p4': document.getElementById('spPos4') ? document.getElementById('spPos4').value : ''
+  } : {
     'p1': document.getElementById('pos1') ? document.getElementById('pos1').value : '',
     'p2': document.getElementById('pos2') ? document.getElementById('pos2').value : '',
     'p3': document.getElementById('pos3') ? document.getElementById('pos3').value : '',
     'p4': document.getElementById('pos4') ? document.getElementById('pos4').value : '',
     'pfl': document.getElementById('posFL') ? document.getElementById('posFL').value : ''
   };
-  const posLabels = { 'p1': 'P1', 'p2': 'P2', 'p3': 'P3', 'p4': 'P4', 'pfl': 'FL' };
+  const posLabels = isSelectingSprint
+    ? { 'p1': 'SP1', 'p2': 'SP2', 'p3': 'SP3', 'p4': 'SP4' }
+    : { 'p1': 'P1', 'p2': 'P2', 'p3': 'P3', 'p4': 'P4', 'pfl': 'FL' };
 
   Object.keys(currentPicks).forEach(function(pos) {
     const driverName = currentPicks[pos];
@@ -195,6 +311,24 @@ function refreshDriverGridBadges() {
       }
     }
   });
+}
+
+function updateSelectorHeaderTitle(slotId) {
+  const titles = { 
+    'spPos1': '⚡ SPRINT P1 (อันดับที่ 1)',
+    'spPos2': '⚡ SPRINT P2 (อันดับที่ 2)',
+    'spPos3': '⚡ SPRINT P3 (อันดับที่ 3)',
+    'spPos4': '⚡ SPRINT P4 (อันดับที่ 4)',
+    'pos1': (pairedSprintRaceId ? '🏁 MAIN ' : '') + 'P1 (อันดับที่ 1)', 
+    'pos2': (pairedSprintRaceId ? '🏁 MAIN ' : '') + 'P2 (อันดับที่ 2)', 
+    'pos3': (pairedSprintRaceId ? '🏁 MAIN ' : '') + 'P3 (อันดับที่ 3)', 
+    'pos4': (pairedSprintRaceId ? '🏁 MAIN ' : '') + 'P4 (อันดับที่ 4)', 
+    'posFL': 'Fastest Lap' 
+  };
+  const titleEl = document.getElementById('driverSelectorTitle');
+  if (titleEl) {
+    titleEl.innerHTML = '<i class="fa-solid fa-helmet-safety text-danger me-2"></i>เลือกนักแข่งสำหรับ ' + (titles[slotId] || '');
+  }
 }
 
 function updateSelectorHeaderTitle(slotId) {
@@ -239,9 +373,7 @@ function confirmSelectDriver(driverName, skipAssignCurrent) {
     updateCardUI(currentSelectingSlot, driverName);
   }
 
-  const flWrapper = document.getElementById('flWrapper');
-  const isSprint = flWrapper && flWrapper.style.display === 'none';
-  const slotSequence = isSprint ? ['pos1', 'pos2', 'pos3', 'pos4'] : ['pos1', 'pos2', 'pos3', 'pos4', 'posFL'];
+    const slotSequence = getActiveSlotSequence();
   const currentIndex = slotSequence.indexOf(currentSelectingSlot);
 
   // วิ่งหาช่องถัดไปที่ยังว่างอยู่ (ถ้าบางช่องถูกกดเหมาไปแล้วจะข้ามให้อัตโนมัติ)
@@ -528,11 +660,64 @@ function renderUI(data) {
   }
   updateUserSessionUI();
 
-  const openRaces = globalRaces.filter(function(r) { return r.status === 'OPEN'; });
+    const openRaces = globalRaces.filter(function(r) { return r.status === 'OPEN'; });
   const selRace = document.getElementById('selRace');
   
   if (selRace) {
-    const currentSelected = selRace.value; 
+    const currentSelected = selRace.value;
+    // จับคู่สนาม Rxx-SPRINT เข้ากับ Rxx-MAIN ของรอบเดียวกันเพื่อไม่ต้องเลือกสนามแยก 2 ครั้ง
+    const sprintMapByPrefix = {};
+    openRaces.forEach(function(r) {
+      if (r.type === 'Sprint' || /-SPRINT$/i.test(r.id)) {
+        const prefix = r.id.replace(/-SPRINT$/i, '');
+        sprintMapByPrefix[prefix] = r;
+      }
+    });
+
+    const mergedOpenRaces = [];
+    openRaces.forEach(function(r) {
+      const isSp = (r.type === 'Sprint' || /-SPRINT$/i.test(r.id));
+      const prefix = r.id.replace(/-(MAIN|SPRINT)$/i, '');
+      const hasMainOpen = openRaces.some(function(m) {
+        return m.id !== r.id && m.id.replace(/-(MAIN|SPRINT)$/i, '') === prefix && (m.type === 'Main' || /-MAIN$/i.test(m.id));
+      });
+      // ถ้ามี Main Race ของสนามเดียวกันเปิดอยู่แล้ว ให้ซ่อนแถว Sprint ออกจาก Dropdown แล้วผูกไว้ใน Main แทน
+      if (isSp && hasMainOpen) return;
+
+      const pairedSp = (!isSp && sprintMapByPrefix[prefix]) ? sprintMapByPrefix[prefix] : null;
+      // ใช้เวลาปิดรับที่เร็วกว่าเป็นตัวนับถอยหลังหลัก (เช่น เวลาปิดรับ Sprint)
+      let effectiveDl = r.deadline || '';
+      if (pairedSp && pairedSp.deadline) {
+        const dMain = parseThaiDeadline(r.deadline);
+        const dSp = parseThaiDeadline(pairedSp.deadline);
+        if (dSp && (!dMain || dSp < dMain)) effectiveDl = pairedSp.deadline;
+      }
+      const cleanLabel = pairedSp
+        ? ('🟢 ⚡ ' + r.name.replace(/\s*\(\s*main(?:\s*gp|\s*race)?\s*\)/gi, '').trim() + ' (Sprint + Main Race)')
+        : ('🟢 ' + r.name);
+
+      mergedOpenRaces.push({
+        id: r.id,
+        type: r.type,
+        deadline: effectiveDl,
+        sprintId: pairedSp ? pairedSp.id : '',
+        label: cleanLabel
+      });
+    });
+
+    selRace.innerHTML = '<option value="" disabled selected>-- เลือกสนาม --</option>' +
+      mergedOpenRaces.map(function(item) {
+        return '<option value="' + item.id + '" data-type="' + item.type + '" data-dl="' + item.deadline + '" data-sprint-id="' + item.sprintId + '">' + item.label + '</option>';
+      }).join('');
+    
+    if (currentSelected && mergedOpenRaces.some(function(r) { return r.id === currentSelected; })) {
+      selRace.value = currentSelected;
+    } else if (!currentSelected && mergedOpenRaces.length === 1) {
+      selRace.value = mergedOpenRaces[0].id;
+      setTimeout(onRaceChange, 100); 
+    }
+  }
+ 
     selRace.innerHTML = '<option value="" disabled selected>-- เลือกสนาม --</option>' + openRaces.map(function(r) { return '<option value="' + r.id + '" data-type="' + r.type + '" data-dl="' + r.deadline + '">🟢 ' + r.name + '</option>'; }).join('');
     
     if (currentSelected && openRaces.some(function(r) { return r.id === currentSelected; })) {
@@ -737,9 +922,19 @@ function onRaceChange() {
   const rSel = document.getElementById('selRace'); 
   const opt = rSel.options[rSel.selectedIndex]; 
   if (!opt || !opt.value) return;
+
+  ensureSprintComboDOM();
+
   const raceId = opt.value; 
-  const isSprint = opt.dataset.type === 'Sprint'; 
-  document.getElementById('flWrapper').style.display = isSprint ? 'none' : 'block';
+  pairedSprintRaceId = (opt.dataset.sprintId || '').trim() || null;
+
+  const sprintWrap = document.getElementById('sprintComboWrapper');
+  if (sprintWrap) {
+    sprintWrap.style.display = pairedSprintRaceId ? 'block' : 'none';
+  }
+
+  const isSprintOnly = !pairedSprintRaceId && opt.dataset.type === 'Sprint'; 
+  document.getElementById('flWrapper').style.display = isSprintOnly ? 'none' : 'block';
   
   let rawDl = (opt.dataset.dl || "").trim(); 
   currentDeadline = parseThaiDeadline(rawDl);
@@ -758,7 +953,7 @@ function onRaceChange() {
     }
   }
 
-  ['pos1','pos2','pos3','pos4','posFL'].forEach(function(id) { 
+  ['spPos1','spPos2','spPos3','spPos4','pos1','pos2','pos3','pos4','posFL'].forEach(function(id) { 
     const el = document.getElementById(id);
     if (el) el.value = ''; 
     updateCardUI(id, ''); 
@@ -767,22 +962,51 @@ function onRaceChange() {
   const player = localStorage.getItem('f1_player_name'); 
   const histAlert = document.getElementById('savedPredAlert');
   if (player) {
-    callGAS("getUserSavedPrediction", { raceId: raceId, playerName: player }).then(function(res) {
-      if (res.found) {
-        histAlert.style.display = 'block'; 
-        document.getElementById('savedPredTime').innerText = 'บันทึกเมื่อ: ' + res.submittedAt; 
-        document.getElementById('savedPredContent').innerHTML = '<strong>P1:</strong> ' + res.p1 + ' | <strong>P2:</strong> ' + res.p2 + '<br><strong>P3:</strong> ' + res.p3 + ' | <strong>P4:</strong> ' + res.p4 + (res.fl ? ' | <strong>FL:</strong> ' + res.fl : '');
+    const reqs = [callGAS("getUserSavedPrediction", { raceId: raceId, playerName: player })];
+    if (pairedSprintRaceId) {
+      reqs.push(callGAS("getUserSavedPrediction", { raceId: pairedSprintRaceId, playerName: player }));
+    }
 
-        const savedVals = [res.p1, res.p2, res.p3, res.p4, res.fl];
-        ['pos1','pos2','pos3','pos4','posFL'].forEach(function(id, i) { 
-          const val = savedVals[i] || '';
+    Promise.all(reqs).then(function(results) {
+      const mainRes = results[0] || { found: false };
+      const spRes = results[1] || { found: false };
+
+      if (spRes.found) {
+        [spRes.p1, spRes.p2, spRes.p3, spRes.p4].forEach(function(val, i) {
+          const id = 'spPos' + (i + 1);
           const el = document.getElementById(id);
-          if (el) el.value = val; 
-          updateCardUI(id, val);
+          if (el) el.value = val || '';
+          updateCardUI(id, val || '');
         });
-      } else { histAlert.style.display = 'none'; }
+      }
+
+      if (mainRes.found) {
+        [mainRes.p1, mainRes.p2, mainRes.p3, mainRes.p4, mainRes.fl].forEach(function(val, i) {
+          const id = ['pos1','pos2','pos3','pos4','posFL'][i];
+          const el = document.getElementById(id);
+          if (el) el.value = val || '';
+          updateCardUI(id, val || '');
+        });
+      }
+
+      if (mainRes.found || spRes.found) {
+        histAlert.style.display = 'block';
+        document.getElementById('savedPredTime').innerText = 'บันทึกเมื่อ: ' + (mainRes.submittedAt || spRes.submittedAt || '-');
+        let summaryHtml = '';
+        if (pairedSprintRaceId && spRes.found) {
+          summaryHtml += '<div class="text-info mb-1"><strong>⚡ SPRINT:</strong> ' + escapeHtml(spRes.p1) + ' | ' + escapeHtml(spRes.p2) + ' | ' + escapeHtml(spRes.p3) + ' | ' + escapeHtml(spRes.p4) + '</div>';
+        }
+        if (mainRes.found) {
+          summaryHtml += '<div><strong>🏁 MAIN:</strong> ' + escapeHtml(mainRes.p1) + ' | ' + escapeHtml(mainRes.p2) + ' | ' + escapeHtml(mainRes.p3) + ' | ' + escapeHtml(mainRes.p4) + (mainRes.fl ? ' | <strong>FL:</strong> ' + escapeHtml(mainRes.fl) : '') + '</div>';
+        }
+        document.getElementById('savedPredContent').innerHTML = summaryHtml;
+      } else {
+        histAlert.style.display = 'none';
+      }
     });
-  } else { histAlert.style.display = 'none'; }
+  } else {
+    histAlert.style.display = 'none';
+  }
 }
 
 function formatPirelliTires(tireStr) {
@@ -1509,21 +1733,33 @@ function handleRegister(e) {
     }); 
 }
 
-function handlePrediction(e) { 
+async function handlePrediction(e) { 
   e.preventDefault(); triggerHaptic(); 
   const player = localStorage.getItem('f1_player_name'); 
   if (!player) { loginGateModalInstance.show(); return; } 
   
   const rSel = document.getElementById('selRace');
   if (!rSel.value) { showToast('กรุณาเลือกสนามแข่งขันก่อนครับ', 'error'); return; }
+
+  // ตรวจสอบช่อง Sprint (กรณีเป็นสัปดาห์ Sprint + Main)
+  const sp1 = document.getElementById('spPos1') ? document.getElementById('spPos1').value : '',
+        sp2 = document.getElementById('spPos2') ? document.getElementById('spPos2').value : '',
+        sp3 = document.getElementById('spPos3') ? document.getElementById('spPos3').value : '',
+        sp4 = document.getElementById('spPos4') ? document.getElementById('spPos4').value : '';
+
+  if (pairedSprintRaceId && (!sp1 || !sp2 || !sp3 || !sp4)) {
+    showToast('กรุณาเลือกนักแข่งฝั่ง ⚡ SPRINT ให้ครบทั้ง P1 - P4 ด้วยครับ', 'error');
+    return;
+  }
   
   const p1 = document.getElementById('pos1').value, 
         p2 = document.getElementById('pos2').value, 
         p3 = document.getElementById('pos3').value, 
-        p4 = document.getElementById('pos4').value; 
+        p4 = document.getElementById('pos4').value,
+        fl = document.getElementById('posFL').value; 
         
   if (!p1 || !p2 || !p3 || !p4) {
-    showToast('กรุณาแตะการ์ดเลือกนักแข่งให้ครบทั้ง P1 - P4 ครับ', 'error');
+    showToast('กรุณาแตะการ์ดเลือกนักแข่งฝั่ง Main Race ให้ครบทั้ง P1 - P4 ครับ', 'error');
     return;
   }
 
@@ -1533,29 +1769,47 @@ function handlePrediction(e) {
   btn.disabled = true; 
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>TRANSMITTING...';
 
-  callGAS("submitPrediction", { 
-    pin: playerPin, 
-    data: { playerName: player, raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, fl: document.getElementById('posFL').value } 
-  })
-    .then(function(res) { 
-      showToast(res.msg, res.success ? 'success' : 'error'); 
-      if (res.success) { 
-        document.getElementById('savedPredAlert').style.display = 'block'; 
-        document.getElementById('savedPredTime').innerText = 'บันทึกเมื่อ: ' + res.submittedAt; 
-        document.getElementById('savedPredContent').innerHTML =
-          '<strong>P1:</strong> ' + escapeHtml(res.data.p1) + ' | <strong>P2:</strong> ' + escapeHtml(res.data.p2) +
-          '<br><strong>P3:</strong> ' + escapeHtml(res.data.p3) + ' | <strong>P4:</strong> ' + escapeHtml(res.data.p4) +
-          (res.data.fl ? ' | <strong>FL:</strong> ' + escapeHtml(res.data.fl) : ''); 
-        forceRefreshData(); 
-      } 
-    })
-    .catch(function(err) {
-      showToast('ส่งคำทายไม่สำเร็จ: ' + err.message, 'error');
-    })
-    .finally(function() {
-      btn.disabled = false;
-      btn.innerHTML = oldHtml;
-    }); 
+  try {
+    let spResult = null;
+    // 1. ถ้าเป็นสัปดาห์ Sprint ส่งคำทาย Sprint ไปบันทึกก่อน
+    if (pairedSprintRaceId) {
+      spResult = await callGAS("submitPrediction", {
+        pin: playerPin,
+        data: { playerName: player, raceId: pairedSprintRaceId, type: 'Sprint', p1: sp1, p2: sp2, p3: sp3, p4: sp4, fl: '' }
+      });
+      if (!spResult || !spResult.success) {
+        showToast((spResult && spResult.msg) || 'บันทึกฝั่ง Sprint ไม่สำเร็จ', 'error');
+        return;
+      }
+    }
+
+    // 2. ส่งคำทาย Main Race ต่อเนื่องทันที
+    const mainResult = await callGAS("submitPrediction", { 
+      pin: playerPin, 
+      data: { playerName: player, raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, fl: fl } 
+    });
+
+    if (mainResult && mainResult.success) {
+      showToast(pairedSprintRaceId ? 'บันทึกโพยทั้ง Sprint และ Main Race เรียบร้อยแล้ว!' : mainResult.msg, 'success');
+      document.getElementById('savedPredAlert').style.display = 'block'; 
+      document.getElementById('savedPredTime').innerText = 'บันทึกเมื่อ: ' + mainResult.submittedAt; 
+
+      let summaryHtml = '';
+      if (pairedSprintRaceId) {
+        summaryHtml += '<div class="text-info mb-1"><strong>⚡ SPRINT:</strong> ' + escapeHtml(sp1) + ' | ' + escapeHtml(sp2) + ' | ' + escapeHtml(sp3) + ' | ' + escapeHtml(sp4) + '</div>';
+      }
+      summaryHtml += '<div><strong>🏁 MAIN:</strong> ' + escapeHtml(p1) + ' | ' + escapeHtml(p2) + ' | ' + escapeHtml(p3) + ' | ' + escapeHtml(p4) + (fl ? ' | <strong>FL:</strong> ' + escapeHtml(fl) : '') + '</div>';
+      document.getElementById('savedPredContent').innerHTML = summaryHtml;
+      forceRefreshData();
+    } else {
+      showToast((mainResult && mainResult.msg) || 'บันทึก Main Race ไม่สำเร็จ', 'error');
+    }
+  } catch (err) {
+    showToast('ส่งคำทายไม่สำเร็จ: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = oldHtml;
+  }
 }
 
 function handleAdminSubmit(e) { 
@@ -2651,7 +2905,14 @@ function previewDriverBeforeSelect(fullName, isSwiping) {
   renderDriverRadar(fullName, info.color);
 
     const btn = document.getElementById('btnConfirmHeroPick');
-  const slotLabels = { 'pos1': 'P1', 'pos2': 'P2', 'pos3': 'P3', 'pos4': 'P4', 'posFL': 'FASTEST LAP' };
+    const slotLabels = {
+    'spPos1': '⚡ SPRINT P1', 'spPos2': '⚡ SPRINT P2', 'spPos3': '⚡ SPRINT P3', 'spPos4': '⚡ SPRINT P4',
+    'pos1': (pairedSprintRaceId ? '🏁 MAIN P1' : 'P1'),
+    'pos2': (pairedSprintRaceId ? '🏁 MAIN P2' : 'P2'),
+    'pos3': (pairedSprintRaceId ? '🏁 MAIN P3' : 'P3'),
+    'pos4': (pairedSprintRaceId ? '🏁 MAIN P4' : 'P4'),
+    'posFL': 'FASTEST LAP'
+  };
 
   if (btn && currentSelectingSlot) {
     btn.classList.remove('btn-success');
