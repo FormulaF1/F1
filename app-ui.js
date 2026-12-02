@@ -3592,22 +3592,29 @@ async function exportAdminPredictionsImage() {
 
                 // คำนวณขนาดโปสเตอร์ Ultra-Wide 3440 px (Retina 2x จาก 1720 px) กว้างโปร่งไม่อึดอัด
     const scale = 2;
-    const padX = 60;
-    const headerH = 136;
-    const colHeaderH = 68;
+        const padX = 56;
+    const headerH = 122;
+    const colHeaderH = 56;
     const rowH = 84;
-    const rowGap = 12;
-    const footerH = 74;
+    const rowGap = 9;
+    const footerH = 58;
 
-    const colWidths = isSprint
-      ? [340, 410, 410, 410, 410]                   // รวม 1980 + ขอบซ้ายขวา 120 = 2100 (*2 = 4200px Widescreen!)
-      : [320, 330, 330, 330, 330, 340];             // รวม 1980 + ขอบซ้ายขวา 120 = 2100 (*2 = 4200px Widescreen!)
+    const baseColWidths = isSprint
+      ? [348, 410, 410, 410, 410]                   // รวม 1988 + ขอบซ้ายขวา 112 = 2100 (*2 = 4200px)
+      : [338, 330, 330, 330, 330, 330];             // รวม 1988 + ขอบซ้ายขวา 112 = 2100 (*2 = 4200px)
+
+    const rowsBlockH = rows.length * rowH + Math.max(0, rows.length - 1) * rowGap;
+    const rawTotalH = headerH + colHeaderH + rowsBlockH + footerH + 22;
+    const totalH = Math.max(1181, rawTotalH);       // 1181 * 2 = 2362px (คู่กับ 4200px ได้สัดส่วน 16:9 เป๊ะ!)
+
+    // ล็อกสัดส่วน 16:9 เสมอ: ถ้าผู้เล่นเยอะขึ้นจนภาพสูงเกิน 2362px จะขยายความกว้างแต่ละคอลัมน์ตามให้อัตโนมัติ ไม่ให้ภาพดูแคบ!
+    const targetTotalW = Math.max(2100, Math.round(totalH * (16 / 9)));
+    const baseTableW = baseColWidths.reduce((a, b) => a + b, 0);
+    const widthFactor = (targetTotalW - padX * 2) / baseTableW;
+    const colWidths = baseColWidths.map(w => Math.round(w * widthFactor));
 
     const tableW = colWidths.reduce((a, b) => a + b, 0);
     const totalW = tableW + padX * 2;
-    const rowsBlockH = rows.length * rowH + Math.max(0, rows.length - 1) * rowGap;
-    const rawTotalH = headerH + colHeaderH + rowsBlockH + footerH + 34;
-    const totalH = Math.max(760, rawTotalH);
 
     const canvas = document.createElement("canvas");
     canvas.width = totalW * scale;
@@ -3906,28 +3913,28 @@ async function exportAdminPredictionsImage() {
           ctx.fill();
           ctx.restore();
 
-          // 3. ชื่อต้น (15px) + นามสกุลตัวหนาใหญ่ (21px) พร้อมคุมระยะไม่ให้ล้นช่อง
+                    // 3. ชื่อต้น (19px) + นามสกุลตัวหนาพิเศษ (27px) ใหญ่สะใจอ่านง่ายเต็มตา!
           const nameParts = String(val || "-").trim().split(" ");
           const firstName = nameParts.length > 1 ? nameParts[0] : "";
           const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ").toUpperCase() : String(val || "-").toUpperCase();
           const textX = barX + barW + 12;
-          const maxTextW = Math.max(80, cellW - (textX - cx) - 8);
+          const maxTextW = Math.max(90, cellW - (textX - cx) - 10);
 
           if (firstName) {
             const midY = y + rowH / 2;
-            ctx.font = "600 15px 'Inter', 'Kanit', sans-serif";
-            ctx.fillStyle = "#94a3b8";
+            ctx.font = "600 19px 'Inter', 'Kanit', sans-serif";
+            ctx.fillStyle = "#cbd5e1";
             ctx.textBaseline = "alphabetic";
-            ctx.fillText(firstName, textX, midY - 6, maxTextW);
+            ctx.fillText(firstName, textX, midY - 7, maxTextW);
 
-            ctx.font = "800 21px 'Titillium Web', 'Rajdhani', sans-serif";
+            ctx.font = "900 27px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = cIdx === 5 ? "#f3e8ff" : "#ffffff";
-            ctx.fillText(lastName, textX, midY + 17, maxTextW);
+            ctx.fillText(lastName, textX, midY + 21, maxTextW);
           } else {
-            ctx.font = "800 21px 'Titillium Web', 'Rajdhani', sans-serif";
+            ctx.font = "900 27px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = "#ffffff";
             ctx.textBaseline = "middle";
-            ctx.fillText(lastName, textX, y + rowH / 2 + 1, maxTextW);
+            ctx.fillText(lastName, textX, y + rowH / 2 + 2, maxTextW);
           }
         }
 
