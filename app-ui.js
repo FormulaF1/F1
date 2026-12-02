@@ -3592,11 +3592,11 @@ async function exportAdminPredictionsImage() {
 
                 // คำนวณขนาดโปสเตอร์ Ultra-Wide 3440 px (Retina 2x จาก 1720 px) กว้างโปร่งไม่อึดอัด
     const scale = 2;
-        const padX = 60;
+    const padX = 60;
     const headerH = 136;
     const colHeaderH = 68;
-    const rowH = 74;
-    const rowGap = 11;
+    const rowH = 84;
+    const rowGap = 12;
     const footerH = 74;
 
     const colWidths = isSprint
@@ -3863,63 +3863,74 @@ async function exportAdminPredictionsImage() {
           ctx.font = "800 28px 'Kanit', 'Titillium Web', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
           ctx.fillStyle = "#ffffff";
           ctx.fillText(val, cx + 52, y + rowH / 2 + 2, cellW - 62);
-        } else {
+          } else {
           const dInfo = (typeof DRIVER_INFO !== "undefined" && DRIVER_INFO[val]) ? DRIVER_INFO[val] : null;
           const dColor = dInfo ? dInfo.color : "#64748b";
           const avatar = driverAvatarMap[val] || null;
 
-          const avRadius = 24;
-          const avCenterX = cx + 18 + avRadius;
-          const avCenterY = y + rowH / 2;
+          // 1. รูปนักแข่งขนาดใหญ่ไร้กรอบวงกลม (วางบ่าชิดขอบล่างของการ์ดแถว)
+          const imgBoxW = 78;
+          const imgBoxH = rowH - 4;
+          const imgX = cx + 8;
 
-          // วาดวงกลมรูปหน้านักแข่งขนาดใหญ่คมชัด
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(avCenterX, avCenterY, avRadius, 0, Math.PI * 2);
-          ctx.fillStyle = "#0b0e17";
-          ctx.fill();
-          ctx.clip();
           if (avatar) {
-            ctx.drawImage(avatar, avCenterX - avRadius, avCenterY - avRadius, avRadius * 2, avRadius * 2);
+            const natW = avatar.naturalWidth || avatar.width || imgBoxW;
+            const natH = avatar.naturalHeight || avatar.height || imgBoxH;
+            const scaleFit = Math.min(imgBoxW / natW, imgBoxH / natH);
+            const drawW = natW * scaleFit;
+            const drawH = natH * scaleFit;
+            const drawX = imgX + (imgBoxW - drawW) / 2;
+            const drawY = y + rowH - drawH;
+            ctx.drawImage(avatar, drawX, drawY, drawW, drawH);
           } else {
-            ctx.font = "800 14px 'Titillium Web', sans-serif";
+            ctx.font = "800 18px 'Titillium Web', sans-serif";
             ctx.fillStyle = dColor;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText((val || "-").substring(0, 3).toUpperCase(), avCenterX, avCenterY);
+            ctx.fillText((val || "-").substring(0, 3).toUpperCase(), imgX + imgBoxW / 2, y + rowH / 2);
+            ctx.textAlign = "left";
           }
+
+          // 2. เส้นขีดแนวตั้งสีประจำทีมคั่นหน้าระหว่างรูปกับชื่อนักแข่ง
+          const barX = imgX + imgBoxW + 8;
+          const barW = 5;
+          const barH = 44;
+          const barY = y + (rowH - barH) / 2;
+
+          ctx.save();
+          ctx.shadowColor = dColor;
+          ctx.shadowBlur = 6;
+          ctx.beginPath();
+          ctx.roundRect(barX, barY, barW, barH, 2.5);
+          ctx.fillStyle = dColor;
+          ctx.fill();
           ctx.restore();
 
-          // วงแหวนสีประจำทีมหนาขึ้นเป็น 2.5px
-          ctx.beginPath();
-          ctx.arc(avCenterX, avCenterY, avRadius, 0, Math.PI * 2);
-          ctx.strokeStyle = dColor;
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-
-          // ชื่อต้น (15px) + นามสกุลตัวหนาใหญ่ (21px) เต็มช่องพอดีเป๊ะ
+          // 3. ชื่อต้น (15px) + นามสกุลตัวหนาใหญ่ (21px) พร้อมคุมระยะไม่ให้ล้นช่อง
           const nameParts = String(val || "-").trim().split(" ");
           const firstName = nameParts.length > 1 ? nameParts[0] : "";
           const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ").toUpperCase() : String(val || "-").toUpperCase();
-          const textX = avCenterX + avRadius + 13;
+          const textX = barX + barW + 12;
+          const maxTextW = Math.max(80, cellW - (textX - cx) - 8);
 
           if (firstName) {
             const midY = y + rowH / 2;
             ctx.font = "600 15px 'Inter', 'Kanit', sans-serif";
             ctx.fillStyle = "#94a3b8";
             ctx.textBaseline = "alphabetic";
-            ctx.fillText(firstName, textX, midY - 6);
+            ctx.fillText(firstName, textX, midY - 6, maxTextW);
 
             ctx.font = "800 21px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = cIdx === 5 ? "#f3e8ff" : "#ffffff";
-            ctx.fillText(lastName, textX, midY + 17);
-                    } else {
+            ctx.fillText(lastName, textX, midY + 17, maxTextW);
+          } else {
             ctx.font = "800 21px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = "#ffffff";
             ctx.textBaseline = "middle";
-            ctx.fillText(lastName, textX, y + rowH / 2 + 1);
+            ctx.fillText(lastName, textX, y + rowH / 2 + 1, maxTextW);
           }
         }
+
         ctx.restore();
         cx += cellW;
       });
