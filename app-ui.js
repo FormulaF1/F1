@@ -3853,16 +3853,16 @@ async function exportAdminPredictionsImage() {
         ctx.rect(cx + 4, y, cellW - 8, rowH);
         ctx.clip();
 
-                if (cIdx === 0) {
-          // เลขลำดับ + ชื่อผู้เล่นขนาดใหญ่ชัดเจน
-          ctx.font = "700 15px 'Share Tech Mono', monospace";
-          ctx.fillStyle = "#64748b";
+          if (cIdx === 0) {
+          // เลขลำดับ (19px) + ชื่อผู้เล่นขนาดใหญ่เต็มตา (28px)
+          ctx.font = "700 19px 'Share Tech Mono', monospace";
+          ctx.fillStyle = "#94a3b8";
           ctx.textBaseline = "middle";
           ctx.fillText(String(rowIdx + 1).padStart(2, "0"), cx + 16, y + rowH / 2 + 1);
 
-          ctx.font = "700 22px 'Kanit', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+          ctx.font = "800 28px 'Kanit', 'Titillium Web', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
           ctx.fillStyle = "#ffffff";
-          ctx.fillText(val, cx + 44, y + rowH / 2 + 1);
+          ctx.fillText(val, cx + 52, y + rowH / 2 + 2, cellW - 62);
         } else {
           const dInfo = (typeof DRIVER_INFO !== "undefined" && DRIVER_INFO[val]) ? DRIVER_INFO[val] : null;
           const dColor = dInfo ? dInfo.color : "#64748b";
