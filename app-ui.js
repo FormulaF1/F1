@@ -3590,23 +3590,24 @@ async function exportAdminPredictionsImage() {
       }
     });
 
-    // คำนวณขนาดโปสเตอร์ความละเอียดสูง Retina 2x
+        // คำนวณขนาดโปสเตอร์ 2776 x 1280 px (Retina 2x จาก 1388 x 640)
     const scale = 2;
-    const padX = 32;
-    const headerH = 108;
-    const colHeaderH = 38;
-    const rowH = 58;
-    const rowGap = 7;
-    const footerH = 56;
+    const padX = 34;
+    const headerH = 114;
+    const colHeaderH = 44;
+    const rowH = rows.length <= 6 ? 68 : 62;
+    const rowGap = rows.length <= 6 ? 10 : 8;
+    const footerH = 58;
 
     const colWidths = isSprint
-      ? [225, 225, 225, 225, 225]             // PLAYER + P1..P4
-      : [215, 212, 212, 212, 212, 222];       // PLAYER + P1..P4 + FL
+      ? [240, 270, 270, 270, 270]                   // รวม 1320 + ขอบซ้ายขวา 68 = 1388 (*2 = 2776px)
+      : [220, 220, 220, 220, 220, 220];             // รวม 1320 + ขอบซ้ายขวา 68 = 1388 (*2 = 2776px)
 
     const tableW = colWidths.reduce((a, b) => a + b, 0);
     const totalW = tableW + padX * 2;
-    const rowsBlockH = rows.length * rowH + (rows.length - 1) * rowGap;
-    const totalH = headerH + colHeaderH + rowsBlockH + footerH + 24;
+    const rowsBlockH = rows.length * rowH + Math.max(0, rows.length - 1) * rowGap;
+    const rawTotalH = headerH + colHeaderH + rowsBlockH + footerH + 24;
+    const totalH = Math.max(640, rawTotalH);        // ความสูงขั้นต่ำ 640 (*2 = 1280px) และยืดอัตโนมัติถ้าคนเยอะ
 
     const canvas = document.createElement("canvas");
     canvas.width = totalW * scale;
@@ -3814,9 +3815,10 @@ async function exportAdminPredictionsImage() {
           const dColor = dInfo ? dInfo.color : "#64748b";
           const avatar = driverAvatarMap[val] || null;
 
-          const avRadius = 17;
-          const avCenterX = cx + 12 + avRadius;
+          const avRadius = 19;
+          const avCenterX = cx + 14 + avRadius;
           const avCenterY = y + rowH / 2;
+
 
           // วาดวงกลมรูปหน้านักแข่ง (หรือตัวย่อชื่อถ้ารูปโหลดไม่ทัน)
           ctx.save();
@@ -3849,16 +3851,17 @@ async function exportAdminPredictionsImage() {
           const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ").toUpperCase() : String(val || "-").toUpperCase();
           const textX = avCenterX + avRadius + 10;
 
-          if (firstName) {
-            ctx.font = "500 11px 'Inter', 'Kanit', sans-serif";
+                    if (firstName) {
+            const midY = y + rowH / 2;
+            ctx.font = "500 12px 'Inter', 'Kanit', sans-serif";
             ctx.fillStyle = "#94a3b8";
             ctx.textBaseline = "alphabetic";
-            ctx.fillText(firstName, textX, y + 23);
+            ctx.fillText(firstName, textX, midY - 5);
 
-            ctx.font = "800 15px 'Titillium Web', 'Rajdhani', sans-serif";
+            ctx.font = "800 16.5px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = cIdx === 5 ? "#f3e8ff" : "#f8fafc";
-            ctx.fillText(lastName, textX, y + 41);
-          } else {
+            ctx.fillText(lastName, textX, midY + 14);
+          }else {
             ctx.font = "800 15px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = "#f8fafc";
             ctx.textBaseline = "middle";
@@ -3880,7 +3883,7 @@ async function exportAdminPredictionsImage() {
     const topP1 = getTopVote(p1Votes);
     const topFL = getTopVote(flVotes);
 
-    const footerY = startRowsY + rowsBlockH + 16;
+    const footerY = totalH - 54;
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(padX, footerY, tableW, 38, 8);
