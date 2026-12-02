@@ -3592,16 +3592,16 @@ async function exportAdminPredictionsImage() {
 
                 // คำนวณขนาดโปสเตอร์ Ultra-Wide 3440 px (Retina 2x จาก 1720 px) กว้างโปร่งไม่อึดอัด
     const scale = 2;
-    const padX = 50;
-        const headerH = 136;
-    const colHeaderH = 54;
-    const rowH = 76;
-    const rowGap = 12;
+        const padX = 60;
+    const headerH = 136;
+    const colHeaderH = 68;
+    const rowH = 74;
+    const rowGap = 11;
     const footerH = 74;
 
     const colWidths = isSprint
-      ? [290, 332, 332, 333, 333]                   // รวม 1620 + ขอบซ้ายขวา 100 = 1720 (*2 = 3440px)
-      : [275, 267, 267, 267, 267, 277];             // รวม 1620 + ขอบซ้ายขวา 100 = 1720 (*2 = 3440px)
+      ? [340, 410, 410, 410, 410]                   // รวม 1980 + ขอบซ้ายขวา 120 = 2100 (*2 = 4200px Widescreen!)
+      : [320, 330, 330, 330, 330, 340];             // รวม 1980 + ขอบซ้ายขวา 120 = 2100 (*2 = 4200px Widescreen!)
 
     const tableW = colWidths.reduce((a, b) => a + b, 0);
     const totalW = tableW + padX * 2;
@@ -3766,31 +3766,31 @@ async function exportAdminPredictionsImage() {
           { lbl: "FL", sub: "FASTEST LAP", color: "#fff", pillBg: "#9333ea" }
         ];
 
-        let hx = padX;
-    const hy = headerH + 18;
+            let hx = padX;
+    const hy = headerH + 28;
     headers.forEach((h, idx) => {
       if (!h.pillBg) {
-        ctx.font = "700 16px 'Rajdhani', sans-serif";
-        ctx.fillStyle = "#94a3b8";
+        ctx.font = "800 22px 'Rajdhani', 'Titillium Web', sans-serif";
+        ctx.fillStyle = "#cbd5e1";
         ctx.textBaseline = "middle";
         ctx.fillText("PADDOCK PLAYER", hx + 18, hy);
       } else {
-        const pw = 44, ph = 26;
+        const pw = 64, ph = 36;
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(hx + 18, hy - ph / 2, pw, ph, 6);
+        ctx.roundRect(hx + 18, hy - ph / 2, pw, ph, 8);
         ctx.fillStyle = h.pillBg;
         ctx.fill();
-        ctx.font = "900 15px 'Titillium Web', 'Rajdhani', sans-serif";
+        ctx.font = "900 22px 'Titillium Web', 'Rajdhani', sans-serif";
         ctx.fillStyle = h.color;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(h.lbl, hx + 18 + pw / 2, hy + 1);
         ctx.textAlign = "left";
 
-        ctx.font = "700 16px 'Rajdhani', sans-serif";
-        ctx.fillStyle = idx === 5 ? "#d8b4fe" : "#cbd5e1";
-        ctx.fillText(h.sub, hx + 18 + pw + 10, hy + 1);
+        ctx.font = "800 21px 'Rajdhani', 'Titillium Web', sans-serif";
+        ctx.fillStyle = idx === 5 ? "#e9d5ff" : "#e2e8f0";
+        ctx.fillText(h.sub, hx + 18 + pw + 12, hy + 1);
         ctx.restore();
       }
       hx += colWidths[idx];
