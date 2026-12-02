@@ -3593,21 +3593,21 @@ async function exportAdminPredictionsImage() {
                 // คำนวณขนาดโปสเตอร์ Ultra-Wide 3440 px (Retina 2x จาก 1720 px) กว้างโปร่งไม่อึดอัด
     const scale = 2;
     const padX = 50;
-    const headerH = 124;
-    const colHeaderH = 48;
-    const rowH = 68;
-    const rowGap = 11;
-    const footerH = 66;
+        const headerH = 136;
+    const colHeaderH = 54;
+    const rowH = 76;
+    const rowGap = 12;
+    const footerH = 74;
 
     const colWidths = isSprint
-      ? [280, 335, 335, 335, 335]                   // รวม 1620 + ขอบซ้ายขวา 100 = 1720 (*2 = 3440px)
-      : [260, 270, 270, 270, 270, 280];             // รวม 1620 + ขอบซ้ายขวา 100 = 1720 (*2 = 3440px)
+      ? [290, 332, 332, 333, 333]                   // รวม 1620 + ขอบซ้ายขวา 100 = 1720 (*2 = 3440px)
+      : [275, 267, 267, 267, 267, 277];             // รวม 1620 + ขอบซ้ายขวา 100 = 1720 (*2 = 3440px)
 
     const tableW = colWidths.reduce((a, b) => a + b, 0);
     const totalW = tableW + padX * 2;
     const rowsBlockH = rows.length * rowH + Math.max(0, rows.length - 1) * rowGap;
-    const rawTotalH = headerH + colHeaderH + rowsBlockH + footerH + 30;
-    const totalH = Math.max(720, rawTotalH);
+    const rawTotalH = headerH + colHeaderH + rowsBlockH + footerH + 34;
+    const totalH = Math.max(760, rawTotalH);
 
     const canvas = document.createElement("canvas");
     canvas.width = totalW * scale;
@@ -3615,7 +3615,7 @@ async function exportAdminPredictionsImage() {
     const ctx = canvas.getContext("2d");
     ctx.scale(scale, scale);
 
-    // 1. พื้นหลัง Carbon Dark Studio + แสง Spotlight สีแดง/ม่วงจางๆ ด้านบน
+    // 1. พื้นหลัง Carbon Dark Studio + แสง Spotlight ด้านบน
     const bgGrad = ctx.createLinearGradient(0, 0, 0, totalH);
     bgGrad.addColorStop(0, "#0b0e17");
     bgGrad.addColorStop(0.5, "#07090f");
@@ -3623,11 +3623,11 @@ async function exportAdminPredictionsImage() {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, totalW, totalH);
 
-    const topGlow = ctx.createRadialGradient(padX + 180, 0, 10, padX + 180, 0, 520);
-    topGlow.addColorStop(0, isSprint ? "rgba(13, 202, 240, 0.20)" : "rgba(225, 6, 0, 0.22)");
+    const topGlow = ctx.createRadialGradient(padX + 240, 0, 10, padX + 240, 0, 600);
+    topGlow.addColorStop(0, isSprint ? "rgba(13, 202, 240, 0.22)" : "rgba(225, 6, 0, 0.24)");
     topGlow.addColorStop(1, "rgba(11, 14, 23, 0)");
     ctx.fillStyle = topGlow;
-    ctx.fillRect(0, 0, totalW, 240);
+    ctx.fillRect(0, 0, totalW, 260);
 
     // แถบเส้นสี F1 Top Accent Bar
     const accentGrad = ctx.createLinearGradient(0, 0, totalW, 0);
@@ -3635,55 +3635,108 @@ async function exportAdminPredictionsImage() {
     accentGrad.addColorStop(0.6, isSprint ? "#0072ff" : "#ff4d4d");
     accentGrad.addColorStop(1, "#a855f7");
     ctx.fillStyle = accentGrad;
-    ctx.fillRect(0, 0, totalW, 5);
+    ctx.fillRect(0, 0, totalW, 6);
 
-    // 2. วาด Header สนามแข่งสไตล์ F1 TV Broadcast
+    // 2. วาดโลโก้ F1 Official Vector สีแดงสด (#e10600) คมกริบระดับ 4K ปลอดปัญหา CORS 100%
     let titleStartX = padX;
+    ctx.save();
+    ctx.translate(titleStartX, 38);
+    const f1Scale = 0.56; // ขนาดโลโก้ F1 กว้าง ~108px สูง ~48px
+    ctx.scale(f1Scale, f1Scale);
+    ctx.fillStyle = "#e10600";
+
+    // เส้นโค้งบนของตัว F (Upper Wing)
+    ctx.beginPath();
+    ctx.moveTo(0, 82);
+    ctx.lineTo(54, 18);
+    ctx.quadraticCurveTo(72, 0, 102, 0);
+    ctx.lineTo(162, 0);
+    ctx.lineTo(144, 21);
+    ctx.lineTo(96, 21);
+    ctx.quadraticCurveTo(79, 21, 67, 35);
+    ctx.lineTo(27, 82);
+    ctx.closePath();
+    ctx.fill();
+
+    // เส้นโค้งในของตัว F (Inner Speed Stripe)
+    ctx.beginPath();
+    ctx.moveTo(37, 82);
+    ctx.lineTo(72, 41);
+    ctx.quadraticCurveTo(82, 29, 98, 29);
+    ctx.lineTo(137, 29);
+    ctx.lineTo(119, 50);
+    ctx.lineTo(92, 50);
+    ctx.quadraticCurveTo(84, 50, 78, 57);
+    ctx.lineTo(57, 82);
+    ctx.closePath();
+    ctx.fill();
+
+    // เลข 1 เฉียงด้านขวา (The "1" Slash)
+    ctx.beginPath();
+    ctx.moveTo(127, 82);
+    ctx.lineTo(196, 0);
+    ctx.lineTo(171, 0);
+    ctx.lineTo(102, 82);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    titleStartX += 124;
+
+    // เส้นคั่นแนวตั้งระหว่างโลโก้ F1 กับธงชาติ
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(titleStartX, 34);
+    ctx.lineTo(titleStartX, 90);
+    ctx.stroke();
+    titleStartX += 20;
+
     if (flagImg) {
-      const fw = 64, fh = 44, fx = padX, fy = 32;
+      const fw = 76, fh = 52, fx = titleStartX, fy = 36;
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(fx, fy, fw, fh, 6);
+      ctx.roundRect(fx, fy, fw, fh, 7);
       ctx.clip();
       ctx.drawImage(flagImg, fx, fy, fw, fh);
       ctx.restore();
-      ctx.strokeStyle = "rgba(255,255,255,0.2)";
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(fx, fy, fw, fh, 6);
+      ctx.roundRect(fx, fy, fw, fh, 7);
       ctx.stroke();
-      titleStartX += fw + 18;
+      titleStartX += fw + 20;
     }
 
-    // ป้ายประเภทเรซ (RACE / SPRINT) + Sub-label
-    const pillTxt = isSprint ? "⚡ SPRINT QUALIFYING GRID" : "🏁 OFFICIAL PARC FERMÉ PICKS";
-    ctx.font = "700 12px 'Rajdhani', 'Titillium Web', sans-serif";
+    // ป้ายประเภทเรซ (ขยายฟอนต์จาก 12px -> 15px)
+    const pillTxt = isSprint ? "⚡ SPRINT QUALIFYING PREDICTIONS" : "🏁 OFFICIAL PARC FERMÉ PREDICTIONS";
+    ctx.font = "700 15px 'Rajdhani', 'Titillium Web', sans-serif";
     ctx.fillStyle = isSprint ? "#38bdf8" : "#ff4d4f";
     ctx.textBaseline = "top";
     ctx.fillText(pillTxt, titleStartX, 27);
 
-    // ชื่อประเทศตัวใหญ่ทรงพลัง
-    ctx.font = "800 34px 'Titillium Web', 'Rajdhani', 'Kanit', sans-serif";
+    // ชื่อประเทศตัวใหญ่สะใจ (ขยายฟอนต์จาก 34px -> 44px)
+    ctx.font = "900 44px 'Titillium Web', 'Rajdhani', 'Kanit', sans-serif";
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(cleanTitle.toUpperCase() + (isSprint ? " SPRINT" : " GRAND PRIX"), titleStartX, 43);
+    ctx.fillText(cleanTitle.toUpperCase() + (isSprint ? " SPRINT" : " GRAND PRIX"), titleStartX, 45);
 
-    // มุมขวาบน: โลโก้ข้อความลีก + จำนวนผู้เล่นในกรอบแคปซูลแก้ว
-    const countText = `${rows.length} DRIVERS LOCKED IN`;
-    ctx.font = "700 13px 'Rajdhani', sans-serif";
-    const cntW = ctx.measureText(countText).width + 28;
+    // มุมขวาบน: ป้ายจำนวนผู้เล่น (ขยายฟอนต์จาก 13px -> 16px)
+    const countText = `${rows.length} PLAYERS LOCKED IN`;
+    ctx.font = "700 16px 'Rajdhani', sans-serif";
+    const cntW = ctx.measureText(countText).width + 36;
     const cntX = totalW - padX - cntW;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(cntX, 36, cntW, 32, 16);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+    ctx.roundRect(cntX, 42, cntW, 40, 20);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.lineWidth = 1.2;
     ctx.stroke();
-    ctx.fillStyle = "#e2e8f0";
+    ctx.fillStyle = "#f1f5f9";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(countText, cntX + cntW / 2, 52);
+    ctx.fillText(countText, cntX + cntW / 2, 62);
     ctx.textAlign = "left";
     ctx.restore();
 
@@ -3713,31 +3766,31 @@ async function exportAdminPredictionsImage() {
           { lbl: "FL", sub: "FASTEST LAP", color: "#fff", pillBg: "#9333ea" }
         ];
 
-    let hx = padX;
-    const hy = headerH + 12;
+        let hx = padX;
+    const hy = headerH + 18;
     headers.forEach((h, idx) => {
       if (!h.pillBg) {
-        ctx.font = "700 13px 'Rajdhani', sans-serif";
-        ctx.fillStyle = "#64748b";
+        ctx.font = "700 16px 'Rajdhani', sans-serif";
+        ctx.fillStyle = "#94a3b8";
         ctx.textBaseline = "middle";
-        ctx.fillText("PADDOCK PLAYER", hx + 16, hy);
+        ctx.fillText("PADDOCK PLAYER", hx + 18, hy);
       } else {
-        const pw = 34, ph = 20;
+        const pw = 44, ph = 26;
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(hx + 10, hy - ph / 2, pw, ph, 5);
+        ctx.roundRect(hx + 18, hy - ph / 2, pw, ph, 6);
         ctx.fillStyle = h.pillBg;
         ctx.fill();
-        ctx.font = "800 12px 'Titillium Web', 'Rajdhani', sans-serif";
+        ctx.font = "900 15px 'Titillium Web', 'Rajdhani', sans-serif";
         ctx.fillStyle = h.color;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(h.lbl, hx + 10 + pw / 2, hy + 0.5);
+        ctx.fillText(h.lbl, hx + 18 + pw / 2, hy + 1);
         ctx.textAlign = "left";
 
-        ctx.font = "700 12px 'Rajdhani', sans-serif";
-        ctx.fillStyle = idx === 5 ? "#c084fc" : "#94a3b8";
-        ctx.fillText(h.sub, hx + 10 + pw + 8, hy + 0.5);
+        ctx.font = "700 16px 'Rajdhani', sans-serif";
+        ctx.fillStyle = idx === 5 ? "#d8b4fe" : "#cbd5e1";
+        ctx.fillText(h.sub, hx + 18 + pw + 10, hy + 1);
         ctx.restore();
       }
       hx += colWidths[idx];
@@ -3800,26 +3853,26 @@ async function exportAdminPredictionsImage() {
         ctx.rect(cx + 4, y, cellW - 8, rowH);
         ctx.clip();
 
-        if (cIdx === 0) {
-          // ชื่อผู้เล่น + เลขลำดับจางๆ
-          ctx.font = "700 12px 'Share Tech Mono', monospace";
-          ctx.fillStyle = "#475569";
+                if (cIdx === 0) {
+          // เลขลำดับ + ชื่อผู้เล่นขนาดใหญ่ชัดเจน
+          ctx.font = "700 15px 'Share Tech Mono', monospace";
+          ctx.fillStyle = "#64748b";
           ctx.textBaseline = "middle";
-          ctx.fillText(String(rowIdx + 1).padStart(2, "0"), cx + 14, y + rowH / 2 + 1);
+          ctx.fillText(String(rowIdx + 1).padStart(2, "0"), cx + 16, y + rowH / 2 + 1);
 
-          ctx.font = "700 17px 'Kanit', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+          ctx.font = "700 22px 'Kanit', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
           ctx.fillStyle = "#ffffff";
-          ctx.fillText(val, cx + 36, y + rowH / 2 + 1);
+          ctx.fillText(val, cx + 44, y + rowH / 2 + 1);
         } else {
           const dInfo = (typeof DRIVER_INFO !== "undefined" && DRIVER_INFO[val]) ? DRIVER_INFO[val] : null;
           const dColor = dInfo ? dInfo.color : "#64748b";
           const avatar = driverAvatarMap[val] || null;
 
-          const avRadius = 21;
-          const avCenterX = cx + 22 + avRadius;
+          const avRadius = 24;
+          const avCenterX = cx + 18 + avRadius;
           const avCenterY = y + rowH / 2;
 
-          // วาดวงกลมรูปหน้านักแข่ง (หรือตัวย่อชื่อถ้ารูปโหลดไม่ทัน)
+          // วาดวงกลมรูปหน้านักแข่งขนาดใหญ่คมชัด
           ctx.save();
           ctx.beginPath();
           ctx.arc(avCenterX, avCenterY, avRadius, 0, Math.PI * 2);
@@ -3829,12 +3882,44 @@ async function exportAdminPredictionsImage() {
           if (avatar) {
             ctx.drawImage(avatar, avCenterX - avRadius, avCenterY - avRadius, avRadius * 2, avRadius * 2);
           } else {
-            ctx.font = "700 11px 'Titillium Web', sans-serif";
+            ctx.font = "800 14px 'Titillium Web', sans-serif";
             ctx.fillStyle = dColor;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText((val || "-").substring(0, 3).toUpperCase(), avCenterX, avCenterY);
           }
+          ctx.restore();
+
+          // วงแหวนสีประจำทีมหนาขึ้นเป็น 2.5px
+          ctx.beginPath();
+          ctx.arc(avCenterX, avCenterY, avRadius, 0, Math.PI * 2);
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          // ชื่อต้น (15px) + นามสกุลตัวหนาใหญ่ (21px) เต็มช่องพอดีเป๊ะ
+          const nameParts = String(val || "-").trim().split(" ");
+          const firstName = nameParts.length > 1 ? nameParts[0] : "";
+          const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ").toUpperCase() : String(val || "-").toUpperCase();
+          const textX = avCenterX + avRadius + 13;
+
+          if (firstName) {
+            const midY = y + rowH / 2;
+            ctx.font = "600 15px 'Inter', 'Kanit', sans-serif";
+            ctx.fillStyle = "#94a3b8";
+            ctx.textBaseline = "alphabetic";
+            ctx.fillText(firstName, textX, midY - 6);
+
+            ctx.font = "800 21px 'Titillium Web', 'Rajdhani', sans-serif";
+            ctx.fillStyle = cIdx === 5 ? "#f3e8ff" : "#ffffff";
+            ctx.fillText(lastName, textX, midY + 17);
+          } else {
+            ctx.font = "800 21px 'Titillium Web', 'Rajdhani', sans-serif";
+            ctx.fillStyle = "#ffffff";
+            ctx.textBaseline = "middle";
+            ctx.fillText(lastName, textX, y + rowH / 2 + 1);
+          }
+        }
           ctx.restore();
 
           // วงแหวนสีประจำทีมล้อมรอบรูปนักแข่ง
@@ -3882,25 +3967,25 @@ async function exportAdminPredictionsImage() {
     const topP1 = getTopVote(p1Votes);
     const topFL = getTopVote(flVotes);
 
-    const footerY = totalH - 54;
+        const footerY = totalH - 64;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(padX, footerY, tableW, 38, 8);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
+    ctx.roundRect(padX, footerY, tableW, 46, 10);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
     ctx.fill();
 
-    ctx.font = "700 13px 'Rajdhani', 'Kanit', sans-serif";
+    ctx.font = "700 17px 'Rajdhani', 'Kanit', sans-serif";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fbbf24";
     let summaryTxt = `👑 FAVORITE P1: ${topP1.name.toUpperCase()} (${topP1.pct}% • ${topP1.count}/${rows.length})`;
     if (!isSprint && topFL.count > 0) {
       summaryTxt += `     |     ⚡ FAVORITE FASTEST LAP: ${topFL.name.toUpperCase()} (${topFL.pct}% • ${topFL.count}/${rows.length})`;
     }
-    ctx.fillText(summaryTxt, padX + 16, footerY + 19);
+    ctx.fillText(summaryTxt, padX + 20, footerY + 23);
 
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = "#94a3b8";
     ctx.textAlign = "right";
-    ctx.fillText("F1 PREDICTOR 2026 • OFFICIAL PARC FERMÉ SHEET", totalW - padX - 16, footerY + 19);
+    ctx.fillText("F1 PREDICTOR 2026 • OFFICIAL PARC FERMÉ SHEET", totalW - padX - 20, footerY + 23);
     ctx.restore();
 
     // 6. แสดงภาพตัวอย่างและดาวน์โหลด PNG
