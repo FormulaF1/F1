@@ -3590,24 +3590,24 @@ async function exportAdminPredictionsImage() {
       }
     });
 
-        // คำนวณขนาดโปสเตอร์ 2776 x 1280 px (Retina 2x จาก 1388 x 640)
+                // คำนวณขนาดโปสเตอร์ Ultra-Wide 3440 px (Retina 2x จาก 1720 px) กว้างโปร่งไม่อึดอัด
     const scale = 2;
-    const padX = 34;
-    const headerH = 114;
-    const colHeaderH = 44;
-    const rowH = rows.length <= 6 ? 68 : 62;
-    const rowGap = rows.length <= 6 ? 10 : 8;
-    const footerH = 58;
+    const padX = 50;
+    const headerH = 124;
+    const colHeaderH = 48;
+    const rowH = 68;
+    const rowGap = 11;
+    const footerH = 66;
 
     const colWidths = isSprint
-      ? [240, 270, 270, 270, 270]                   // รวม 1320 + ขอบซ้ายขวา 68 = 1388 (*2 = 2776px)
-      : [220, 220, 220, 220, 220, 220];             // รวม 1320 + ขอบซ้ายขวา 68 = 1388 (*2 = 2776px)
+      ? [280, 335, 335, 335, 335]                   // รวม 1620 + ขอบซ้ายขวา 100 = 1720 (*2 = 3440px)
+      : [260, 270, 270, 270, 270, 280];             // รวม 1620 + ขอบซ้ายขวา 100 = 1720 (*2 = 3440px)
 
     const tableW = colWidths.reduce((a, b) => a + b, 0);
     const totalW = tableW + padX * 2;
     const rowsBlockH = rows.length * rowH + Math.max(0, rows.length - 1) * rowGap;
-    const rawTotalH = headerH + colHeaderH + rowsBlockH + footerH + 24;
-    const totalH = Math.max(640, rawTotalH);        // ความสูงขั้นต่ำ 640 (*2 = 1280px) และยืดอัตโนมัติถ้าคนเยอะ
+    const rawTotalH = headerH + colHeaderH + rowsBlockH + footerH + 30;
+    const totalH = Math.max(720, rawTotalH);
 
     const canvas = document.createElement("canvas");
     canvas.width = totalW * scale;
@@ -3815,10 +3815,9 @@ async function exportAdminPredictionsImage() {
           const dColor = dInfo ? dInfo.color : "#64748b";
           const avatar = driverAvatarMap[val] || null;
 
-          const avRadius = 19;
-          const avCenterX = cx + 14 + avRadius;
+          const avRadius = 21;
+          const avCenterX = cx + 22 + avRadius;
           const avCenterY = y + rowH / 2;
-
 
           // วาดวงกลมรูปหน้านักแข่ง (หรือตัวย่อชื่อถ้ารูปโหลดไม่ทัน)
           ctx.save();
