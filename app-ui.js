@@ -3913,41 +3913,9 @@ async function exportAdminPredictionsImage() {
             ctx.font = "800 21px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = cIdx === 5 ? "#f3e8ff" : "#ffffff";
             ctx.fillText(lastName, textX, midY + 17);
-          } else {
+                    } else {
             ctx.font = "800 21px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = "#ffffff";
-            ctx.textBaseline = "middle";
-            ctx.fillText(lastName, textX, y + rowH / 2 + 1);
-          }
-        }
-          ctx.restore();
-
-          // วงแหวนสีประจำทีมล้อมรอบรูปนักแข่ง
-          ctx.beginPath();
-          ctx.arc(avCenterX, avCenterY, avRadius, 0, Math.PI * 2);
-          ctx.strokeStyle = dColor;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          // แยกชื่อต้นบรรทัดบน (เล็กสีเทา) + นามสกุลบรรทัดล่าง (ตัวหนาใหญ่สีขาว สไตล์ F1 TV)
-          const nameParts = String(val || "-").trim().split(" ");
-          const firstName = nameParts.length > 1 ? nameParts[0] : "";
-          const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ").toUpperCase() : String(val || "-").toUpperCase();
-          const textX = avCenterX + avRadius + 10;
-
-                    if (firstName) {
-            const midY = y + rowH / 2;
-            ctx.font = "500 12px 'Inter', 'Kanit', sans-serif";
-            ctx.fillStyle = "#94a3b8";
-            ctx.textBaseline = "alphabetic";
-            ctx.fillText(firstName, textX, midY - 5);
-
-            ctx.font = "800 16.5px 'Titillium Web', 'Rajdhani', sans-serif";
-            ctx.fillStyle = cIdx === 5 ? "#f3e8ff" : "#f8fafc";
-            ctx.fillText(lastName, textX, midY + 14);
-          }else {
-            ctx.font = "800 15px 'Titillium Web', 'Rajdhani', sans-serif";
-            ctx.fillStyle = "#f8fafc";
             ctx.textBaseline = "middle";
             ctx.fillText(lastName, textX, y + rowH / 2 + 1);
           }
