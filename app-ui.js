@@ -3633,11 +3633,29 @@ async function toggleSessionResults(sessionKey, element) {
 function loadCorsImage(url) {
   return new Promise((resolve) => {
     if (!url) { resolve(null); return; }
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = url;
+
+    // 1. เติมพารามิเตอร์แยก URL ไม่ให้ชนกับ Opaque Cache เดิมใน Service Worker
+    const sep = url.includes("?") ? "&" : "?";
+    const corsUrl = url + sep + "cors_export=1";
+
+    const tryLoad = (targetSrc, isFallback) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => resolve(img);
+      img.onerror = () => {
+        if (!isFallback) {
+          // 2. Fallback: หาก Google Drive บล็อก CORS บน Safari/iOS ให้ดึงผ่าน Image CORS Proxy อัตโนมัติ
+          const proxyUrl = "https://wsrv.nl/?url=" + encodeURIComponent(url) + "&output=png";
+          tryLoad(proxyUrl, true);
+        } else {
+          resolve(null);
+        }
+      };
+      img.src = targetSrc;
+    };
+
+    tryLoad(corsUrl, false);
   });
 }
 
