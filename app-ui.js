@@ -121,6 +121,7 @@ window.onload = function() {
   document.querySelectorAll('.driver-opt').forEach(function(el) { el.innerHTML = optHtml; });
 
   initHeroHybridShowcaseUI();
+  initRegTeamLogoPicker();
   buildDriverGrid();
   loadData();
   loadLatestNews();
@@ -1696,6 +1697,12 @@ function handleRegister(e) {
         team = document.getElementById('regTeam').value, 
         pinEl = document.getElementById('regPin'),
         pin = pinEl ? pinEl.value : ""; 
+
+  if (!team) {
+    showToast('กรุณาแตะเลือกทีม F1 ที่ชื่นชอบก่อนครับ', 'error');
+    toggleRegTeamDropdown(true);
+    return;
+  }
         
   btn.disabled = true;
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>กำลังลงทะเบียน...';
@@ -1708,6 +1715,7 @@ function handleRegister(e) {
         syncOneSignalUser(name);
         document.getElementById('regName').value = ''; 
         if (pinEl) pinEl.value = ''; 
+        resetRegTeamPicker();
         regModalInstance.hide(); 
         forceRefreshData(); 
         showTab('tab-pred', document.querySelectorAll('.f1-nav-link')[1]); 
@@ -1720,6 +1728,94 @@ function handleRegister(e) {
       btn.disabled = false;
       btn.innerHTML = oldHtml;
     }); 
+}
+
+// --- ระบบตัวเลือกทีมโปรดพร้อมโลโก้จริง (Custom F1 Team Logo Picker) ---
+const REG_TEAMS_LIST = [
+  "Ferrari", "Red Bull Racing", "McLaren", "Mercedes", "Aston Martin",
+  "Alpine", "Williams", "VCARB", "Audi", "Haas", "Cadillac"
+];
+
+function initRegTeamLogoPicker() {
+  const menu = document.getElementById('regTeamDropdownMenu');
+  if (!menu) return;
+
+  menu.innerHTML = REG_TEAMS_LIST.map(function(teamName) {
+    const rawLogo = (typeof STANDINGS_TEAM_LOGOS !== 'undefined' && STANDINGS_TEAM_LOGOS[teamName])
+      ? STANDINGS_TEAM_LOGOS[teamName]
+      : ((typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[teamName]) ? TEAM_LOGOS[teamName] : '');
+    const logoSrc = getDriveDirectLink(rawLogo);
+    const tColor = (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[teamName]) ? TEAM_COLORS[teamName] : '#e10600';
+
+    return '<div class="reg-team-option" data-team="' + teamName + '" style="--opt-team-color: ' + tColor + ';" onclick="selectRegTeamOption(\'' + teamName + '\')">' +
+             '<div class="d-flex align-items-center gap-3">' +
+               (logoSrc ? '<img src="' + logoSrc + '" class="reg-team-logo-badge" alt="' + teamName + '">' : '') +
+               '<span class="reg-team-opt-name">' + teamName + '</span>' +
+             '</div>' +
+             '<i class="fa-solid fa-circle-check reg-team-check"></i>' +
+           '</div>';
+  }).join('');
+
+  // ปิดเมนูอัตโนมัติเมื่อแตะพื้นที่อื่นนอกกล่องเลือกทีม
+  document.addEventListener('click', function(ev) {
+    const wrap = document.getElementById('regTeamPickerWrapper');
+    if (wrap && !wrap.contains(ev.target)) {
+      toggleRegTeamDropdown(false);
+    }
+  });
+}
+
+function toggleRegTeamDropdown(forceState) {
+  const menu = document.getElementById('regTeamDropdownMenu');
+  const btn = document.getElementById('regTeamTriggerBtn');
+  if (!menu || !btn) return;
+  const shouldOpen = typeof forceState === 'boolean' ? forceState : menu.classList.contains('d-none');
+  if (shouldOpen) {
+    menu.classList.remove('d-none');
+    btn.classList.add('open');
+  } else {
+    menu.classList.add('d-none');
+    btn.classList.remove('open');
+  }
+}
+
+function selectRegTeamOption(teamName) {
+  triggerHaptic();
+  const hiddenInput = document.getElementById('regTeam');
+  const displayEl = document.getElementById('regTeamSelectedDisplay');
+  const btn = document.getElementById('regTeamTriggerBtn');
+  if (hiddenInput) hiddenInput.value = teamName;
+
+  const rawLogo = (typeof STANDINGS_TEAM_LOGOS !== 'undefined' && STANDINGS_TEAM_LOGOS[teamName])
+    ? STANDINGS_TEAM_LOGOS[teamName]
+    : ((typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[teamName]) ? TEAM_LOGOS[teamName] : '');
+  const logoSrc = getDriveDirectLink(rawLogo);
+  const tColor = (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[teamName]) ? TEAM_COLORS[teamName] : '#e10600';
+
+  if (btn) btn.style.setProperty('--picked-team-color', tColor);
+  if (displayEl) {
+    displayEl.innerHTML =
+      (logoSrc ? '<img src="' + logoSrc + '" class="reg-team-logo-badge" alt="' + teamName + '">' : '') +
+      '<span class="fw-bold text-white" style="font-family:\'Rajdhani\',sans-serif; letter-spacing:0.5px; font-size:1rem;">' + teamName + '</span>';
+  }
+
+  document.querySelectorAll('#regTeamDropdownMenu .reg-team-option').forEach(function(opt) {
+    opt.classList.toggle('selected', opt.getAttribute('data-team') === teamName);
+  });
+
+  toggleRegTeamDropdown(false);
+}
+
+function resetRegTeamPicker() {
+  const hiddenInput = document.getElementById('regTeam');
+  const displayEl = document.getElementById('regTeamSelectedDisplay');
+  const btn = document.getElementById('regTeamTriggerBtn');
+  if (hiddenInput) hiddenInput.value = '';
+  if (btn) btn.style.removeProperty('--picked-team-color');
+  if (displayEl) displayEl.innerHTML = '<span class="text-secondary">-- แตะเลือกทีมโปรดของคุณ --</span>';
+  document.querySelectorAll('#regTeamDropdownMenu .reg-team-option').forEach(function(opt) {
+    opt.classList.remove('selected');
+  });
 }
 
 async function handlePrediction(e) { 
