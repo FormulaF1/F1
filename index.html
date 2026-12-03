@@ -740,22 +740,21 @@
               <label class="form-label">ชื่อเล่นของคุณ</label>
               <input type="text" id="regName" class="form-control" required>
             </div>
-            <div class="mb-3">
+                        <div class="mb-3 position-relative" id="regTeamPickerWrapper">
               <label class="form-label">ทีม F1 ที่ชื่นชอบ</label>
-              <select id="regTeam" class="form-select" required>
-                <option value="" disabled selected>-- เลือกทีมโปรด --</option>
-                <option value="Ferrari">🔴 Ferrari</option>
-                <option value="Red Bull Racing">🔵 Red Bull Racing</option>
-                <option value="McLaren">🟠 McLaren</option>
-                <option value="Mercedes">🟢 Mercedes</option>
-                <option value="Aston Martin">🌿 Aston Martin</option>
-                <option value="Alpine">🩵 Alpine</option>
-                <option value="Williams">🔷 Williams</option>
-                <option value="VCARB">⚪ VCARB</option>
-                <option value="Audi">🔴 Audi</option>
-                <option value="Haas">⚫ Haas</option>
-                <option value="Cadillac">⬜ Cadillac</option>
-              </select>
+              <!-- เก็บค่า id="regTeam" ไว้เหมือนเดิมเป๊ะ เพื่อให้ระบบบันทึกหลังบ้านทำงานได้ 100% -->
+              <input type="hidden" id="regTeam" value="">
+              
+              <!-- ปุ่มกดเลือกทีมพร้อมแสดงโลโก้ทีมจริง -->
+              <button type="button" id="regTeamTriggerBtn" class="reg-team-trigger" onclick="toggleRegTeamDropdown()">
+                <div class="d-flex align-items-center gap-2" id="regTeamSelectedDisplay">
+                  <span class="text-secondary">-- แตะเลือกทีมโปรดของคุณ --</span>
+                </div>
+                <i class="fa-solid fa-chevron-down reg-team-arrow" id="regTeamArrow"></i>
+              </button>
+
+              <!-- รายการตัวเลือกพร้อมโลโก้ทีมจริงจาก TEAM_LOGOS -->
+              <div id="regTeamDropdownMenu" class="reg-team-dropdown-menu d-none"></div>
             </div>
             <div class="mb-4">
               <label class="form-label">ตั้งรหัส PIN 4 หลัก (เพื่อใช้ล็อกอิน)</label>
