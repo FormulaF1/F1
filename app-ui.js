@@ -4652,12 +4652,6 @@ async function exportAdminPredictionsImage() {
     }
   }
 }
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = oldHtml;
-    }
-  }
-}
 
 // =========================================================
 // 🏁 PHASE 3 ENGINE: S-CURVE TRACK COUNTDOWN & SEASON PROGRESS RING
