@@ -3659,112 +3659,211 @@ function getShortRaceCode(nameStr, fallbackIdx) {
   return cleaned ? cleaned.substring(0, 3).toUpperCase() : ("R" + fallbackIdx);
 }
 
-// ดึงประวัติอันดับจบจริง 7 สนามล่าสุดของนักแข่งทั้งกริด (โหลดครั้งเดียว จำแคช 30 นาที ปัดลื่น 0ms)
+// ดึงประวัติอันดับจบจริง 7 สนามล่าสุดของนักแข่งทั้งกริด (Jolpica Live-Safe Primary + OpenF1 Bulk Fallback + Instant Cache)
 async function loadRecent7RacesHistory() {
-  if (recent7RacesCache) return recent7RacesCache;
+  if (recent7RacesCache && recent7RacesCache.labels && recent7RacesCache.labels.length > 0) {
+    return recent7RacesCache;
+  }
   if (recent7RacesPromise) return recent7RacesPromise;
 
-  // เช็กแคชใน localStorage ก่อน (อายุแคช 30 นาที)
+  // 1. เช็กแคชสดใน localStorage ก่อน (อายุแคช 30 นาที เปิดปุ๊บติดปั๊บ 0ms!)
+  let staleBackup = null;
   try {
-    const raw = localStorage.getItem("f1_last7_form_v1");
+    const raw = localStorage.getItem("f1_last7_form_v2") || localStorage.getItem("f1_last7_form_v1");
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < 1800000) && parsed.labels?.length > 0) {
-        recent7RacesCache = parsed;
-        return parsed;
+      if (parsed && Array.isArray(parsed.labels) && parsed.labels.length > 0 && parsed.driverMap) {
+        staleBackup = parsed;
+        if (parsed.timestamp && (Date.now() - parsed.timestamp < 1800000)) {
+          recent7RacesCache = parsed;
+          return parsed;
+        }
       }
     }
   } catch (e) {}
 
   recent7RacesPromise = (async () => {
+    const labels = [];
+    const driverMap = {};
+    Object.keys(typeof DRIVER_INFO !== "undefined" ? DRIVER_INFO : {}).forEach(name => {
+      driverMap[name] = [];
+    });
+
+    // ⚡ ชั้นที่ 1: ดึงจาก Jolpica 2026 Results (ไม่เคยล็อกช่วงถ่ายทอดสด + แม่นยำเฉพาะ Main GP 100%)
     try {
-      const [meetings, raceSessions] = await Promise.all([
-        fetchOpenF1Cached("https://api.openf1.org/v1/meetings?year=2026", 900000).catch(() => []),
-        fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000)
-      ]);
+      const ctrl1 = new AbortController();
+      const t1 = setTimeout(() => ctrl1.abort(), 4000);
+      const headResp = await fetch("https://api.jolpi.ca/ergast/f1/2026/results.json?limit=1", { signal: ctrl1.signal }).finally(() => clearTimeout(t1));
+      if (headResp.ok) {
+        const headJson = await headResp.json();
+        const totalRows = parseInt(headJson?.MRData?.total || "0", 10);
 
-      const meetingMap = {};
-      (Array.isArray(meetings) ? meetings : []).forEach(m => {
-        if (m && m.meeting_key) meetingMap[m.meeting_key] = m.meeting_name || m.location || "";
-      });
+        if (totalRows > 0) {
+          // ดึงเฉพาะช่วงท้ายฤดูกาล (~9 สนามล่าสุด = ~200 แถว) จบใน 2 คำขอขนานกัน!
+          const startOffset = Math.max(0, totalRows - 200);
+          const offsets = [startOffset];
+          if (startOffset + 100 < totalRows) offsets.push(startOffset + 100);
 
-      const now = new Date();
-      const finishedRaces = (Array.isArray(raceSessions) ? raceSessions : [])
-        .filter(s => s && s.date_start && new Date(s.date_start) <= now)
-        .sort((a, b) => new Date(a.date_start) - new Date(b.date_start));
+          const pages = await Promise.all(offsets.map(off => {
+            const c = new AbortController();
+            const tid = setTimeout(() => c.abort(), 4500);
+            return fetch(`https://api.jolpi.ca/ergast/f1/2026/results.json?limit=100&offset=${off}`, { signal: c.signal })
+              .then(r => r.ok ? r.json() : null)
+              .catch(() => null)
+              .finally(() => clearTimeout(tid));
+          }));
 
-      const last7 = finishedRaces.slice(-7);
-      if (last7.length === 0) return { labels: [], driverMap: {} };
+          const roundsMap = {};
+          pages.forEach(p => {
+            const rList = p?.MRData?.RaceTable?.Races || [];
+            rList.forEach(r => {
+              const rk = Number(r.round);
+              if (!roundsMap[rk]) {
+                roundsMap[rk] = { round: rk, raceName: r.raceName || "", locality: r.Circuit?.Location?.locality || "", Results: [] };
+              }
+              if (Array.isArray(r.Results)) {
+                roundsMap[rk].Results.push(...r.Results);
+              }
+            });
+          });
 
-      // ดึงรายชื่อเลขรถจากสนามล่าสุดเพื่อแมพเข้ากับชื่อนักแข่งในแอป
-      const latestKey = last7[last7.length - 1].session_key;
-      const latestDrivers = await fetchOpenF1Cached(`https://api.openf1.org/v1/drivers?session_key=${latestKey}`, 900000).catch(() => []);
-      const numToAppDriver = {};
-      (Array.isArray(latestDrivers) ? latestDrivers : []).forEach(d => {
-        if (d && d.driver_number != null && typeof resolveAppDriverName === "function") {
-          numToAppDriver[d.driver_number] = resolveAppDriverName(d);
+          // คัดเฉพาะสนามที่มีผลนักแข่งครบอย่างน้อย 15 คัน (ป้องกันสนามตัดขาดจากหน้า offset แรก) แล้วตัดเอา 7 สนามล่าสุด
+          const sortedRounds = Object.values(roundsMap)
+            .filter(r => r.Results.length >= 15)
+            .sort((a, b) => a.round - b.round)
+            .slice(-7);
+
+          if (sortedRounds.length > 0) {
+            sortedRounds.forEach((race, idx) => {
+              labels.push(getShortRaceCode(race.raceName + " " + race.locality, idx + 1));
+              const recorded = new Set();
+
+              race.Results.forEach(res => {
+                const appName = (typeof mapErgastDriverToApp === "function")
+                  ? mapErgastDriverToApp(res.Driver)
+                  : (((res.Driver?.givenName || "") + " " + (res.Driver?.familyName || "")).trim());
+
+                if (!appName || !driverMap[appName] || recorded.has(appName)) return;
+                recorded.add(appName);
+
+                const pos = parseInt(res.position, 10);
+                const statusStr = String(res.status || "");
+                const posText = String(res.positionText || "");
+                const isClassified = statusStr === "Finished" || statusStr.startsWith("+") || (!isNaN(pos) && !["R", "D", "E", "W", "F", "N"].includes(posText));
+
+                let statusTag = null;
+                if (!isClassified) {
+                  statusTag = posText === "D" ? "DSQ" : ((posText === "W" || posText === "N") ? "DNS" : "DNF");
+                }
+
+                const posNum = (isClassified && !isNaN(pos)) ? pos : 22;
+                driverMap[appName].push({
+                  pos: posNum,
+                  status: statusTag || ("P" + posNum),
+                  isDnf: !isClassified
+                });
+              });
+
+              Object.keys(driverMap).forEach(name => {
+                if (!recorded.has(name)) {
+                  driverMap[name].push({ pos: null, status: "-", isDnf: false });
+                }
+              });
+            });
+          }
         }
-      });
+      }
+    } catch (jolErr) {
+      console.warn("Jolpica 7-race trend fallback:", jolErr);
+    }
 
-      const labels = [];
-      const driverMap = {};
-      Object.keys(DRIVER_INFO || {}).forEach(name => { driverMap[name] = []; });
-
-      for (let i = 0; i < last7.length; i++) {
-        const s = last7[i];
-        const mName = meetingMap[s.meeting_key] || s.country_name || s.location || "";
-        labels.push(getShortRaceCode(mName, i + 1));
-
-        const [resList, sDrivers] = await Promise.all([
-          fetchOpenF1Cached(`https://api.openf1.org/v1/session_result?session_key=${s.session_key}`, 1800000).catch(() => []),
-          fetchOpenF1Cached(`https://api.openf1.org/v1/drivers?session_key=${s.session_key}`, 1800000).catch(() => [])
+    // ⚡ ชั้นที่ 2 (Fallback กรณี Jolpica ตอบช้า และ OpenF1 ไม่ได้ล็อกถ่ายทอดสด): ดึงแบบ Bulk รวดเดียวไม่ต้องวนลูป 17 ครั้ง!
+    if (labels.length === 0) {
+      try {
+        const [meetings, sessions] = await Promise.all([
+          fetchOpenF1Cached("https://api.openf1.org/v1/meetings?year=2026", 1800000).catch(() => []),
+          fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000)
         ]);
 
-        const localNumMap = Object.assign({}, numToAppDriver);
-        (Array.isArray(sDrivers) ? sDrivers : []).forEach(d => {
-          if (d && d.driver_number != null && typeof resolveAppDriverName === "function") {
-            localNumMap[d.driver_number] = resolveAppDriverName(d);
-          }
+        const meetingMap = {};
+        (Array.isArray(meetings) ? meetings : []).forEach(m => {
+          if (m && m.meeting_key) meetingMap[m.meeting_key] = m.meeting_name || m.location || "";
         });
 
-        const recordedThisRace = new Set();
-        (Array.isArray(resList) ? resList : []).forEach(item => {
-          const appName = localNumMap[item.driver_number];
-          if (!appName || !driverMap[appName] || recordedThisRace.has(appName)) return;
-          recordedThisRace.add(appName);
+        const now = new Date();
+        const mainRaces = (Array.isArray(sessions) ? sessions : [])
+          .filter(s => s && s.date_start && new Date(s.date_start) <= now && !String(s.session_type || "").toLowerCase().includes("sprint"))
+          .sort((a, b) => new Date(a.date_start) - new Date(b.date_start))
+          .slice(-7);
 
-          const isDnf = !!(item.dnf || item.dns || item.dsq || item.position == null);
-          const statusTag = item.dsq ? "DSQ" : (item.dns ? "DNS" : (item.dnf ? "DNF" : null));
-          const posNum = (!isDnf && item.position != null) ? Number(item.position) : 22;
+        if (mainRaces.length > 0) {
+          const minSessionKey = Math.min(...mainRaces.map(s => Number(s.session_key)));
+          const bulkRes = await fetchOpenF1Cached(`https://api.openf1.org/v1/session_result?session_key>=${minSessionKey}`, 1800000);
 
-          driverMap[appName].push({
-            pos: posNum,
-            status: statusTag || ("P" + posNum),
-            isDnf: isDnf
+          const numToDriver = {};
+          if (typeof DRIVER_NUMBERS !== "undefined") {
+            Object.keys(DRIVER_NUMBERS).forEach(dName => {
+              numToDriver[Number(DRIVER_NUMBERS[dName])] = dName;
+            });
+          }
+
+          mainRaces.forEach((s, idx) => {
+            const mName = meetingMap[s.meeting_key] || s.country_name || s.location || "";
+            labels.push(getShortRaceCode(mName, idx + 1));
+
+            const sItems = (Array.isArray(bulkRes) ? bulkRes : []).filter(it => it.session_key === s.session_key);
+            const recorded = new Set();
+
+            sItems.forEach(item => {
+              const appName = numToDriver[Number(item.driver_number)];
+              if (!appName || !driverMap[appName] || recorded.has(appName)) return;
+              recorded.add(appName);
+
+              const isDnf = !!(item.dnf || item.dns || item.dsq || item.position == null);
+              const statusTag = item.dsq ? "DSQ" : (item.dns ? "DNS" : (item.dnf ? "DNF" : null));
+              const posNum = (!isDnf && item.position != null) ? Number(item.position) : 22;
+
+              driverMap[appName].push({
+                pos: posNum,
+                status: statusTag || ("P" + posNum),
+                isDnf: isDnf
+              });
+            });
+
+            Object.keys(driverMap).forEach(name => {
+              if (!recorded.has(name)) {
+                driverMap[name].push({ pos: null, status: "-", isDnf: false });
+              }
+            });
           });
-        });
-
-        // กรณีนักแข่งไม่ได้ลงแข่งในสนามนั้น (DNS / สำรอง)
-        Object.keys(driverMap).forEach(name => {
-          if (!recordedThisRace.has(name)) {
-            driverMap[name].push({ pos: null, status: "-", isDnf: false });
-          }
-        });
+        }
+      } catch (of1Err) {
+        console.warn("OpenF1 7-race fallback warning:", of1Err);
       }
+    }
 
+    // หากได้ข้อมูลสดใหม่ บันทึกลง localStorage ทันที
+    if (labels.length > 0) {
       const payload = { labels, driverMap, timestamp: Date.now() };
       recent7RacesCache = payload;
-      try { localStorage.setItem("f1_last7_form_v1", JSON.stringify(payload)); } catch (e) {}
+      try { localStorage.setItem("f1_last7_form_v2", JSON.stringify(payload)); } catch (e) {}
       return payload;
-    } catch (err) {
-      console.warn("Load 7-race trend error:", err);
-      return { labels: [], driverMap: {} };
-    } finally {
-      recent7RacesPromise = null;
     }
+
+    // ชั้นที่ 3: หากทั้ง 2 API ขัดข้องพร้อมกัน ให้ใช้ข้อมูลสำรองล่าสุดในเครื่องแทน ไม่ปล่อยให้ค้าง LOADING!
+    if (staleBackup) {
+      recent7RacesCache = staleBackup;
+      return staleBackup;
+    }
+
+    return { labels: [], driverMap: {} };
   })();
 
-  return recent7RacesPromise;
+  try {
+    return await recent7RacesPromise;
+  } finally {
+    recent7RacesPromise = null;
+  }
 }
 
 // แปลงรหัสสี Hex เป็น rgba เพื่อทำแสงฟุ้งละลายกลืนกับพื้นหลังแบบไร้ขอบตัด
@@ -3854,8 +3953,8 @@ async function renderDriverRadar(fullName, teamColor) {
   const records = (trendData.driverMap && trendData.driverMap[fullName]) ? trendData.driverMap[fullName] : [];
 
   const top4Count = records.filter(r => r && !r.isDnf && r.pos !== null && r.pos <= 4).length;
-  if (badgeEl) {
-    badgeEl.textContent = labels.length > 0 ? `TOP 4: ${top4Count}/${labels.length}` : "LOADING...";
+    if (badgeEl) {
+    badgeEl.textContent = labels.length > 0 ? `TOP 4: ${top4Count}/${labels.length}` : "NO DATA";
   }
 
   const validPositions = records.filter(r => r && r.pos !== null).map(r => r.pos);
