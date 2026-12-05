@@ -112,33 +112,33 @@
         <!-- 3.1 ส่วนบน: S-Curve Striped Track + 3 Cars + Next Race Countdown -->
         <div class="bb-track-countdown-block" onclick="jumpToPredictFromHome()" title="แตะเพื่อไปหน้าทายผล">
           
-          <!-- กราฟิกเส้นแทร็กลายขีดโค้งตัว S (SVG คมชัดทุกหน้าจอ) -->
-          <svg class="bb-scurve-svg" viewBox="0 0 440 315" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                    <!-- กราฟิกเส้นแทร็กลายขีดโค้งตัว S (SVG เต็มวง ไม่โดนตัดขอบบน-ล่าง) -->
+          <svg class="bb-scurve-svg" viewBox="0 0 440 330" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
             <defs>
-              <linearGradient id="bbTrackGradTop" x1="20" y1="20" x2="410" y2="210" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#272a33" stop-opacity="0.35"/>
-                <stop offset="28%" stop-color="#3f4350" stop-opacity="0.75"/>
+              <linearGradient id="bbTrackGradTop" x1="15" y1="30" x2="415" y2="215" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#272a33" stop-opacity="0.25"/>
+                <stop offset="26%" stop-color="#4b5060" stop-opacity="0.78"/>
                 <stop offset="46%" stop-color="#eab308"/>
                 <stop offset="68%" stop-color="#ff6b00"/>
                 <stop offset="86%" stop-color="#e10600"/>
-                <stop offset="100%" stop-color="#3a3d47" stop-opacity="0.65"/>
+                <stop offset="100%" stop-color="#3a3d47" stop-opacity="0.55"/>
               </linearGradient>
-              <linearGradient id="bbTrackGradBottom" x1="0" y1="275" x2="440" y2="295" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#3a3d47" stop-opacity="0.55"/>
+              <linearGradient id="bbTrackGradBottom" x1="0" y1="275" x2="440" y2="308" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#3a3d47" stop-opacity="0.45"/>
                 <stop offset="26%" stop-color="#525665" stop-opacity="0.85"/>
                 <stop offset="44%" stop-color="#ef4444"/>
                 <stop offset="62%" stop-color="#991b1b" stop-opacity="0.85"/>
                 <stop offset="78%" stop-color="#3a3d47" stop-opacity="0.6"/>
-                <stop offset="100%" stop-color="#272a33" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#272a33" stop-opacity="0.3"/>
               </linearGradient>
             </defs>
 
-            <!-- เส้นแทร็กโค้งตัว S ด้านบน -->
-            <path d="M -18 118 C 5 42, 92 -4, 156 26 C 212 52, 208 118, 246 158 C 282 196, 342 204, 458 202"
+            <!-- เส้นแทร็กโค้งตัว S ด้านบน (เว้นระยะหัวโค้งลงมาที่ y=28 ไม่โดนตัดแหว่งแน่นอน) -->
+            <path d="M -20 132 C 8 54, 88 22, 154 42 C 210 58, 206 126, 246 168 C 282 204, 342 212, 460 210"
                   stroke="url(#bbTrackGradTop)" stroke-width="24" stroke-dasharray="4.5 5.5" stroke-linecap="butt"/>
 
             <!-- เส้นแทร็กหยักด้านล่าง -->
-            <path d="M -15 266 L 178 272 C 216 273, 214 302, 252 303 L 458 303"
+            <path d="M -18 272 L 176 278 C 214 279, 214 306, 252 307 L 460 307"
                   stroke="url(#bbTrackGradBottom)" stroke-width="22" stroke-dasharray="4.5 5.5" stroke-linecap="butt"/>
           </svg>
 
