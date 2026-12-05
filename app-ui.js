@@ -9,6 +9,7 @@ let statsModalInstance = null;
 let breakdownModalInstance = null; 
 let regModalInstance = null; 
 let loginGateModalInstance = null; 
+let quickProfileModalInstance = null; 
 let imagePreviewModalInstance = null; 
 let driverSelectorModalInstance = null;
 let currentSelectingSlot = null;
@@ -83,6 +84,8 @@ window.onload = function() {
   breakdownModalInstance = new bootstrap.Modal(document.getElementById('breakdownModal')); 
   regModalInstance = new bootstrap.Modal(document.getElementById('regModal')); 
   loginGateModalInstance = new bootstrap.Modal(document.getElementById('loginGateModal')); 
+  const qpEl = document.getElementById('quickProfileModal');
+  if (qpEl) quickProfileModalInstance = new bootstrap.Modal(qpEl); 
   imagePreviewModalInstance = new bootstrap.Modal(document.getElementById('imagePreviewModal'));
 
   const driverModalEl = document.getElementById('driverSelectorModal');
@@ -574,6 +577,12 @@ function showTab(tabId, el) {
   document.getElementById(tabId).style.display = 'block'; 
   el.classList.add('active'); 
 
+  // แสดงโซนหัวหน้าแรกสไตล์ BoxBox เฉพาะเมื่ออยู่ที่แท็บแรก (STANDINGS) เท่านั้น
+  const bbHeader = document.getElementById('boxboxHomeSections');
+  if (bbHeader) {
+    bbHeader.style.display = (tabId === 'tab-lb') ? 'block' : 'none';
+  } 
+
     // 🎯 ควบคุมการแสดงผลปุ่ม Radio + เตรียมข้อมูลกราฟ 7 สนามล่วงหน้าแบบไม่แย่งคิว API
   const radioBtn = document.getElementById('btnTeamRadio');
   if (radioBtn) {
@@ -869,12 +878,21 @@ function updateUserSessionUI() {
   const formDisplay = document.getElementById('formPlayerDisplay');
   const bannerEl = document.getElementById('userScoreBanner');
 
+  const avatarBtn = document.getElementById('bbAvatarBtn');
+  const avatarLogo = document.getElementById('bbAvatarTeamLogo');
+  const avatarFallback = document.getElementById('bbAvatarFallbackIcon');
+
   if (!player) { 
     document.getElementById('myPlayerName').innerText = '--'; 
     document.getElementById('myCurrentRank').innerText = '-'; 
     document.getElementById('myTotalScore').innerText = '0'; 
     if (formDisplay) formDisplay.innerText = '-';
     if (bannerEl) bannerEl.style.removeProperty('--theme-color');
+
+    // กรณียังไม่ได้ล็อกอิน: แสดงไอคอนหมวกกันน็อกสีแดง
+    if (avatarBtn) avatarBtn.style.setProperty('--avatar-team-color', '#ff2800');
+    if (avatarLogo) avatarLogo.classList.add('d-none');
+    if (avatarFallback) avatarFallback.classList.remove('d-none');
     return; 
   }
 
@@ -882,19 +900,106 @@ function updateUserSessionUI() {
   if (formDisplay) formDisplay.innerText = player;
 
   const match = globalLeaderboard.find(function(row) { return String(row[1]).toLowerCase() === player.toLowerCase(); });
+  let team = "F1";
+  let rankLabel = "ยังไม่มีอันดับ";
+  let ptsVal = "0";
+
   if (match) { 
-    document.getElementById('myCurrentRank').innerText = 'อันดับที่ ' + match[0]; 
-    document.getElementById('myTotalScore').innerText = match[2]; 
-    
-    const team = match[4] || "F1";
-    const teamColor = TEAM_COLORS[team] || "#e10600";
-    if (bannerEl) bannerEl.style.setProperty('--theme-color', teamColor);
-    
-  } else { 
-    document.getElementById('myCurrentRank').innerText = 'ยังไม่มีอันดับ'; 
-    document.getElementById('myTotalScore').innerText = '0'; 
-    if (bannerEl) bannerEl.style.removeProperty('--theme-color');
+    rankLabel = 'อันดับที่ ' + match[0];
+    ptsVal = String(match[2] ?? '0');
+    team = match[4] || "F1";
   }
+
+  document.getElementById('myCurrentRank').innerText = rankLabel; 
+  document.getElementById('myTotalScore').innerText = ptsVal; 
+
+  const teamColor = TEAM_COLORS[team] || "#e10600";
+  if (bannerEl) bannerEl.style.setProperty('--theme-color', teamColor);
+
+  // อัปเดตวงกลม Profile Avatar มุมขวาบน (โชว์โลโก้ทีมโปรด + ขอบเรืองแสงสีทีม)
+  const rawLogo = (typeof STANDINGS_TEAM_LOGOS !== 'undefined' && STANDINGS_TEAM_LOGOS[team])
+    ? STANDINGS_TEAM_LOGOS[team]
+    : (TEAM_LOGOS[team] || '');
+  const logoSrc = rawLogo ? getDriveDirectLink(rawLogo) : '';
+
+  if (avatarBtn) avatarBtn.style.setProperty('--avatar-team-color', teamColor);
+  if (logoSrc && avatarLogo) {
+    avatarLogo.src = logoSrc;
+    avatarLogo.classList.remove('d-none');
+    if (avatarFallback) avatarFallback.classList.add('d-none');
+  } else {
+    if (avatarLogo) avatarLogo.classList.add('d-none');
+    if (avatarFallback) avatarFallback.classList.remove('d-none');
+  }
+
+  // ซิงค์ข้อมูลเตรียมไว้ในแผ่นเมนู Quick Profile Sheet
+  const qpName = document.getElementById('qpPlayerName');
+  const qpTeam = document.getElementById('qpTeamName');
+  const qpRank = document.getElementById('qpRankText');
+  const qpPts  = document.getElementById('qpTotalPts');
+  const qpCircle = document.getElementById('qpAvatarCircle');
+  const qpLogo = document.getElementById('qpTeamLogo');
+  const qpIcon = document.getElementById('qpFallbackIcon');
+
+  if (qpName) qpName.innerText = player;
+  if (qpTeam) { qpTeam.innerText = team; qpTeam.style.color = teamColor; }
+  if (qpRank) qpRank.innerText = rankLabel;
+  if (qpPts)  qpPts.innerText = ptsVal;
+  if (qpCircle) qpCircle.style.setProperty('--qp-team-color', teamColor);
+  if (logoSrc && qpLogo) {
+    qpLogo.src = logoSrc;
+    qpLogo.classList.remove('d-none');
+    if (qpIcon) qpIcon.classList.add('d-none');
+  } else {
+    if (qpLogo) qpLogo.classList.add('d-none');
+    if (qpIcon) qpIcon.classList.remove('d-none');
+  }
+
+  // แจ้งเตือนเฟสที่ 2 ให้อัปเดตสไลด์โปรไฟล์ทันทีเมื่อข้อมูลผู้เล่นเปลี่ยน
+  if (typeof refreshBoxBoxHeroSlides === 'function') {
+    refreshBoxBoxHeroSlides();
+  }
+}
+
+// --- ฟังก์ชันควบคุมปุ่มวงกลม Avatar มุมขวาบน และแผ่นเมนู Quick Profile Sheet ---
+function handleAvatarButtonClick() {
+  triggerHaptic();
+  const player = localStorage.getItem('f1_player_name');
+  if (!player) {
+    openLoginGateModal();
+    return;
+  }
+  if (!quickProfileModalInstance) {
+    const qpEl = document.getElementById('quickProfileModal');
+    if (qpEl) quickProfileModalInstance = new bootstrap.Modal(qpEl);
+  }
+  if (quickProfileModalInstance) quickProfileModalInstance.show();
+}
+
+function openMyCareerStatsFromSheet() {
+  const player = localStorage.getItem('f1_player_name');
+  if (quickProfileModalInstance) quickProfileModalInstance.hide();
+  if (player) {
+    setTimeout(function() { showPlayerStats(player); }, 220);
+  }
+}
+
+function switchAccountFromSheet() {
+  if (quickProfileModalInstance) quickProfileModalInstance.hide();
+  setTimeout(function() { openLoginGateModal(); }, 220);
+}
+
+function openRegisterFromSheet() {
+  if (quickProfileModalInstance) quickProfileModalInstance.hide();
+  setTimeout(function() { openRegisterModal(); }, 220);
+}
+
+// Helper ดึงรูปรถ Top-down PNG บน GitHub (พร้อม Fallback กันภาพแตกอัตโนมัติ)
+function getTopDownCarUrl(teamName) {
+  if (typeof TOP_DOWN_CARS !== 'undefined' && TOP_DOWN_CARS[teamName]) {
+    return TOP_DOWN_CARS[teamName];
+  }
+  return '';
 }
 
 function onRaceChange() {
