@@ -835,8 +835,11 @@ function renderUI(data) {
       finishedSelect.innerHTML = '<option value="" disabled selected>-- เลือกสนาม --</option>' + calcRaces.map(function(r) { return '<option value="' + r.id + '">🏁 ' + r.name + '</option>'; }).join(''); 
     }
   }
-  // เรียกใช้ฟังก์ชันวาดหน้าปฏิทิน
-      renderScheduleTab();
+    // เรียกใช้ฟังก์ชันวาดหน้าปฏิทิน และอัปเดตโซนแทร็กตัว S + วงแหวนฤดูกาลหน้าแรก
+  renderScheduleTab();
+  if (typeof updateBoxBoxTrackAndSeasonZone === 'function') {
+    updateBoxBoxTrackAndSeasonZone();
+  }
 }
 
 function loadData(ignoreCache = false) {
@@ -4648,4 +4651,182 @@ async function exportAdminPredictionsImage() {
       btn.innerHTML = oldHtml;
     }
   }
+}
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+    }
+  }
+}
+
+// =========================================================
+// 🏁 PHASE 3 ENGINE: S-CURVE TRACK COUNTDOWN & SEASON PROGRESS RING
+// =========================================================
+let bbHomeTimerInterval = null;
+
+// ข้อมูลจำนวนรอบและระยะทางจริงของแต่ละสนามในปฏิทิน 2026 (ใช้คำนวณ KM Covered & Laps Completed)
+const CIRCUIT_SPECS_2026 = {
+  "R01-MAIN": { laps: 58, km: 306.1 }, // Australia
+  "R02-MAIN": { laps: 56, km: 305.1 }, // China
+  "R03-MAIN": { laps: 53, km: 307.5 }, // Japan
+  "R04-MAIN": { laps: 57, km: 308.3 }, // Miami
+  "R05-MAIN": { laps: 70, km: 305.3 }, // Canada
+  "R06-MAIN": { laps: 78, km: 260.3 }, // Monaco
+  "R07-MAIN": { laps: 66, km: 307.2 }, // Barcelona
+  "R08-MAIN": { laps: 71, km: 306.5 }, // Austria
+  "R09-MAIN": { laps: 52, km: 306.2 }, // Great Britain
+  "R10-MAIN": { laps: 44, km: 308.1 }, // Belgium
+  "R11-MAIN": { laps: 70, km: 306.6 }, // Hungary
+  "R12-MAIN": { laps: 72, km: 306.6 }, // Netherlands
+  "R13-MAIN": { laps: 53, km: 306.7 }, // Italy
+  "R14-MAIN": { laps: 55, km: 301.1 }, // Spain Madrid
+  "R15-MAIN": { laps: 51, km: 306.0 }, // Azerbaijan
+  "R16-MAIN": { laps: 57, km: 308.2 }, // Bahrain
+  "R17-MAIN": { laps: 62, km: 306.1 }, // Singapore
+  "R18-MAIN": { laps: 56, km: 308.4 }, // USA Austin
+  "R19-MAIN": { laps: 71, km: 305.4 }, // Mexico
+  "R20-MAIN": { laps: 71, km: 305.9 }, // Brazil
+  "R21-MAIN": { laps: 50, km: 310.0 }, // Las Vegas
+  "R22-MAIN": { laps: 57, km: 308.6 }, // Qatar
+  "R23-MAIN": { laps: 58, km: 306.2 }  // Abu Dhabi
+};
+
+// Fallback กรณีที่ยังไม่ได้อัปโหลดไฟล์ PNG รูปรถ Top-down ขึ้นโฟลเดอร์ assets/cars-topdown/
+function handleTrackCarFallback(imgEl, teamName) {
+  if (!imgEl || imgEl.dataset.fallbackDone === '1') return;
+  imgEl.dataset.fallbackDone = '1';
+  const rawSide = (typeof TEAM_CARS !== 'undefined' && TEAM_CARS[teamName]) ? TEAM_CARS[teamName] : '';
+  if (rawSide) {
+    imgEl.src = getDriveDirectLink(rawSide);
+    imgEl.classList.add('sidecar-fallback');
+  } else {
+    imgEl.style.display = 'none';
+  }
+}
+
+// แตะที่บล็อกแทร็กนับถอยหลังหน้าแรก แล้ววาร์ปพาเข้าแท็บ PREDICT ทันที
+function jumpToPredictFromHome() {
+  const predBtn = document.querySelectorAll('.f1-nav-link')[1];
+  if (predBtn) {
+    showTab('tab-pred', predBtn);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function updateBoxBoxTrackAndSeasonZone() {
+  const timerEl = document.getElementById('bbHomeCountdown');
+  const labelEl = document.getElementById('bbNextRaceLabel');
+  if (!timerEl || !labelEl) return;
+
+  const allRaces = Array.isArray(globalRaces) ? globalRaces : [];
+  const mainRaces = allRaces.filter(function(r) {
+    return r.id.includes('-MAIN') || r.type === 'Main';
+  });
+
+  // 1. ค้นหาสนามถัดไปที่เปิดรับคำทาย (หรือสนามอนาคตที่ใกล้ที่สุด)
+  const nowMs = Date.now();
+  let targetRace = null;
+  let targetDl = null;
+
+  const openWithDl = allRaces
+    .filter(function(r) { return r.status === 'OPEN' && r.deadline; })
+    .map(function(r) { return { race: r, dt: parseThaiDeadline(r.deadline) }; })
+    .filter(function(item) { return item.dt && !isNaN(item.dt.getTime()) && item.dt.getTime() > nowMs; })
+    .sort(function(a, b) { return a.dt.getTime() - b.dt.getTime(); });
+
+  if (openWithDl.length > 0) {
+    targetRace = openWithDl[0].race;
+    targetDl = openWithDl[0].dt;
+  } else {
+    const upcomingAny = allRaces
+      .filter(function(r) { return String(r.status || '').toUpperCase() !== 'CALCULATED' && r.deadline; })
+      .map(function(r) { return { race: r, dt: parseThaiDeadline(r.deadline) }; })
+      .filter(function(item) { return item.dt && !isNaN(item.dt.getTime()) && item.dt.getTime() > nowMs; })
+      .sort(function(a, b) { return a.dt.getTime() - b.dt.getTime(); });
+
+    if (upcomingAny.length > 0) {
+      targetRace = upcomingAny[0].race;
+      targetDl = upcomingAny[0].dt;
+    }
+  }
+
+  if (bbHomeTimerInterval) clearInterval(bbHomeTimerInterval);
+
+  if (targetRace && targetDl) {
+    const cleanGpName = String(targetRace.name || '')
+      .replace(/\s*\(\s*main(?:\s*gp|\s*race)?\s*\)/gi, '')
+      .replace(/\s*\(\s*sprint\s*\)/gi, '')
+      .replace(/grand\s*prix/gi, 'GP')
+      .trim();
+    const sessionType = (targetRace.type === 'Sprint' || /-SPRINT$/i.test(targetRace.id)) ? 'Sprint Parc Fermé in' : 'Parc Fermé Closes in';
+    labelEl.textContent = cleanGpName + ' • ' + sessionType;
+
+    const tickHomeTimer = function() {
+      const diff = targetDl.getTime() - Date.now();
+      if (diff <= 0) {
+        timerEl.textContent = 'LOCKED';
+        clearInterval(bbHomeTimerInterval);
+        return;
+      }
+      const totalHours = Math.floor(diff / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+
+      // แสดงรูปแบบ HH:MM:SS (เช่น 19:35:00 หรือ 118:24:09) เหมือนแอป BoxBox ต้นฉบับ
+      timerEl.textContent =
+        String(totalHours).padStart(2, '0') + ':' +
+        String(mins).padStart(2, '0') + ':' +
+        String(secs).padStart(2, '0');
+    };
+
+    tickHomeTimer();
+    bbHomeTimerInterval = setInterval(tickHomeTimer, 1000);
+  } else {
+    const anyOpen = allRaces.find(function(r) { return r.status === 'OPEN'; });
+    if (anyOpen) {
+      const cleanOpen = String(anyOpen.name || '').replace(/\s*\(.*?\)/g, '').replace(/grand\s*prix/gi, 'GP').trim();
+      labelEl.textContent = cleanOpen + ' • Predictions Open Now';
+      timerEl.textContent = 'OPEN NOW';
+    } else {
+      labelEl.textContent = '2026 F1 Fantasy League • Season Complete';
+      timerEl.textContent = '00:00:00';
+    }
+  }
+
+  // 2. คำนวณความคืบหน้าฤดูกาลจริง (Season Progress Ring + GP Completed + KM + Laps)
+  const totalMainGPs = mainRaces.length > 0 ? mainRaces.length : 23;
+  let completedCount = 0;
+  let coveredKm = 0;
+  let completedLaps = 0;
+
+  mainRaces.forEach(function(r) {
+    const isDone = String(r.status || '').toUpperCase() === 'CALCULATED' ||
+      (r.deadline && parseThaiDeadline(r.deadline) && (parseThaiDeadline(r.deadline).getTime() + 4 * 3600000 < nowMs));
+    if (isDone) {
+      completedCount++;
+      const spec = CIRCUIT_SPECS_2026[r.id] || { laps: 58, km: 305.5 };
+      coveredKm += spec.km;
+      completedLaps += spec.laps;
+    }
+  });
+
+  const pct = totalMainGPs > 0 ? Math.min(100, Math.round((completedCount / totalMainGPs) * 100)) : 0;
+  const circumference = 402.12; // 2 * Math.PI * 64
+  const dashOffset = circumference - (pct / 100) * circumference;
+
+  const arcEl = document.getElementById('bbSeasonRingArc');
+  const pctEl = document.getElementById('bbSeasonPctNum');
+  const gpValEl = document.getElementById('bbGpCompletedVal');
+  const kmValEl = document.getElementById('bbKmCoveredVal');
+  const lapsValEl = document.getElementById('bbLapsCompletedVal');
+
+  if (arcEl) {
+    setTimeout(function() {
+      arcEl.style.strokeDashoffset = String(dashOffset);
+    }, 80);
+  }
+  if (pctEl) pctEl.textContent = String(pct);
+  if (gpValEl) gpValEl.textContent = completedCount + '/' + totalMainGPs;
+  if (kmValEl) kmValEl.textContent = coveredKm.toFixed(1) + 'KM';
+  if (lapsValEl) lapsValEl.textContent = completedLaps.toLocaleString('en-US');
 }
