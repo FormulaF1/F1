@@ -237,18 +237,23 @@
         </div>
 
         <!-- 2. ปุ่ม Toggle สลับหน้าตาราง -->
-        <div class="standings-toggle-wrapper mb-3" style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;">
-          <div class="standings-toggle">
-            <button class="toggle-btn active" id="btn-user-standings" onclick="switchStandings('user')">PREDICTOR LEAGUE</button>
-            <button class="toggle-btn" id="btn-driver-standings" onclick="switchStandings('driver')">F1 DRIVERS</button>
-            <button class="toggle-btn" id="btn-team-standings" onclick="switchStandings('team')">F1 TEAMS</button>
-            <button class="toggle-btn" id="btn-results-standings" onclick="switchStandings('results')">RESULTS</button>
-          </div>
+        <div id="standingsSeg" class="lbx-seg mb-3" role="tablist">
+          <span class="lbx-seg-ind" aria-hidden="true"></span>
+          <button type="button" class="lbx-seg-btn active" id="btn-user-standings" onclick="switchStandings('user')">LEAGUE</button>
+          <button type="button" class="lbx-seg-btn" id="btn-driver-standings" onclick="switchStandings('driver')">DRIVERS</button>
+          <button type="button" class="lbx-seg-btn" id="btn-team-standings" onclick="switchStandings('team')">TEAMS</button>
+          <button type="button" class="lbx-seg-btn" id="btn-results-standings" onclick="switchStandings('results')">RESULTS</button>
         </div>
 
         <!-- 3. คอนเทนต์ 1: ตารางคะแนนคนทายผล -->
         <div id="user-standings-view">
-          <div id="podiumContainer" class="podium-container"></div>
+          <!-- แถบตรวจผลการแข่งขัน & คะแนนที่ได้ -->
+          <div class="lbx-check">
+            <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+            <div class="d-none"><select id="selFinishedRace"><option value="" disabled selected>--</option></select></div>
+            <button type="button" id="btnCheckFinished" class="lbx-check-btn" onclick="onCheckResultTap()">ดูคะแนน</button>
+          </div>
+<div id="podiumContainer" class="podium-container"></div>
           <div id="lbListContainer" class="d-flex flex-column gap-2 mt-2">
             <div class="skeleton-shimmer" style="height:65px; width:100%; border-radius:12px;"></div>
             <div class="skeleton-shimmer" style="height:65px; width:100%; border-radius:12px;"></div>
@@ -297,13 +302,7 @@
         </div>
       </div>
 
-      <!-- ส่วนตรวจผลการแข่งขัน (แสดงเฉพาะหน้า PREDICTOR LEAGUE) -->
-      <div class="f1-card p-3" id="checkResultCard">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h6 class="fw-bold m-0 text-secondary small text-uppercase"><i class="fa-solid fa-square-check text-success me-2"></i>ตรวจผลการแข่งขัน & คะแนนที่ได้</h6><div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div></div>
-<div class="d-none"><select id="selFinishedRace"><option value="" disabled selected>--</option></select></div>
-        <button type="button" id="btnCheckFinished" class="btn btn-sm btn-outline-success w-100" onclick="handleCheckFinishedRace()"><i class="fa-solid fa-magnifying-glass me-1"></i>ตรวจสอบคะแนนสนามนี้</button>
 </div>
-    </div>
 
     <!-- ==========================================
          2. Prediction Tab

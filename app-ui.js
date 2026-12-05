@@ -724,104 +724,7 @@ function renderUI(data) {
   const lbContainer = document.getElementById('lbListContainer'); 
   const podiumContainer = document.getElementById('podiumContainer');
 
-  if (!globalLeaderboard || globalLeaderboard.length === 0) {
-    if (podiumContainer) podiumContainer.innerHTML = ''; 
-    if (lbContainer) lbContainer.innerHTML = '<div class="text-center text-muted py-3">ยังไม่มีคะแนนสะสม</div>';
-  } else {
-    let podiumHtml = '<div class="premium-podium-container">'; 
-    const top1 = globalLeaderboard[0];
-    const top2 = globalLeaderboard[1];
-    const top3 = globalLeaderboard[2];
-    const rest = globalLeaderboard.slice(3);
-
-    if (top1) {
-      const team = top1[4] || "F1";
-      const teamColor = TEAM_COLORS[team] || "#555555";
-      const logoUrl = TEAM_LOGOS[team] || ""; 
-      const carUrl = TEAM_CARS[team] || "";
-      const teamIcon = logoUrl ? '<img src="' + getDriveDirectLink(logoUrl) + '" class="team-logo-small" alt="">' : '';
-      const carImg = carUrl ? '<img src="' + getDriveDirectLink(carUrl) + '" alt="">' : '';
-
-      podiumHtml += '<div class="premium-card king" style="--team-color: ' + teamColor + '; --border-color: #ffb703;" onclick="showPlayerStats(decodeURIComponent(\'' + encodeURIComponent(String(top1[1])) + '\'))">' +
-                      '<div class="bg-glow"></div>' +
-                      '<img src="' + getDriveDirectLink(logoUrl) + '" class="watermark-logo" alt="">' +
-                      '<div class="card-header">' +
-                        '<div class="rank-badge rank-1"><i class="fa-solid fa-crown me-1"></i>1</div>' +
-                        '<div class="pts-display">' + top1[2] + ' <span class="pts-label">PTS</span></div>' +
-                      '</div>' +
-                      '<div class="car-showcase">' + carImg + '</div>' +
-                      '<div class="card-footer">' +
-                        '<div class="player-name">' + top1[1] + '</div>' +
-                        teamIcon +
-                      '</div>' +
-                    '</div>';
-    }
-
-    if (top2 || top3) {
-      podiumHtml += '<div class="princes-row">';
-      [top2, top3].forEach(function(p, idx) {
-        if(!p) return;
-        const rank = idx + 2; 
-        const team = p[4] || "F1";
-        const teamColor = TEAM_COLORS[team] || "#555555";
-        const logoUrl = TEAM_LOGOS[team] || ""; 
-        const carUrl = TEAM_CARS[team] || "";
-        const teamIcon = logoUrl ? '<img src="' + getDriveDirectLink(logoUrl) + '" class="team-logo-small" alt="">' : '';
-        const carImg = carUrl ? '<img src="' + getDriveDirectLink(carUrl) + '" alt="">' : '';
-        const borderColor = rank === 2 ? '#cbd5e1' : '#d97706';
-
-        podiumHtml += '<div class="premium-card prince" style="--team-color: ' + teamColor + '; --border-color: ' + borderColor + ';" onclick="showPlayerStats(decodeURIComponent(\'' + encodeURIComponent(String(p[1])) + '\'))">' +
-                        '<div class="bg-glow"></div>' +
-                        '<img src="' + getDriveDirectLink(logoUrl) + '" class="watermark-logo" alt="">' +
-                        '<div class="card-header">' +
-                          '<div class="rank-badge rank-' + rank + '">' + rank + '</div>' +
-                          '<div class="pts-display">' + p[2] + ' <span class="pts-label">PTS</span></div>' +
-                        '</div>' +
-                        '<div class="car-showcase">' + carImg + '</div>' +
-                        '<div class="card-footer">' +
-                          '<div class="player-name">' + p[1] + '</div>' +
-                          teamIcon +
-                        '</div>' +
-                      '</div>';
-      });
-      podiumHtml += '</div>';
-    }
-
-    podiumHtml += '</div>';
-
-    if(podiumContainer) podiumContainer.innerHTML = podiumHtml;
-
-    if(lbContainer) {
-      lbContainer.innerHTML = rest.map(function(row) {
-        const rank = row[0];
-        const name = row[1];
-        const totalPts = row[2];
-        const lastPts = Number(row[3]) || 0;
-        const team = row[4] || "F1";
-
-        const teamColor = TEAM_COLORS[team] || "#555555";
-        const logoUrl = TEAM_LOGOS[team] || "";
-        const carUrl = TEAM_CARS[team] || "";
-
-        const gainBadge = lastPts > 0 ? '<div class="pts-gain-badge">+' + lastPts + '</div>' : '';
-
-        return '<div class="player-list-card" style="--team-color: ' + teamColor + ';" onclick="showPlayerStats(decodeURIComponent(\'' + encodeURIComponent(String(name)) + '\'))">' +
-                 '<img src="' + getDriveDirectLink(logoUrl) + '" class="player-list-watermark" alt="">' +
-                 (carUrl ? '<img src="' + getDriveDirectLink(carUrl) + '" class="player-list-car-img" alt="Car">' : '') +
-                 '<div class="player-list-content">' +
-                   '<div class="player-list-left">' +
-                     '<div class="player-list-rank">' + rank + '</div>' +
-                     '<div class="player-list-name">' + name + '</div>' +
-                   '</div>' +
-                   '<div class="player-list-right">' +
-                     gainBadge +
-                     '<div class="player-list-total">' + totalPts + ' <span class="pts-lbl">PTS</span></div>' +
-                   '</div>' +
-                 '</div>' +
-               '</div>';
-      }).join('');
-    }
-  }
+  renderLeagueStandings(lbContainer, podiumContainer); // 🏆 โพเดียม + แถวคะแนน (ดูท้ายไฟล์)
 
     const calcRaces = globalRaces.filter(function(r) {
     return String(r.status || '').trim().toUpperCase() === 'CALCULATED';
@@ -2669,6 +2572,10 @@ function switchStandings(type) {
     if (btns[key]) btns[key].classList.remove('active');
   });
 
+  // เลื่อนป้ายไฮไลต์กระจกไปยังหมวดที่เลือก
+  const seg = document.getElementById('standingsSeg');
+  if (seg) seg.style.setProperty('--seg-i', String(Math.max(0, Object.keys(views).indexOf(type))));
+
   if (views[type]) views[type].classList.remove('d-none');
   if (btns[type]) btns[type].classList.add('active');
 
@@ -2683,11 +2590,6 @@ function switchStandings(type) {
     fetchF1Standings(true);
   }
 
-  const checkCard = document.getElementById('checkResultCard');
-  if (checkCard) {
-    if (type === 'user') checkCard.style.display = 'block'; 
-    else checkCard.style.display = 'none';  
-  }
 }
 
 function initOfficialStandingsDOM() {
@@ -2724,10 +2626,13 @@ function initOfficialStandingsDOM() {
       const car = getDriveDirectLink(TEAM_CARS[teamName] || "");
       const safeTeam = teamName.replace(/'/g, "\\'");
       return `
-        <div class="team-card f1-standings-row" data-position="${idx + 1}" style="--team-color: ${color}; cursor: pointer;" onclick="openTeamHero('${safeTeam}', this)">
+        <div class="team-card tc-v2 f1-standings-row" data-position="${idx + 1}" style="--team-color: ${color}; cursor: pointer;" onclick="openTeamHero('${safeTeam}', this)">
           <div class="team-card-left">
             <span class="team-pos col-pos">${idx + 1}</span>
-            <span class="team-name driver-name">${teamName}</span>
+            <div class="tc-info">
+              <span class="team-name driver-name">${teamName}</span>
+              <span class="tc-drivers">${getTeamDriverPairLabel(teamName)}</span>
+            </div>
           </div>
           <div class="team-card-center">
             <img src="${bgLogo}" class="team-bg-logo" alt="${teamName} Logo" loading="lazy" decoding="async">
@@ -6758,13 +6663,7 @@ function applyRaceContextToStandings(force) {
   const finSel = document.getElementById('selFinishedRace');
   if (finSel) finSel.value = isCalc ? id : '';
 
-  const btn = document.getElementById('btnCheckFinished');
-  if (btn) {
-    btn.disabled = !isCalc;
-    btn.innerHTML = isCalc
-      ? '<i class="fa-solid fa-magnifying-glass me-1"></i>ตรวจคะแนน ' + escapeHtml(cleanRaceLabel(race.name))
-      : '<i class="fa-solid fa-hourglass-half me-1"></i>สนามนี้ยังไม่สรุปผล';
-  }
+  updateCheckResultButton(isCalc);
 
   const resView = document.getElementById('results-standings-view');
   if (resView && !resView.classList.contains('d-none')) {
@@ -6893,4 +6792,174 @@ function onRaceContextSelect(sel) {
   triggerHaptic();
   sel.blur();
   if (sel.value) setRaceContext(sel.value);
+}
+
+// =========================================================
+// 🏆 STANDINGS V2: แถบตรวจผล + โพเดียม/แถวคะแนนลีก (OLED Ambient) + การ์ดทีม
+// =========================================================
+function getLatestCalculatedRace() {
+  const calc = (Array.isArray(globalRaces) ? globalRaces : []).filter(function(r) { return getRaceStatus(r) === 'CALCULATED'; });
+  return calc.length > 0 ? calc[calc.length - 1] : null;
+}
+
+// ปุ่มแดงในแถบตรวจผล: สนามที่เลือกสรุปผลแล้ว = "ดูคะแนน" / ยังไม่สรุป = "ผลล่าสุด: <สนาม>"
+function updateCheckResultButton(isCalc) {
+  const btn = document.getElementById('btnCheckFinished');
+  if (!btn) return;
+  const latest = getLatestCalculatedRace();
+  if (isCalc) {
+    btn.disabled = false;
+    btn.dataset.mode = 'view';
+    btn.innerHTML = 'ดูคะแนน<i class="fa-solid fa-chevron-right ms-2"></i>';
+  } else if (latest) {
+    btn.disabled = false;
+    btn.dataset.mode = 'latest';
+    btn.dataset.raceId = latest.id;
+    btn.innerHTML = 'ผลล่าสุด: ' + escapeHtml(getRaceShortName(latest)) + '<i class="fa-solid fa-chevron-right ms-2"></i>';
+  } else {
+    btn.disabled = true;
+    btn.dataset.mode = '';
+    btn.innerHTML = 'ยังไม่มีผล';
+  }
+}
+
+function onCheckResultTap() {
+  const btn = document.getElementById('btnCheckFinished');
+  if (!btn || btn.disabled) return;
+  if (btn.dataset.mode === 'latest' && btn.dataset.raceId) {
+    const raceId = btn.dataset.raceId;
+    setRaceContext(raceId); // สลับทั้งแอปไปสนามที่ประกาศผลล่าสุด
+    const finSel = document.getElementById('selFinishedRace');
+    if (finSel) finSel.value = raceId;
+  }
+  handleCheckFinishedRace();
+}
+
+// อันดับที่ขยับ: เทียบอันดับตอนนี้กับอันดับก่อนสนามล่าสุด (คะแนนรวม - คะแนนสนามล่าสุด)
+function getLeagueMovement(board) {
+  const rows = board.map(function(r) {
+    return { name: String(r[1]), total: Number(r[2]) || 0, last: Number(r[3]) || 0 };
+  });
+  const anyGain = rows.some(function(r) { return r.last > 0; });
+  const out = {};
+  rows.forEach(function(r) {
+    if (!anyGain) { out[r.name] = 0; return; }
+    const cur = 1 + rows.filter(function(o) { return o.total > r.total; }).length;
+    const prev = 1 + rows.filter(function(o) { return (o.total - o.last) > (r.total - r.last); }).length;
+    out[r.name] = prev - cur;
+  });
+  return out;
+}
+
+function buildMoveHtml(delta) {
+  if (delta > 0) return '<span class="lbx-move is-up">▲' + delta + '</span>';
+  if (delta < 0) return '<span class="lbx-move is-down">▼' + Math.abs(delta) + '</span>';
+  return '';
+}
+
+function buildGapHtml(rank, gap) {
+  if (rank === 1) return '<div class="lbx-gap is-leader">LEADER</div>';
+  return '<div class="lbx-gap">' + (gap > 0 ? '-' + gap + ' PTS' : 'TIED') + '</div>';
+}
+
+function renderLeagueStandings(lbContainer, podiumContainer) {
+  const board = Array.isArray(globalLeaderboard) ? globalLeaderboard : [];
+  if (board.length === 0) {
+    if (podiumContainer) podiumContainer.innerHTML = '';
+    if (lbContainer) lbContainer.innerHTML = '<div class="text-center text-muted py-3">ยังไม่มีคะแนนสะสม</div>';
+    return;
+  }
+
+  const leaderTotal = Number(board[0][2]) || 0;
+  const moves = getLeagueMovement(board);
+
+  function teamAssets(team) {
+    const logoUrl = TEAM_LOGOS[team] || '';
+    const carUrl = TEAM_CARS[team] || '';
+    return {
+      color: TEAM_COLORS[team] || '#555555',
+      logo: logoUrl ? getDriveDirectLink(logoUrl) : '',
+      car: carUrl ? getDriveDirectLink(carUrl) : ''
+    };
+  }
+
+  function clickAttr(name) {
+    return ' onclick="showPlayerStats(decodeURIComponent(\'' + encodeURIComponent(String(name)) + '\'))"';
+  }
+
+  function podiumCard(row, rank) {
+    const name = String(row[1]);
+    const total = Number(row[2]) || 0;
+    const last = Number(row[3]) || 0;
+    const a = teamAssets(row[4] || 'F1');
+    const badge = rank === 1 ? '<i class="fa-solid fa-crown me-1"></i>1' : String(rank);
+    return '<div class="lbx-card lbx-p' + rank + '" style="--team-color: ' + a.color + ';"' + clickAttr(name) + '>' +
+        '<div class="lbx-ambient"></div>' +
+        (a.logo ? '<img src="' + a.logo + '" class="lbx-watermark" alt="">' : '') +
+        '<div class="lbx-card-top">' +
+          '<div class="lbx-rank lbx-rank-' + rank + '">' + badge + '</div>' +
+          '<div class="lbx-score">' +
+            '<div class="lbx-pts">' + total + '<span>PTS</span></div>' +
+            buildGapHtml(rank, leaderTotal - total) +
+          '</div>' +
+        '</div>' +
+        '<div class="lbx-car">' + (a.car ? '<img src="' + a.car + '" alt="">' : '') + '</div>' +
+        '<div class="lbx-card-foot">' +
+          '<div class="lbx-name">' + escapeHtml(name) + '</div>' +
+          '<div class="lbx-foot-meta">' + buildMoveHtml(moves[name]) +
+            (last > 0 ? '<span class="lbx-gain">+' + last + '</span>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  let podiumHtml = '<div class="lbx-podium">';
+  if (board[0]) podiumHtml += podiumCard(board[0], 1);
+  if (board[1] || board[2]) {
+    podiumHtml += '<div class="lbx-podium-pair">' +
+      (board[1] ? podiumCard(board[1], 2) : '') +
+      (board[2] ? podiumCard(board[2], 3) : '') +
+    '</div>';
+  }
+  podiumHtml += '</div>';
+  if (podiumContainer) podiumContainer.innerHTML = podiumHtml;
+
+  if (lbContainer) {
+    lbContainer.innerHTML = board.slice(3).map(function(row) {
+      const rank = Number(row[0]) || 0;
+      const name = String(row[1]);
+      const total = Number(row[2]) || 0;
+      const last = Number(row[3]) || 0;
+      const a = teamAssets(row[4] || 'F1');
+      return '<div class="lbx-row" style="--team-color: ' + a.color + ';"' + clickAttr(name) + '>' +
+          '<div class="lbx-ambient"></div>' +
+          (a.car ? '<img src="' + a.car + '" class="lbx-row-car" alt="">' : '') +
+          '<div class="lbx-row-rank">' + escapeHtml(String(row[0])) + '</div>' +
+          '<div class="lbx-row-main">' +
+            '<div class="lbx-row-name">' + escapeHtml(name) + '</div>' +
+            '<div class="lbx-row-meta">' + buildMoveHtml(moves[name]) +
+              (last > 0 ? '<span class="lbx-gain">+' + last + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="lbx-row-score">' +
+            '<div class="lbx-pts">' + total + '<span>PTS</span></div>' +
+            buildGapHtml(rank, leaderTotal - total) +
+          '</div>' +
+        '</div>';
+    }).join('');
+  }
+}
+
+// คู่นักแข่งของทีม เช่น "63 RUS • 12 ANT" (เอา 2 คนแรกของทีมตามลำดับใน DRIVER_INFO)
+function getTeamDriverPairLabel(teamName) {
+  const list = [];
+  Object.keys(DRIVER_INFO).forEach(function(dName) {
+    const info = DRIVER_INFO[dName];
+    if (list.length >= 2) return;
+    if (info.team !== teamName && info.standingsTeam !== teamName) return;
+    const last = dName.split(' ').slice(-1)[0].normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const num = (typeof DRIVER_NUMBERS !== 'undefined' && DRIVER_NUMBERS[dName]) ? DRIVER_NUMBERS[dName] : '';
+    list.push((num ? num + ' ' : '') + last.substring(0, 3).toUpperCase());
+  });
+  return list.join(' • ');
 }
