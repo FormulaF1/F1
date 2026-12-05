@@ -2339,16 +2339,6 @@ async function handlePrediction(e) {
     return;
   }
 
-  // นักแข่งคนเดียวกันอยู่ได้แค่อันดับเดียว (Fastest Lap ซ้ำกับ P1-P4 ได้ตามปกติ)
-  if (new Set([p1, p2, p3, p4]).size < 4) {
-    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน Main Race P1 - P4 กรุณาเลือกใหม่ครับ', 'error');
-    return;
-  }
-  if (pairedSprintRaceId && new Set([sp1, sp2, sp3, sp4]).size < 4) {
-    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน SPRINT P1 - P4 กรุณาเลือกใหม่ครับ', 'error');
-    return;
-  }
-
   const btn = document.getElementById('btnPred');
   const oldHtml = btn.innerHTML;
   const playerPin = localStorage.getItem('f1_player_pin') || '';
