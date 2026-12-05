@@ -5160,18 +5160,6 @@ html, body {
 /* ชั้นที่ 3A: รูปรถ Top-down แนวตั้งฝั่งขวา (ขยายใหญ่เต็มเฟรมสไตล์ BoxBox) */
 .bb-topdown-car-wrap {
   position: absolute;
-  top: calc(26px + env(safe-area-inset-top, 0px));
-  right: 0px;
-  width: 56%;
-  height: 395px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-  pointer-events: none;
-}
-.bb-topdown-car-wrap {
-  position: absolute;
   right: -8px;
   top: 64px;
   bottom: 12px;
@@ -5181,15 +5169,13 @@ html, body {
   justify-content: center;
   z-index: 2;
   pointer-events: none;
-  mix-blend-mode: lighten; /* ✨ สลายพื้นหลังสีดำของไฟล์รูปรถให้ใสทะลุกลืนกับแสงสีทีม 100% */
 }
 .bb-topdown-car-img {
   height: 100%;
   width: auto;
   max-width: none;
   object-fit: contain;
-  mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.85));
   transition: transform 0.35s ease;
 }
 
@@ -5799,7 +5785,7 @@ html, body {
   color: rgba(255, 255, 255, 0.72);
 }
 
-/* ฝั่งขวา: รูปรถ Top-down สลายกรอบดำด้วย mix-blend-mode: lighten เนียนสนิทไร้เส้นขอบ */
+/* ฝั่งขวา: รูปรถ Top-down สีสดคมชัด 100% */
 .bb-team-right-car {
   position: absolute;
   top: calc(52px + env(safe-area-inset-top, 12px));
@@ -5811,7 +5797,6 @@ html, body {
   justify-content: center;
   z-index: 2;
   pointer-events: none;
-  mix-blend-mode: lighten; /* ✨ ลบกรอบสีดำรอบรถให้โปร่งทะลุแสงสีทีม 100% */
   mask-image: linear-gradient(to bottom, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
 }
@@ -5820,10 +5805,10 @@ html, body {
   width: auto;
   max-width: none;
   object-fit: contain;
-  mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.85));
   animation: scaleInHero 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
 .bb-th-car-img.fallback-sidecar {
   transform: rotate(-90deg) scale(1.35);
 }
