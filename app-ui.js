@@ -3131,7 +3131,6 @@ function stripHtmlToCleanText(htmlStr) {
     .trim();
 }
 
-async function loadLatestNews() {
   const F1_NEWS_FEEDS = [
   {
     name: 'Formula1.com',
@@ -3172,7 +3171,7 @@ async function loadLatestNews() {
 function extractImgFromHtmlStr(htmlStr) {
   if (!htmlStr) return '';
   const m = String(htmlStr).match(/<img[^>]+src=["']([^"']+)["']/i);
-  return (m && m && m.startsWith('http')) ? m : '';
+  return (m && m[1] && m[1].startsWith('http')) ? m[1] : '';
 }
 
 function formatNewsRelativeTime(tsMs) {
