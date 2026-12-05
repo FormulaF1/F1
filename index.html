@@ -106,8 +106,113 @@
         </div>
       </div>
 
-      <!-- [โซนที่ 3] พื้นที่สำหรับ S-Curve Track Countdown + Season Ring (จะเติมในเฟสที่ 3) -->
-      <div id="bbTrackAndSeasonMount"></div>
+            <!-- [โซนที่ 3] S-Curve Track Countdown + 2026 Season Progress Ring -->
+      <div id="bbTrackAndSeasonMount" class="bb-zone3-wrapper">
+        
+        <!-- 3.1 ส่วนบน: S-Curve Striped Track + 3 Cars + Next Race Countdown -->
+        <div class="bb-track-countdown-block" onclick="jumpToPredictFromHome()" title="แตะเพื่อไปหน้าทายผล">
+          
+          <!-- กราฟิกเส้นแทร็กลายขีดโค้งตัว S (SVG คมชัดทุกหน้าจอ) -->
+          <svg class="bb-scurve-svg" viewBox="0 0 440 315" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="bbTrackGradTop" x1="20" y1="20" x2="410" y2="210" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#272a33" stop-opacity="0.35"/>
+                <stop offset="28%" stop-color="#3f4350" stop-opacity="0.75"/>
+                <stop offset="46%" stop-color="#eab308"/>
+                <stop offset="68%" stop-color="#ff6b00"/>
+                <stop offset="86%" stop-color="#e10600"/>
+                <stop offset="100%" stop-color="#3a3d47" stop-opacity="0.65"/>
+              </linearGradient>
+              <linearGradient id="bbTrackGradBottom" x1="0" y1="275" x2="440" y2="295" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#3a3d47" stop-opacity="0.55"/>
+                <stop offset="26%" stop-color="#525665" stop-opacity="0.85"/>
+                <stop offset="44%" stop-color="#ef4444"/>
+                <stop offset="62%" stop-color="#991b1b" stop-opacity="0.85"/>
+                <stop offset="78%" stop-color="#3a3d47" stop-opacity="0.6"/>
+                <stop offset="100%" stop-color="#272a33" stop-opacity="0.35"/>
+              </linearGradient>
+            </defs>
+
+            <!-- เส้นแทร็กโค้งตัว S ด้านบน -->
+            <path d="M -18 118 C 5 42, 92 -4, 156 26 C 212 52, 208 118, 246 158 C 282 196, 342 204, 458 202"
+                  stroke="url(#bbTrackGradTop)" stroke-width="24" stroke-dasharray="4.5 5.5" stroke-linecap="butt"/>
+
+            <!-- เส้นแทร็กหยักด้านล่าง -->
+            <path d="M -15 266 L 178 272 C 216 273, 214 302, 252 303 L 458 303"
+                  stroke="url(#bbTrackGradBottom)" stroke-width="22" stroke-dasharray="4.5 5.5" stroke-linecap="butt"/>
+          </svg>
+
+          <!-- รูปรถ Top-down PNG 3 คัน เกาะตามโค้งแทร็ก -->
+          <div class="bb-track-car car-mclaren">
+            <img id="bbTrackCar1" src="assets/cars-topdown/mclaren.png" alt="McLaren" onerror="handleTrackCarFallback(this, 'McLaren')">
+          </div>
+          <div class="bb-track-car car-ferrari">
+            <img id="bbTrackCar2" src="assets/cars-topdown/ferrari.png" alt="Ferrari" onerror="handleTrackCarFallback(this, 'Ferrari')">
+          </div>
+          <div class="bb-track-car car-audi">
+            <img id="bbTrackCar3" src="assets/cars-topdown/audi.png" alt="Audi" onerror="handleTrackCarFallback(this, 'Audi')">
+          </div>
+
+          <!-- ข้อความและตัวเลขนับถอยหลังฝั่งซ้าย -->
+          <div class="bb-track-text-layer">
+            <div class="bb-predict-heading">Predict<br>Next Race</div>
+            <div class="bb-predict-sub" id="bbNextRaceLabel">Loading Calendar • Parc Fermé Closes in</div>
+            <div class="bb-predict-timer" id="bbHomeCountdown">00:00:00</div>
+            <div class="bb-predict-caption">
+              <span>Lock in your P1–P4 & Fastest Lap picks before Parc Fermé.</span>
+              <span class="bb-info-dot"><i class="fa-solid fa-info"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3.2 ส่วนล่าง: 2026 Season Progress Ring & 3 Stats -->
+        <div class="bb-season-progress-block">
+          <!-- วงแหวน Circular Gauge พร้อมขีดสเกลรอบวง -->
+          <div class="bb-ring-container">
+            <svg class="bb-ring-svg" viewBox="0 0 180 180">
+              <defs>
+                <linearGradient id="bbSeasonRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#eab308"/>
+                  <stop offset="35%" stop-color="#38bdf8"/>
+                  <stop offset="75%" stop-color="#2563eb"/>
+                  <stop offset="100%" stop-color="#1d4ed8"/>
+                </linearGradient>
+              </defs>
+              <!-- ขีดสเกลรอบนอก 60 ขีด -->
+              <circle cx="90" cy="90" r="82" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5" stroke-dasharray="1.5 7.08"/>
+              <!-- รางพื้นหลังวงแหวน -->
+              <circle cx="90" cy="90" r="64" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="17"/>
+              <!-- เส้นเกจความคืบหน้าฤดูกาล (circumference = 2 * pi * 64 ≈ 402.12) -->
+              <circle id="bbSeasonRingArc" cx="90" cy="90" r="64" fill="none"
+                      stroke="url(#bbSeasonRingGrad)" stroke-width="17" stroke-linecap="round"
+                      stroke-dasharray="402.12" stroke-dashoffset="402.12"
+                      transform="rotate(-110 90 90)"/>
+              <!-- วงกลมสีน้ำเงินเข้มตรงกลาง -->
+              <circle cx="90" cy="90" r="46" fill="#172585"/>
+            </svg>
+            <div class="bb-ring-center-txt">
+              <span id="bbSeasonPctNum">0</span><span class="bb-ring-pct-sign">%</span>
+            </div>
+          </div>
+
+          <!-- 3 แถวสถิติฤดูกาลจริงฝั่งขวา -->
+          <div class="bb-season-stats-list">
+            <div class="bb-season-stat-item">
+              <div class="bb-season-stat-val" id="bbGpCompletedVal">0/23</div>
+              <div class="bb-season-stat-lbl">GP Completed</div>
+            </div>
+            <div class="bb-season-stat-item">
+              <div class="bb-season-stat-val" id="bbKmCoveredVal">0 KM</div>
+              <div class="bb-season-stat-lbl">Covered</div>
+            </div>
+            <div class="bb-season-stat-item border-0 pb-0">
+              <div class="bb-season-stat-val" id="bbLapsCompletedVal">0</div>
+              <div class="bb-season-stat-lbl">Laps Completed</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
 
       <!-- เก็บ ID เดิมซ่อนไว้เพื่อความเข้ากันได้ 100% กับระบบหลังบ้านเดิม -->
       <div id="userScoreBanner" class="d-none">
