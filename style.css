@@ -5785,20 +5785,20 @@ html, body {
   color: rgba(255, 255, 255, 0.72);
 }
 
-/* ฝั่งขวา: รูปรถ Top-down ขนาดใหญ่เต็มความสูง + เฟดท้ายรถละลายกลืนเข้าพื้นดำ */
+/* ฝั่งขวา: รูปรถ Top-down ขยับขึ้นด้านบน + ขยายขนาดใหญ่ขึ้นเต็มตา */
 .bb-team-right-car {
   position: absolute;
-  top: calc(105px + env(safe-area-inset-top, 12px));
-  right: -6px;
-  width: 58%;
-  height: 490px;
+  top: calc(52px + env(safe-area-inset-top, 12px)); /* ⬆️ เลื่อนขึ้น-ลง: ลดเลข (เช่น 35px) = สูงขึ้นอีก / เพิ่มเลข = ต่ำลง */
+  right: -4px;                                      /* ⬅️➡️ ขยับซ้าย-ขวา: เพิ่มเลขบวก (เช่น 12px) = ขยับเข้ากลางจอมากขึ้น */
+  width: 60%;
+  height: 550px;                                    /* 🔍 ขยายขนาดรถ: เพิ่มเลข (เช่น 575px) = คันใหญ่ขึ้นอีก / ลดเลข = เล็กลง */
   display: flex;
   align-items: flex-start;
   justify-content: center;
   z-index: 2;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 72%, rgba(0,0,0,0.4) 88%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 72%, rgba(0,0,0,0.4) 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
 }
 .bb-th-car-img {
   height: 100%;
