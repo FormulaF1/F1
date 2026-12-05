@@ -209,21 +209,6 @@ const TOP_DOWN_CARS = {
   "Cadilac": "assets/cars-topdown/cadillac.png",
   "Cadillac": "assets/cars-topdown/cadillac.png"
 };
-const TOP_DOWN_CARS = {
-  "Ferrari": "assets/cars-topdown/ferrari.png",
-  "Red Bull Racing": "assets/cars-topdown/redbull.png",
-  "McLaren": "assets/cars-topdown/mclaren.png",
-  "Mercedes": "assets/cars-topdown/mercedes.png",
-  "Aston Martin": "assets/cars-topdown/astonmartin.png",
-  "Alpine": "assets/cars-topdown/alpine.png",
-  "Williams": "assets/cars-topdown/williams.png",
-  "VCARB": "assets/cars-topdown/vcarb.png",
-  "Audi": "assets/cars-topdown/audi.png",
-  "Sauber": "assets/cars-topdown/audi.png",
-  "Haas": "assets/cars-topdown/haas.png",
-  "Cadilac": "assets/cars-topdown/cadillac.png",
-  "Cadillac": "assets/cars-topdown/cadillac.png"
-};
 
 // เบอร์รถประจำตัวนักแข่งฤดูกาล 2026 (สำหรับโชว์คู่เบอร์รถบนสไลด์ทีมสไตล์ BoxBox)
 const DRIVER_NUMBERS = {
@@ -250,4 +235,3 @@ const DRIVER_NUMBERS = {
   "Sergio Pérez": "11",
   "Valtteri Bottas": "77"
 };
-
