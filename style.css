@@ -5346,6 +5346,8 @@ html, body {
   z-index: 5;
 }
 .bb-dot {
+  position: relative;
+  overflow: hidden;
   width: 5px;
   height: 5px;
   border-radius: 999px;
@@ -5355,9 +5357,23 @@ html, body {
   transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease;
 }
 .bb-dot.active {
-  width: 24px;
-  background: #ffffff;
+  width: 26px;
+  background: rgba(255, 255, 255, 0.25);
 }
+.bb-dot.active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  transform-origin: left center;
+  animation: bbDotProgress 4.5s linear forwards;
+}
+@keyframes bbDotProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 .bb-dot.active {
   width: 24px;
   background: #ffffff;
