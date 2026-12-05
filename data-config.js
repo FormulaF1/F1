@@ -190,3 +190,23 @@ const SCORING_RULES = {
   FASTEST_LAP: 1,      
   IN_TOP4_WRONG_POS: 0 
 };
+
+// ==========================================
+// 🏎️ รูปรถมุมมองด้านบน (Top-Down PNG 400x1000px บน GitHub)
+// ==========================================
+const TOP_DOWN_CARS = {
+  "Ferrari": "assets/cars-topdown/ferrari.png",
+  "Red Bull Racing": "assets/cars-topdown/redbull.png",
+  "McLaren": "assets/cars-topdown/mclaren.png",
+  "Mercedes": "assets/cars-topdown/mercedes.png",
+  "Aston Martin": "assets/cars-topdown/astonmartin.png",
+  "Alpine": "assets/cars-topdown/alpine.png",
+  "Williams": "assets/cars-topdown/williams.png",
+  "VCARB": "assets/cars-topdown/vcarb.png",
+  "Audi": "assets/cars-topdown/audi.png",
+  "Sauber": "assets/cars-topdown/audi.png",
+  "Haas": "assets/cars-topdown/haas.png",
+  "Cadilac": "assets/cars-topdown/cadillac.png",
+  "Cadillac": "assets/cars-topdown/cadillac.png"
+};
+
