@@ -5132,14 +5132,15 @@ html, body {
   -webkit-user-select: none;
 }
 
-/* ชั้นที่ 1: แสงฟุ้งสีทีมละลายเข้าหาพื้นดำ #000000 ด้านล่าง */
+/* ชั้นที่ 1: แสงฟุ้งสีทีม + ม่านไล่เฉดดำสนิท #000000 ปิดทับขอบล่างและขอบข้างแบบไร้รอยตัด 100% */
 .bb-slide-ambient {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 85% 65% at 68% 48%, color-mix(in srgb, var(--slide-color, #e10600) 52%, transparent) 0%, transparent 72%),
-    radial-gradient(circle at 25% 78%, color-mix(in srgb, var(--slide-color, #e10600) 28%, transparent) 0%, transparent 58%),
-    linear-gradient(180deg, rgba(0,0,0,0.45) 0%, transparent 25%, transparent 72%, #000000 100%);
+    linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.78) 84%, #000000 98%, #000000 100%),
+    linear-gradient(90deg, rgba(0,0,0,0.45) 0%, transparent 14%, transparent 88%, rgba(0,0,0,0.65) 100%),
+    radial-gradient(ellipse 80% 58% at 68% 44%, color-mix(in srgb, var(--slide-color, #e10600) 54%, transparent) 0%, transparent 70%),
+    radial-gradient(circle at 28% 66%, color-mix(in srgb, var(--slide-color, #e10600) 24%, transparent) 0%, transparent 52%);
   z-index: 0;
   pointer-events: none;
 }
@@ -5369,31 +5370,36 @@ html, body {
   position: relative;
   width: 100%;
   background-color: #000000;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+  margin-top: -12px; /* ดึงขึ้นไปรับกับขอบล่างสีดำของสไลด์แบบไร้รอยต่อ */
   padding-bottom: 14px;
+  z-index: 4;
 }
 
 /* --- 3.1 S-Curve Track & Countdown --- */
 .bb-track-countdown-block {
   position: relative;
   width: 100%;
-  min-height: 315px;
-  padding: 28px 20px 26px 20px;
+  height: 330px;
+  padding: 36px 20px 24px 20px;
   cursor: pointer;
-  overflow: hidden;
+  overflow: visible;
   -webkit-tap-highlight-color: transparent;
 }
 
 .bb-scurve-svg {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 330px;
   z-index: 1;
   pointer-events: none;
+  overflow: visible;
 }
 
-/* จัดตำแหน่งและองศารูปรถ Top-down 3 คันให้เกาะไปตามเส้นแทร็ก */
+/* จัดตำแหน่งและองศารูปรถ Top-down 3 คันให้เกาะกลางเส้นแทร็กใหม่เป๊ะๆ */
 .bb-track-car {
   position: absolute;
   z-index: 2;
@@ -5409,38 +5415,39 @@ html, body {
   object-fit: contain;
 }
 
-/* คันที่ 1: McLaren เกาะโค้งเอียงลงขวาล่าง (~160 องศา จากหัวรถชี้ขึ้น) */
+/* คันที่ 1: McLaren เกาะโค้งเอียงลงขวาล่าง */
 .bb-track-car.car-mclaren {
   width: 40px;
   height: 98px;
-  left: 48%;
-  top: 70px;
-  transform: rotate(156deg);
+  left: 46%;
+  top: 78px;
+  transform: rotate(154deg);
 }
 .bb-track-car.car-mclaren img.sidecar-fallback {
   transform: rotate(-90deg) scale(2.1);
 }
 
-/* คันที่ 2: Ferrari เกาะโค้งขวา มุ่งหน้าไปทางขวา (~92 องศา จากหัวรถชี้ขึ้น) */
+/* คันที่ 2: Ferrari เกาะโค้งขวา มุ่งหน้าไปทางขวา */
 .bb-track-car.car-ferrari {
   width: 40px;
   height: 98px;
-  right: 10%;
-  top: 146px;
+  right: 11%;
+  top: 160px;
   transform: rotate(92deg);
 }
 .bb-track-car.car-ferrari img.sidecar-fallback {
   transform: rotate(-90deg) scale(2.1);
 }
 
-/* คันที่ 3: Audi วิ่งบนแทร็กเส้นล่าง มุ่งหน้าไปทางขวา (~92 องศา) */
+/* คันที่ 3: Audi วิ่งบนแทร็กเส้นล่าง มุ่งหน้าไปทางขวา */
 .bb-track-car.car-audi {
   width: 38px;
   height: 94px;
-  left: 20%;
-  top: 222px;
+  left: 19%;
+  top: 229px;
   transform: rotate(92deg);
 }
+
 .bb-track-car.car-audi img.sidecar-fallback {
   transform: rotate(-90deg) scale(2.1);
 }
