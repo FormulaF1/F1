@@ -3168,10 +3168,129 @@ function stripHtmlToCleanText(htmlStr) {
   }
 ];
 
+const newsOgImageMapCache = (function() {
+  try {
+    return JSON.parse(localStorage.getItem('f1_news_og_img_v1') || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+})();
+
+function normalizeNewsImgUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  let u = rawUrl.trim().replace(/&amp;/g, '&');
+  if (u.startsWith('//')) u = 'https:' + u;
+  if (!u.startsWith('http')) return '';
+  if (/1x1|pixel|spacer|avatar|icon/i.test(u)) return '';
+  return u;
+}
+
 function extractImgFromHtmlStr(htmlStr) {
   if (!htmlStr) return '';
-  const m = String(htmlStr).match(/<img[^>]+src=["']([^"']+)["']/i);
-  return (m && m[1] && m[1].startsWith('http')) ? m[1] : '';
+  const str = String(htmlStr);
+  const patterns = [
+    /<img[^>]+(?:data-src|data-lazy-src|data-original)=["']([^"']+)["']/i,
+    /<img[^>]+srcset=["']([^"'\s,]+)/i,
+    /<img[^>]+src=["']([^"']+)["']/i
+  ];
+  for (let i = 0; i < patterns.length; i++) {
+    const m = str.match(patterns[i]);
+    if (m && m[1]) {
+      const clean = normalizeNewsImgUrl(m[1]);
+      if (clean) return clean;
+    }
+  }
+  return '';
+}
+
+function handleNewsImgFallback(imgEl, defaultCover) {
+  if (!imgEl) return;
+  const rawUrl = imgEl.dataset.rawSrc || '';
+  const stage = imgEl.dataset.fallbackStage || '0';
+  if (stage === '0' && rawUrl && rawUrl !== defaultCover && !rawUrl.includes('wsrv.nl')) {
+    imgEl.dataset.fallbackStage = '1';
+    imgEl.src = 'https://wsrv.nl/?url=' + encodeURIComponent(rawUrl) + '&w=900&output=webp';
+    return;
+  }
+  imgEl.onerror = null;
+  imgEl.src = defaultCover;
+}
+
+async function resolveArticleOgImage(articleUrl) {
+  if (!articleUrl || articleUrl === '#') return '';
+  if (newsOgImageMapCache[articleUrl]) return newsOgImageMapCache[articleUrl];
+
+  // ชั้นที่ 1: ดึงภาพปก og:image ผ่าน Microlink API
+  try {
+    const c1 = new AbortController();
+    const t1 = setTimeout(function() { c1.abort(); }, 4500);
+    const r1 = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(articleUrl), { signal: c1.signal })
+      .finally(function() { clearTimeout(t1); });
+    if (r1.ok) {
+      const j1 = await r1.json();
+      const found1 = normalizeNewsImgUrl(j1?.data?.image?.url || '');
+      if (found1) {
+        newsOgImageMapCache[articleUrl] = found1;
+        try { localStorage.setItem('f1_news_og_img_v1', JSON.stringify(newsOgImageMapCache)); } catch (e) {}
+        return found1;
+      }
+    }
+  } catch (e) {}
+
+  // ชั้นที่ 2: อ่านเมตาแท็ก og:image / twitter:image จากหน้าบทความต้นทาง
+  try {
+    const c2 = new AbortController();
+    const t2 = setTimeout(function() { c2.abort(); }, 5000);
+    const r2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(articleUrl), { signal: c2.signal })
+      .finally(function() { clearTimeout(t2); });
+    if (r2.ok) {
+      const html = (await r2.text()).substring(0, 35000);
+      const ogMatch = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i) ||
+                      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+      const found2 = ogMatch && ogMatch[1] ? normalizeNewsImgUrl(ogMatch[1]) : '';
+      if (found2) {
+        newsOgImageMapCache[articleUrl] = found2;
+        try { localStorage.setItem('f1_news_og_img_v1', JSON.stringify(newsOgImageMapCache)); } catch (e) {}
+        return found2;
+      }
+    }
+  } catch (e) {}
+
+  return '';
+}
+
+function hydrateMissingNewsImages(newsList, defaultCover) {
+  newsList.forEach(function(item, idx) {
+    if (!item || !item.link || (item.imgUrl && item.imgUrl !== defaultCover)) return;
+    resolveArticleOgImage(item.link).then(function(realImg) {
+      if (!realImg) return;
+      item.imgUrl = realImg;
+
+      const cardImgs = document.querySelectorAll('#newsScrollContainer .news-card-cinematic .news-bg-img');
+      if (cardImgs[idx]) {
+        cardImgs[idx].dataset.rawSrc = realImg;
+        cardImgs[idx].dataset.fallbackStage = '0';
+        cardImgs[idx].src = realImg;
+      }
+
+      const modalEl = document.getElementById('newsReaderModal');
+      if (modalEl && modalEl.classList.contains('show') && currentNewsIndex === idx) {
+        const heroImg = document.getElementById('nrHeroImg');
+        if (heroImg) {
+          heroImg.dataset.rawSrc = realImg;
+          heroImg.dataset.fallbackStage = '0';
+          heroImg.src = realImg;
+        }
+      }
+
+      try {
+        localStorage.setItem('f1_multi_paddock_news_v2', JSON.stringify({
+          timestamp: Date.now(),
+          items: paddockNewsItemsCache
+        }));
+      } catch (e) {}
+    });
+  });
 }
 
 function formatNewsRelativeTime(tsMs) {
@@ -3197,7 +3316,6 @@ function parsePubDateToMs(rawDate) {
 }
 
 async function fetchSingleFeedUrl(rssUrl, sourceName, defaultCover) {
-  // 1. ดึงผ่าน rss2json เป็นลำดับแรก
   try {
     const ctrl1 = new AbortController();
     const t1 = setTimeout(function() { ctrl1.abort(); }, 4500);
@@ -3208,17 +3326,21 @@ async function fetchSingleFeedUrl(rssUrl, sourceName, defaultCover) {
       if (d1 && d1.status === 'ok' && Array.isArray(d1.items) && d1.items.length > 0) {
         return d1.items.slice(0, 5).map(function(item) {
           const rawBody = item.content || item.description || '';
-          const imgUrl = (item.enclosure && item.enclosure.link) ||
-                         item.thumbnail ||
-                         extractImgFromHtmlStr(rawBody) ||
-                         defaultCover;
+          const linkUrl = item.link || '#';
+          const pickedImg = normalizeNewsImgUrl(
+            (item.enclosure && (item.enclosure.link || item.enclosure.url || item.enclosure.thumbnail)) ||
+            item.thumbnail ||
+            extractImgFromHtmlStr(rawBody) ||
+            newsOgImageMapCache[linkUrl] ||
+            ''
+          );
           const tsMs = parsePubDateToMs(item.pubDate);
           const cleanDesc = stripHtmlToCleanText(rawBody);
           return {
             title: stripHtmlToCleanText(item.title || 'F1 Breaking News'),
             summary: cleanDesc || 'Tap "Read more" below to read the full coverage from the paddock.',
-            imgUrl: imgUrl,
-            link: item.link || '#',
+            imgUrl: pickedImg || defaultCover,
+            link: linkUrl,
             pubMs: tsMs,
             timeText: formatNewsRelativeTime(tsMs),
             source: sourceName
@@ -3228,7 +3350,6 @@ async function fetchSingleFeedUrl(rssUrl, sourceName, defaultCover) {
     }
   } catch (e) {}
 
-  // 2. Fallback อ่าน XML ตรงกรณี rss2json ติดลิมิต
   try {
     const ctrl2 = new AbortController();
     const t2 = setTimeout(function() { ctrl2.abort(); }, 5500);
@@ -3249,20 +3370,22 @@ async function fetchSingleFeedUrl(rssUrl, sourceName, defaultCover) {
 
       let mediaImg = '';
       const enc = node.querySelector('enclosure[url], content[url], thumbnail[url]');
-      if (enc && enc.getAttribute('url')) mediaImg = enc.getAttribute('url');
+      if (enc && enc.getAttribute('url')) mediaImg = normalizeNewsImgUrl(enc.getAttribute('url'));
       if (!mediaImg) {
         const mediaNodes = node.getElementsByTagNameNS('*', 'content');
-        if (mediaNodes.length > 0 && mediaNodes[0].getAttribute('url')) {
-          mediaImg = mediaNodes[0].getAttribute('url');
+        for (let k = 0; k < mediaNodes.length; k++) {
+          const u = normalizeNewsImgUrl(mediaNodes[k].getAttribute('url') || '');
+          if (u) { mediaImg = u; break; }
         }
       }
       if (!mediaImg) {
         const thumbNodes = node.getElementsByTagNameNS('*', 'thumbnail');
-        if (thumbNodes.length > 0 && thumbNodes[0].getAttribute('url')) {
-          mediaImg = thumbNodes[0].getAttribute('url');
+        for (let k = 0; k < thumbNodes.length; k++) {
+          const u = normalizeNewsImgUrl(thumbNodes[k].getAttribute('url') || '');
+          if (u) { mediaImg = u; break; }
         }
       }
-      if (!mediaImg) mediaImg = extractImgFromHtmlStr(descRaw);
+      if (!mediaImg) mediaImg = extractImgFromHtmlStr(descRaw) || newsOgImageMapCache[linkHref] || '';
 
       const tsMs = parsePubDateToMs(pubRaw);
       const cleanDesc = stripHtmlToCleanText(descRaw);
@@ -3296,9 +3419,11 @@ function renderPaddockNewsCardsDOM(newsList, defaultCover) {
   container.innerHTML = newsList.map(function(n, idx) {
     const freshTime = n.pubMs ? formatNewsRelativeTime(n.pubMs) : n.timeText;
     n.timeText = freshTime;
+    const finalImg = (n.imgUrl && n.imgUrl !== defaultCover) ? n.imgUrl : (newsOgImageMapCache[n.link] || defaultCover);
+    n.imgUrl = finalImg;
     return `
       <div class="news-card-cinematic" style="cursor:pointer;" onclick="openNewsReaderModal(${idx})">
-        <img src="${n.imgUrl}" class="news-bg-img" alt="News Image" loading="lazy" onerror="this.src='${defaultCover}'">
+        <img src="${finalImg}" data-raw-src="${escapeHtml(finalImg)}" data-fallback-stage="0" referrerpolicy="no-referrer" class="news-bg-img" alt="News Image" loading="lazy" onerror="handleNewsImgFallback(this, '${defaultCover}')">
         <div class="news-gradient-overlay"></div>
         <div class="news-content-overlay">
           <div style="color: #0dcaf0; font-size: 0.75rem; font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
@@ -3309,6 +3434,7 @@ function renderPaddockNewsCardsDOM(newsList, defaultCover) {
       </div>
     `;
   }).join('');
+  hydrateMissingNewsImages(newsList, defaultCover);
 }
 
 async function loadLatestNews() {
@@ -3316,9 +3442,8 @@ async function loadLatestNews() {
   if (!container) return;
 
   const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
-  const cacheKey = 'f1_multi_paddock_news_v1';
+  const cacheKey = 'f1_multi_paddock_news_v2';
 
-  // 1. วาดข่าวจากแคชขึ้นหน้าจอทันทีใน 0ms
   let hasRenderedCache = false;
   try {
     const cachedRaw = localStorage.getItem(cacheKey);
@@ -3334,7 +3459,6 @@ async function loadLatestNews() {
     }
   } catch (e) {}
 
-  // 2. ดึงข่าวใหม่จากทั้ง 5 สำนักพร้อมกันแบบขนาน
   try {
     const results = await Promise.allSettled(
       F1_NEWS_FEEDS.map(function(cfg) {
@@ -3349,7 +3473,6 @@ async function loadLatestNews() {
       }
     });
 
-    // ตัดข่าวซ้ำและคัดกรองเฉพาะข่าวแข่งรถแท้ เรียงตามเวลาล่าสุด
     const seenTitles = new Set();
     const skipPattern = /\b(bet builder|early bets|betting markets|gambling|casino)\b/i;
     const cleaned = merged.filter(function(item) {
@@ -3396,8 +3519,23 @@ function openNewsReaderModal(index, isSwiping) {
 
   const imgEl = document.getElementById('nrHeroImg');
   if (imgEl) {
-    imgEl.src = item.imgUrl;
-    imgEl.onerror = function() { imgEl.src = defaultCover; };
+    const heroSrc = (item.imgUrl && item.imgUrl !== defaultCover) ? item.imgUrl : (newsOgImageMapCache[item.link] || defaultCover);
+    imgEl.referrerPolicy = 'no-referrer';
+    imgEl.dataset.rawSrc = heroSrc;
+    imgEl.dataset.fallbackStage = '0';
+    imgEl.onerror = function() { handleNewsImgFallback(imgEl, defaultCover); };
+    imgEl.src = heroSrc;
+
+    if (heroSrc === defaultCover && item.link) {
+      resolveArticleOgImage(item.link).then(function(foundImg) {
+        if (foundImg && currentNewsIndex === index) {
+          item.imgUrl = foundImg;
+          imgEl.dataset.rawSrc = foundImg;
+          imgEl.dataset.fallbackStage = '0';
+          imgEl.src = foundImg;
+        }
+      });
+    }
   }
 
   document.getElementById('nrSourceName').textContent = item.source;
