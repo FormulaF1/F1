@@ -5079,3 +5079,282 @@ html, body {
   font-size: 0.72rem;
   color: #94a3b8;
 }
+
+/* =========================================================
+   ✨ PHASE 2: BOXBOX SWIPEABLE HERO SPOTLIGHT (ZONE 2)
+   ========================================================= */
+/* ดึงแถบปุ่มด้านบนให้ลอยทับส่วนหัวของการ์ดสไลด์แบบไร้รอยต่อ */
+.bb-top-utility-bar {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30 !important;
+  pointer-events: none;
+}
+.bb-top-utility-bar > button {
+  pointer-events: auto;
+}
+
+.bb-hero-section {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: #000000;
+  padding-bottom: 6px;
+}
+
+.bb-hero-carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+.bb-hero-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.bb-hero-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-height: 430px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  position: relative;
+  overflow: hidden;
+  padding: calc(64px + env(safe-area-inset-top, 0px)) 20px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ชั้นที่ 1: แสงฟุ้งสีทีมละลายเข้าหาพื้นดำ #000000 ด้านล่าง */
+.bb-slide-ambient {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 85% 65% at 68% 48%, color-mix(in srgb, var(--slide-color, #e10600) 52%, transparent) 0%, transparent 72%),
+    radial-gradient(circle at 25% 78%, color-mix(in srgb, var(--slide-color, #e10600) 28%, transparent) 0%, transparent 58%),
+    linear-gradient(180deg, rgba(0,0,0,0.45) 0%, transparent 25%, transparent 72%, #000000 100%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ชั้นที่ 2: ตัวอักษรยักษ์พาดเต็มความกว้างจออยู่ด้านหลังรถ/นักแข่ง */
+.bb-giant-code {
+  position: absolute;
+  top: calc(52px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  right: -10px;
+  font-family: 'Inter', 'Titillium Web', sans-serif;
+  font-size: clamp(7.2rem, 31vw, 9.8rem);
+  font-weight: 800;
+  line-height: 0.84;
+  letter-spacing: -0.05em;
+  color: color-mix(in srgb, var(--slide-color, #e10600) 36%, #0a0a0a);
+  opacity: 0.78;
+  z-index: 1;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.bb-giant-code.lowercase-team {
+  text-transform: lowercase;
+  font-size: clamp(6.6rem, 28vw, 9.2rem);
+}
+
+/* ชั้นที่ 3A: รูปรถ Top-down แนวตั้งฝั่งขวา (สำหรับสไลด์โปรไฟล์คุณ & สไลด์ WCC) */
+.bb-topdown-car-wrap {
+  position: absolute;
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  right: 8px;
+  width: 48%;
+  height: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+}
+.bb-topdown-car-img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(-10px 16px 24px rgba(0, 0, 0, 0.85));
+  transition: transform 0.35s ease;
+}
+/* กรณีใช้รูปรถด้านข้างสำรองชั่วคราวก่อนอัปโหลดไฟล์ PNG Top-down */
+.bb-topdown-car-img.fallback-sidecar {
+  transform: rotate(-90deg) scale(1.28);
+}
+
+/* ชั้นที่ 3B: รูป Cutout นักแข่งฝั่งขวา (สำหรับสไลด์ผู้นำ WDC แบบรูป OSC) */
+.bb-driver-cutout-wrap {
+  position: absolute;
+  bottom: 0;
+  right: -14px;
+  width: 66%;
+  height: 355px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+}
+.bb-driver-cutout-img {
+  max-height: 100%;
+  width: auto;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(-8px 10px 22px rgba(0, 0, 0, 0.75));
+}
+
+/* ชั้นที่ 4: ข้อมูลสถิติและคะแนนชิดซ้ายด้านหน้า */
+.bb-slide-foreground {
+  position: relative;
+  z-index: 4;
+  max-width: 62%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* ป้ายกำกับหมวดสไลด์ขนาดจิ๋ว */
+.bb-slide-kicker {
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* แถวเบอร์รถคู่หูคั่นด้วยโลโก้ทีม (63 ✪ 12 แบบรูป Mercedes) */
+.bb-team-numbers-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.bb-car-num {
+  font-family: 'Inter', 'Rajdhani', sans-serif;
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+}
+.bb-team-mid-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+
+/* กราฟเส้นขีดแนวตั้งสีทีม (Vertical Pulse Bars แบบรูป Oscar Piastri) */
+.bb-pulse-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 46px;
+  margin-bottom: 12px;
+}
+.bb-pulse-bar {
+  width: 3.2px;
+  border-radius: 3px;
+  background-color: var(--slide-color, #ff8000);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--slide-color, #ff8000) 45%, transparent);
+  transition: height 0.4s ease;
+}
+.bb-pulse-bar.zero {
+  height: 4px !important;
+  opacity: 0.38;
+  box-shadow: none;
+}
+
+/* แถวสถิติย่อย (ılı 01 Pos   ◎ 13 Wins) */
+.bb-mini-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 4px;
+}
+.bb-mini-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.bb-mini-icon {
+  color: var(--slide-color, #27f4d2);
+  font-size: 0.78rem;
+  margin-right: 1px;
+}
+.bb-mini-val {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+.bb-mini-lbl {
+  font-family: 'Inter', 'Kanit', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ตัวเลขคะแนนรวมขนาดยักษ์เส้นบางคมกริบ (709 PTS / 182 PTS) */
+.bb-massive-pts-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 0.92;
+  margin-top: 2px;
+}
+.bb-massive-pts-num {
+  font-family: 'Inter', 'Titillium Web', sans-serif;
+  font-size: clamp(4.1rem, 17.5vw, 5.1rem);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+}
+.bb-massive-pts-unit {
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* จุดบอกตำแหน่งสไลด์ด้านล่าง (— • • •) */
+.bb-hero-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 0 10px 0;
+  position: relative;
+  z-index: 5;
+}
+.bb-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  border: none;
+  padding: 0;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease;
+}
+.bb-dot.active {
+  width: 24px;
+  background: #ffffff;
+}
+
