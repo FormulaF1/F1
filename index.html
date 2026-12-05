@@ -92,8 +92,19 @@
         </button>
       </div>
 
-      <!-- [โซนที่ 2] พื้นที่สำหรับ Swipeable Hero Spotlight (จะเติมในเฟสที่ 2) -->
-      <div id="bbHeroSpotlightMount"></div>
+            <!-- [โซนที่ 2] Swipeable Hero Spotlight (4 สไลด์ปัดซ้าย-ขวาไร้กรอบ สไตล์ BoxBox) -->
+      <div id="bbHeroSpotlightMount" class="bb-hero-section">
+        <div class="bb-hero-carousel" id="bbHeroCarousel" onscroll="onBbHeroScroll()">
+          <!-- สไลด์ทั้ง 4 ใบจะถูกเรนเดอร์อัตโนมัติด้วย JS (My Profile, WDC #1, WCC #1, WCC #2) -->
+        </div>
+        <!-- แถบจุดบอกตำแหน่งสไลด์ (— • • •) -->
+        <div class="bb-hero-dots" id="bbHeroDots">
+          <button type="button" class="bb-dot active" onclick="scrollToBbSlide(0)" aria-label="Slide 1"></button>
+          <button type="button" class="bb-dot" onclick="scrollToBbSlide(1)" aria-label="Slide 2"></button>
+          <button type="button" class="bb-dot" onclick="scrollToBbSlide(2)" aria-label="Slide 3"></button>
+          <button type="button" class="bb-dot" onclick="scrollToBbSlide(3)" aria-label="Slide 4"></button>
+        </div>
+      </div>
 
       <!-- [โซนที่ 3] พื้นที่สำหรับ S-Curve Track Countdown + Season Ring (จะเติมในเฟสที่ 3) -->
       <div id="bbTrackAndSeasonMount"></div>
