@@ -5675,12 +5675,12 @@ html, body {
   background: rgba(65, 70, 80, 0.85);
 }
 
-/* โซนบน: Team Hero Stage */
+/* โซนบน: Team Hero Stage (กระชับความสูงให้ส่วนล่างขยับขึ้นมาชิดพอดี) */
 .bb-team-hero-stage {
   position: relative;
   width: 100%;
-  min-height: 640px;
-  padding: calc(74px + env(safe-area-inset-top, 12px)) 22px 32px 22px;
+  min-height: 555px;
+  padding: calc(70px + env(safe-area-inset-top, 12px)) 22px 8px 22px;
   display: flex;
   justify-content: space-between;
   overflow: hidden;
@@ -5812,45 +5812,20 @@ html, body {
   transform: rotate(-90deg) scale(1.35);
 }
 
-/* ปุ่มแคปซูล Compare มุมขวาล่าง */
-.bb-th-compare-pill {
-  position: absolute;
-  right: 20px;
-  bottom: 24px;
-  z-index: 5;
-  background: rgba(75, 82, 92, 0.55);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  font-family: 'Inter', sans-serif;
-  font-size: 0.85rem;
-  font-weight: 600;
-  padding: 9px 20px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.2s ease;
-}
-.bb-th-compare-pill:active {
-  transform: scale(0.95);
-  background: rgba(100, 108, 120, 0.75);
-}
-
-/* โซนล่าง: HEAD TO HEAD + รายการนักแข่งและสเปกทีม */
+/* โซนล่าง: ดึง HEAD TO HEAD ขยับขึ้นมารับกับโซนบนทันที */
 .bb-team-specs-section {
-  background-color: #000000;
-  padding: 12px 22px calc(50px + env(safe-area-inset-bottom, 20px)) 22px;
+  background: transparent;
+  margin-top: -28px; /* ⬅️ ปรับเลขติดลบตรงนี้เพิ่มได้อีก (เช่น -40px) หากอยากให้ขยับสูงขึ้นอีก */
+  padding: 0 22px calc(50px + env(safe-area-inset-bottom, 20px)) 22px;
   position: relative;
-  z-index: 4;
+  z-index: 5;
 }
 
 .bb-h2h-banner {
   text-align: center;
-  padding: 10px 10px 22px 10px;
+  padding: 0 10px 16px 10px;
 }
+
 .bb-h2h-word {
   font-family: 'Inter', 'Titillium Web', sans-serif;
   font-size: 2.3rem;
