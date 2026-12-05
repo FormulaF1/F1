@@ -226,6 +226,7 @@ const DRIVER_NUMBERS = {
   "Gabriel Bortoleto": "5",
   "Oliver Bearman": "87",
   "Rafael Camara": "88",
+  "Esteban Ocon": "31",
   "Carlos Sainz": "55",
   "Alexander Albon": "23",
   "Pierre Gasly": "10",

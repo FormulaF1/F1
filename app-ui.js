@@ -649,7 +649,7 @@ function renderUI(data) {
   globalRaces = data.races || [];
 
   const pGate = document.getElementById('loginPlayerSelect');
-  if(pGate) pGate.innerHTML = '<option value="" disabled selected>-- เลือกชื่อ --</option>' + globalPlayers.map(function(p) { return '<option value="' + p + '">' + p + '</option>'; }).join('');
+  if(pGate) pGate.innerHTML = '<option value="" disabled selected>-- เลือกชื่อ --</option>' + globalPlayers.map(function(p) { return '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>'; }).join('');
 
   const savedPlayer = localStorage.getItem('f1_player_name');
   if (!savedPlayer || !globalPlayers.includes(savedPlayer)) { 
@@ -793,7 +793,8 @@ function loadData(ignoreCache = false) {
 
 function handleCheckFinishedRace() { 
   triggerHaptic(); 
-  const raceId = document.getElementById('selFinishedRace').value; 
+  const finSel = document.getElementById('selFinishedRace');
+  const raceId = finSel ? finSel.value : '';
   if (!raceId) { showToast('กรุณาเลือกสนามก่อน', 'error'); return; } 
   openBreakdownModal(raceId); 
 }
@@ -2338,6 +2339,16 @@ async function handlePrediction(e) {
     return;
   }
 
+  // นักแข่งคนเดียวกันอยู่ได้แค่อันดับเดียว (Fastest Lap ซ้ำกับ P1-P4 ได้ตามปกติ)
+  if (new Set([p1, p2, p3, p4]).size < 4) {
+    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน Main Race P1 - P4 กรุณาเลือกใหม่ครับ', 'error');
+    return;
+  }
+  if (pairedSprintRaceId && new Set([sp1, sp2, sp3, sp4]).size < 4) {
+    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน SPRINT P1 - P4 กรุณาเลือกใหม่ครับ', 'error');
+    return;
+  }
+
   const btn = document.getElementById('btnPred');
   const oldHtml = btn.innerHTML;
   const playerPin = localStorage.getItem('f1_player_pin') || '';
@@ -2396,6 +2407,16 @@ function handleAdminSubmit(e) {
         p2 = document.getElementById('adP2').value,
         p3 = document.getElementById('adP3').value,
         p4 = document.getElementById('adP4').value;
+
+  const adminRaceSel = document.getElementById('adminRace');
+  if (!adminRaceSel || !adminRaceSel.value) {
+    showToast('กรุณาเลือกสนามที่จะบันทึกผลก่อนครับ', 'error');
+    return;
+  }
+  if (!p1 || !p2 || !p3 || !p4) {
+    showToast('กรุณาเลือกนักแข่งให้ครบทั้ง P1 - P4 ก่อนตัดคะแนน', 'error');
+    return;
+  }
 
   if (new Set([p1, p2, p3, p4]).size < 4) {
     showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน P1 - P4 กรุณาตรวจสอบก่อนตัดคะแนน!', 'error');
@@ -2965,7 +2986,7 @@ function loadCommunityPredictions() {
       let stubContent = '';
       if (isCalculated || Number(p.score) > 0) {
         stubContent = 
-          '<div class="ticket-pts-val text-warning">' + (p.score || 0) + '</div>' +
+          '<div class="ticket-pts-val text-warning">' + (Number(p.score) || 0) + '</div>' +
           '<div class="ticket-pts-lbl">POINTS</div>';
       } else {
         stubContent = 
@@ -2980,16 +3001,16 @@ function loadCommunityPredictions() {
         <div class="pred-ticket">
            <div class="ticket-main">
              <div class="ticket-player-header">
-               <div class="ticket-player-name"><i class="fa-solid fa-id-badge text-danger me-2"></i>${playerName}</div>
+               <div class="ticket-player-name"><i class="fa-solid fa-id-badge text-danger me-2"></i>${escapeHtml(playerName)}</div>
                <span class="ticket-pass-tag">PASS #${passNum}</span>
              </div>
              <div class="ticket-picks-grid">
-               <div class="ticket-pick-item"><span class="ticket-pos-pill p1">P1</span><span class="ticket-driver-dot" style="background:${c1}"></span><span class="ticket-driver-txt">${getShortDriverName(p1)}</span></div>
-               <div class="ticket-pick-item"><span class="ticket-pos-pill p2">P2</span><span class="ticket-driver-dot" style="background:${c2}"></span><span class="ticket-driver-txt">${getShortDriverName(p2)}</span></div>
-               <div class="ticket-pick-item"><span class="ticket-pos-pill p3">P3</span><span class="ticket-driver-dot" style="background:${c3}"></span><span class="ticket-driver-txt">${getShortDriverName(p3)}</span></div>
-               <div class="ticket-pick-item"><span class="ticket-pos-pill">P4</span><span class="ticket-driver-dot" style="background:${c4}"></span><span class="ticket-driver-txt">${getShortDriverName(p4)}</span></div>
+               <div class="ticket-pick-item"><span class="ticket-pos-pill p1">P1</span><span class="ticket-driver-dot" style="background:${c1}"></span><span class="ticket-driver-txt">${escapeHtml(getShortDriverName(p1))}</span></div>
+               <div class="ticket-pick-item"><span class="ticket-pos-pill p2">P2</span><span class="ticket-driver-dot" style="background:${c2}"></span><span class="ticket-driver-txt">${escapeHtml(getShortDriverName(p2))}</span></div>
+               <div class="ticket-pick-item"><span class="ticket-pos-pill p3">P3</span><span class="ticket-driver-dot" style="background:${c3}"></span><span class="ticket-driver-txt">${escapeHtml(getShortDriverName(p3))}</span></div>
+               <div class="ticket-pick-item"><span class="ticket-pos-pill">P4</span><span class="ticket-driver-dot" style="background:${c4}"></span><span class="ticket-driver-txt">${escapeHtml(getShortDriverName(p4))}</span></div>
              </div>
-             ${fl ? `<div class="ticket-fl-bar"><i class="fa-solid fa-bolt"></i><span>FL: ${getShortDriverName(fl)}</span></div>` : ''}
+             ${fl ? `<div class="ticket-fl-bar"><i class="fa-solid fa-bolt"></i><span>FL: ${escapeHtml(getShortDriverName(fl))}</span></div>` : ''}
            </div>
            <div class="ticket-stub">
              ${stubContent}
@@ -3675,7 +3696,7 @@ let DRIVER_STATS = {
   "default": [80, 80, 80, 80, 80, 80]
 };
 
-const GAS_STATS_API_URL = "https://script.google.com/macros/s/AKfycbwZ_VB9I7ClOgDpd8bDkaY09CzipETJMeQPDK6Qk6JYVNPdgfXA6ZrmXDG8gYsJ9I6u/exec?action=getStats";
+const GAS_STATS_API_URL = GAS_API_URL + "?action=getStats";
 
 async function loadDriverStatsAPI() {
   try {
