@@ -3132,75 +3132,256 @@ function stripHtmlToCleanText(htmlStr) {
 }
 
 async function loadLatestNews() {
+  const F1_NEWS_FEEDS = [
+  {
+    name: 'Formula1.com',
+    urls: [
+      'https://www.formula1.com/content/fom-website/en/latest/all.xml',
+      'https://www.formula1.com/en/latest/all.xml'
+    ]
+  },
+  {
+    name: 'Motorsport.com',
+    urls: [
+      'https://www.motorsport.com/rss/f1/news/'
+    ]
+  },
+  {
+    name: 'Crash.net',
+    urls: [
+      'https://www.crash.net/rssnewsfeeds/f1',
+      'https://www.crash.net/id/rss/1',
+      'https://rss.crash.net/crash_f1.xml'
+    ]
+  },
+  {
+    name: 'GPFans.com',
+    urls: [
+      'https://www.gpfans.com/en/rss.xml'
+    ]
+  },
+  {
+    name: 'F1i.com',
+    urls: [
+      'https://f1i.com/feed',
+      'https://en.f1i.com/news/feed'
+    ]
+  }
+];
+
+function extractImgFromHtmlStr(htmlStr) {
+  if (!htmlStr) return '';
+  const m = String(htmlStr).match(/<img[^>]+src=["']([^"']+)["']/i);
+  return (m && m && m.startsWith('http')) ? m : '';
+}
+
+function formatNewsRelativeTime(tsMs) {
+  const diffMins = Math.max(1, Math.floor((Date.now() - tsMs) / 60000));
+  const diffHrs = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHrs / 24);
+  if (diffDays >= 1) return diffDays === 1 ? '1 day ago' : (diffDays + ' days ago');
+  if (diffHrs >= 1) return diffHrs === 1 ? '1 hour ago' : (diffHrs + ' hours ago');
+  return diffMins <= 2 ? 'Just now' : (diffMins + ' mins ago');
+}
+
+function parsePubDateToMs(rawDate) {
+  if (!rawDate) return Date.now();
+  const str = String(rawDate).trim();
+  let dt = new Date(str);
+  if (isNaN(dt.getTime())) {
+    const isoTry = str.replace(' ', 'T') + (str.includes('Z') || /[+-]\d{2}:?\d{2}$/.test(str) ? '' : 'Z');
+    dt = new Date(isoTry);
+  }
+  const ms = dt.getTime();
+  if (isNaN(ms)) return Date.now() - 3600000;
+  return Math.min(ms, Date.now());
+}
+
+async function fetchSingleFeedUrl(rssUrl, sourceName, defaultCover) {
+  // 1. ดึงผ่าน rss2json เป็นลำดับแรก
+  try {
+    const ctrl1 = new AbortController();
+    const t1 = setTimeout(function() { ctrl1.abort(); }, 4500);
+    const api1 = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl);
+    const r1 = await fetch(api1, { signal: ctrl1.signal }).finally(function() { clearTimeout(t1); });
+    if (r1.ok) {
+      const d1 = await r1.json();
+      if (d1 && d1.status === 'ok' && Array.isArray(d1.items) && d1.items.length > 0) {
+        return d1.items.slice(0, 5).map(function(item) {
+          const rawBody = item.content || item.description || '';
+          const imgUrl = (item.enclosure && item.enclosure.link) ||
+                         item.thumbnail ||
+                         extractImgFromHtmlStr(rawBody) ||
+                         defaultCover;
+          const tsMs = parsePubDateToMs(item.pubDate);
+          const cleanDesc = stripHtmlToCleanText(rawBody);
+          return {
+            title: stripHtmlToCleanText(item.title || 'F1 Breaking News'),
+            summary: cleanDesc || 'Tap "Read more" below to read the full coverage from the paddock.',
+            imgUrl: imgUrl,
+            link: item.link || '#',
+            pubMs: tsMs,
+            timeText: formatNewsRelativeTime(tsMs),
+            source: sourceName
+          };
+        });
+      }
+    }
+  } catch (e) {}
+
+  // 2. Fallback อ่าน XML ตรงกรณี rss2json ติดลิมิต
+  try {
+    const ctrl2 = new AbortController();
+    const t2 = setTimeout(function() { ctrl2.abort(); }, 5500);
+    const api2 = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl);
+    const r2 = await fetch(api2, { signal: ctrl2.signal }).finally(function() { clearTimeout(t2); });
+    if (!r2.ok) return [];
+    const xmlText = await r2.text();
+    const xmlDoc = new DOMParser().parseFromString(xmlText, 'text/xml');
+    const nodes = Array.from(xmlDoc.querySelectorAll('item, entry')).slice(0, 5);
+    if (nodes.length === 0) return [];
+
+    return nodes.map(function(node) {
+      const titleRaw = node.querySelector('title')?.textContent || 'F1 Breaking News';
+      const linkNode = node.querySelector('link');
+      const linkHref = (linkNode?.getAttribute('href') || linkNode?.textContent || '#').trim();
+      const descRaw = node.querySelector('encoded, description, summary, content')?.textContent || '';
+      const pubRaw = node.querySelector('pubDate, published, updated')?.textContent || '';
+
+      let mediaImg = '';
+      const enc = node.querySelector('enclosure[url], content[url], thumbnail[url]');
+      if (enc && enc.getAttribute('url')) mediaImg = enc.getAttribute('url');
+      if (!mediaImg) {
+        const mediaNodes = node.getElementsByTagNameNS('*', 'content');
+        if (mediaNodes.length > 0 && mediaNodes[0].getAttribute('url')) {
+          mediaImg = mediaNodes[0].getAttribute('url');
+        }
+      }
+      if (!mediaImg) {
+        const thumbNodes = node.getElementsByTagNameNS('*', 'thumbnail');
+        if (thumbNodes.length > 0 && thumbNodes[0].getAttribute('url')) {
+          mediaImg = thumbNodes[0].getAttribute('url');
+        }
+      }
+      if (!mediaImg) mediaImg = extractImgFromHtmlStr(descRaw);
+
+      const tsMs = parsePubDateToMs(pubRaw);
+      const cleanDesc = stripHtmlToCleanText(descRaw);
+      return {
+        title: stripHtmlToCleanText(titleRaw),
+        summary: cleanDesc || 'Tap "Read more" below to read the full coverage from the paddock.',
+        imgUrl: mediaImg || defaultCover,
+        link: linkHref,
+        pubMs: tsMs,
+        timeText: formatNewsRelativeTime(tsMs),
+        source: sourceName
+      };
+    });
+  } catch (err) {
+    return [];
+  }
+}
+
+async function fetchSourceWithFallbackUrls(feedCfg, defaultCover) {
+  for (let i = 0; i < feedCfg.urls.length; i++) {
+    const items = await fetchSingleFeedUrl(feedCfg.urls[i], feedCfg.name, defaultCover);
+    if (items && items.length > 0) return items;
+  }
+  return [];
+}
+
+function renderPaddockNewsCardsDOM(newsList, defaultCover) {
+  const container = document.getElementById('newsScrollContainer');
+  if (!container) return;
+  paddockNewsItemsCache = newsList;
+  container.innerHTML = newsList.map(function(n, idx) {
+    const freshTime = n.pubMs ? formatNewsRelativeTime(n.pubMs) : n.timeText;
+    n.timeText = freshTime;
+    return `
+      <div class="news-card-cinematic" style="cursor:pointer;" onclick="openNewsReaderModal(${idx})">
+        <img src="${n.imgUrl}" class="news-bg-img" alt="News Image" loading="lazy" onerror="this.src='${defaultCover}'">
+        <div class="news-gradient-overlay"></div>
+        <div class="news-content-overlay">
+          <div style="color: #0dcaf0; font-size: 0.75rem; font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
+            ${escapeHtml(freshTime)} • ${escapeHtml(n.source)}
+          </div>
+          <div class="news-headline-overlay">${escapeHtml(n.title)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadLatestNews() {
   const container = document.getElementById('newsScrollContainer');
   if (!container) return;
 
+  const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
+  const cacheKey = 'f1_multi_paddock_news_v1';
+
+  // 1. วาดข่าวจากแคชขึ้นหน้าจอทันทีใน 0ms
+  let hasRenderedCache = false;
   try {
-    const rssUrl = 'https://www.motorsport.com/rss/f1/news/';
-    const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&api_key=`;
+    const cachedRaw = localStorage.getItem(cacheKey);
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw);
+      if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        renderPaddockNewsCardsDOM(parsed.items, defaultCover);
+        hasRenderedCache = true;
+        if (parsed.timestamp && (Date.now() - parsed.timestamp < 600000)) {
+          return;
+        }
+      }
+    }
+  } catch (e) {}
 
-    const response = await fetch(apiUrl);
-    const data = await response.json();
+  // 2. ดึงข่าวใหม่จากทั้ง 5 สำนักพร้อมกันแบบขนาน
+  try {
+    const results = await Promise.allSettled(
+      F1_NEWS_FEEDS.map(function(cfg) {
+        return fetchSourceWithFallbackUrls(cfg, defaultCover);
+      })
+    );
 
-    if (data.status !== 'ok' || !data.items || data.items.length === 0) {
-      container.innerHTML = '<div class="text-secondary small py-5 text-center w-100">ไม่สามารถเชื่อมต่อศูนย์ข่าวได้</div>';
+    let merged = [];
+    results.forEach(function(res) {
+      if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+        merged = merged.concat(res.value);
+      }
+    });
+
+    // ตัดข่าวซ้ำและคัดกรองเฉพาะข่าวแข่งรถแท้ เรียงตามเวลาล่าสุด
+    const seenTitles = new Set();
+    const skipPattern = /\b(bet builder|early bets|betting markets|gambling|casino)\b/i;
+    const cleaned = merged.filter(function(item) {
+      if (!item || !item.title || skipPattern.test(item.title)) return false;
+      const normTitle = item.title.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 45);
+      if (!normTitle || seenTitles.has(normTitle)) return false;
+      seenTitles.add(normTitle);
+      return true;
+    }).sort(function(a, b) {
+      return (b.pubMs || 0) - (a.pubMs || 0);
+    }).slice(0, 15);
+
+    if (cleaned.length === 0) {
+      if (!hasRenderedCache) {
+        container.innerHTML = '<div class="text-secondary small py-5 text-center w-100">ไม่สามารถเชื่อมต่อศูนย์ข่าวได้</div>';
+      }
       return;
     }
 
-    const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
-    const latestNews = data.items.slice(0, 8);
-
-    paddockNewsItemsCache = latestNews.map(function(item) {
-      let imgUrl = defaultCover;
-      if (item.enclosure && item.enclosure.link) imgUrl = item.enclosure.link;
-      else if (item.thumbnail) imgUrl = item.thumbnail;
-
-      const pubDate = new Date(String(item.pubDate || '').replace(' ', 'T') + (String(item.pubDate || '').includes('Z') ? '' : 'Z'));
-      const validDate = isNaN(pubDate.getTime()) ? new Date(String(item.pubDate || '').replace(' ', 'T')) : pubDate;
-      const diffMins = Math.max(1, Math.floor((Date.now() - validDate.getTime()) / 60000));
-      const diffHrs = Math.floor(diffMins / 60);
-      const diffDays = Math.floor(diffHrs / 24);
-
-      let timeText = 'Just now';
-      if (diffDays >= 1) timeText = diffDays === 1 ? '1 day ago' : `${diffDays} days ago`;
-      else if (diffHrs >= 1) timeText = diffHrs === 1 ? '1 hour ago' : `${diffHrs} hours ago`;
-      else if (diffMins > 2) timeText = `${diffMins} mins ago`;
-
-      let domain = 'Motorsport.com';
-      try {
-        domain = new URL(item.link).hostname.replace(/^www\./i, '');
-        domain = domain.charAt(0).toUpperCase() + domain.slice(1);
-      } catch (e) {}
-
-      const cleanDesc = stripHtmlToCleanText(item.content || item.description || '');
-      return {
-        title: stripHtmlToCleanText(item.title || 'F1 Breaking News'),
-        summary: cleanDesc || 'Tap "Read more" below to read the full coverage from the paddock.',
-        imgUrl: imgUrl,
-        link: item.link || '#',
-        timeText: timeText,
-        source: domain
-      };
-    });
-
-    container.innerHTML = paddockNewsItemsCache.map(function(n, idx) {
-      return `
-        <div class="news-card-cinematic" style="cursor:pointer;" onclick="openNewsReaderModal(${idx})">
-          <img src="${n.imgUrl}" class="news-bg-img" alt="News Image" loading="lazy" onerror="this.src='${defaultCover}'">
-          <div class="news-gradient-overlay"></div>
-          <div class="news-content-overlay">
-            <div style="color: #0dcaf0; font-size: 0.75rem; font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
-              ${escapeHtml(n.timeText)} • ${escapeHtml(n.source)}
-            </div>
-            <div class="news-headline-overlay">${escapeHtml(n.title)}</div>
-          </div>
-        </div>
-      `;
-    }).join('');
-
+    renderPaddockNewsCardsDOM(cleaned, defaultCover);
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({
+        timestamp: Date.now(),
+        items: cleaned
+      }));
+    } catch (e) {}
   } catch (error) {
-    console.error("News Fetch Error:", error);
-    container.innerHTML = '<div class="text-danger small py-5 text-center w-100">เกิดข้อผิดพลาดในการโหลดข่าวสาร</div>';
+    console.error("Multi-News Fetch Error:", error);
+    if (!hasRenderedCache) {
+      container.innerHTML = '<div class="text-danger small py-5 text-center w-100">เกิดข้อผิดพลาดในการโหลดข่าวสาร</div>';
+    }
   }
 }
 
