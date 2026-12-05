@@ -6341,8 +6341,8 @@ html, body {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--team-color) 38%, transparent) 0%, transparent 60%),
-    linear-gradient(90deg, color-mix(in srgb, var(--team-color) 16%, transparent) 0%, transparent 70%);
+    radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--team-color) 14%, transparent) 0%, transparent 60%),
+    linear-gradient(90deg, color-mix(in srgb, var(--team-color) 6%, transparent) 0%, transparent 70%);
 }
 /* ลายน้ำโลโก้ทีม: กึ่งกลางการ์ด (ตำแหน่งเดียวกับดีไซน์เดิม) */
 .lbx-watermark {
@@ -6351,8 +6351,8 @@ html, body {
   left: 50%;
   height: 120%;
   transform: translate(-50%, -50%);
-  opacity: 0.06;
-  filter: grayscale(100%) brightness(2);
+  opacity: 0.03;
+  filter: grayscale(100%);
   pointer-events: none;
 }
 .lbx-card-top, .lbx-car, .lbx-card-foot { position: relative; z-index: 1; }
@@ -6362,16 +6362,16 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 10px;
+  min-width: 40px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 999px;
   font-family: 'Titillium Web', sans-serif;
   font-weight: 900;
   font-size: 1rem;
   color: #111;
 }
-.lbx-rank-1 { background: linear-gradient(135deg, #ffe17a, #ffb703); height: 38px; font-size: 1.15rem; padding: 0 14px; }
+.lbx-rank-1 { background: linear-gradient(135deg, #ffe17a, #ffb703); }
 .lbx-rank-2 { background: linear-gradient(135deg, #f1f5f9, #94a3b8); }
 .lbx-rank-3 { background: linear-gradient(135deg, #f6ad55, #b45309); color: #fff; }
 
@@ -6385,11 +6385,21 @@ html, body {
 }
 .lbx-pts span { font-size: 0.65rem; font-weight: 700; color: #94a3b8; margin-left: 4px; letter-spacing: 1px; }
 .lbx-p1 .lbx-pts { font-size: 2.2rem; color: #ffb703; }
-/* ใต้คะแนน: ▲▼ + ป้ายคะแนนสนามล่าสุด */
-.lbx-score-meta { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 5px; }
+/* ชื่อ + ▲▼ ต่อท้าย (ชื่อยาวจะถูกตัด แต่ลูกศรยังเห็นเสมอ) */
+.lbx-name, .lbx-row-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lbx-name-txt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .lbx-car { display: flex; justify-content: center; align-items: center; margin: 6px 0 4px 0; min-height: 56px; }
-.lbx-car img { width: 100%; max-height: 70px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.8)); }
+.lbx-car::before,
+.lbx-row::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 45%, transparent 70%);
+}
+.lbx-car::before { left: 8%; right: 8%; bottom: -6px; height: 26px; }
+.lbx-row::after { left: 38%; width: 40%; bottom: 4px; height: 20px; z-index: 0; }
+.lbx-car img { position: relative; width: 100%; max-height: 70px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.8)); }
 .lbx-p1 .lbx-car { min-height: 110px; margin: 2px 0 8px 0; }
 .lbx-p1 .lbx-car img { width: 92%; max-height: 130px; }
 
@@ -6408,18 +6418,16 @@ html, body {
 }
 .lbx-p1 .lbx-name { font-size: 1.5rem; }
 
-.lbx-move { font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; font-weight: 700; }
+.lbx-move { flex-shrink: 0; font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; font-weight: 700; font-style: normal; letter-spacing: 0; }
 .lbx-move.is-up { color: #22c55e; }
 .lbx-move.is-down { color: #ef4444; }
-.lbx-gain {
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 0.72rem;
+.lbx-pts .lbx-gain {
+  margin-left: 6px;
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 0.75rem;
   font-weight: 700;
-  padding: 1px 7px;
-  border-radius: 999px;
+  letter-spacing: 0;
   color: #4ade80;
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
 /* ---------- 3. แถวอันดับ 4 ลงไป ---------- */
@@ -6440,7 +6448,7 @@ html, body {
 }
 .lbx-row:active { transform: scale(0.98); }
 .lbx-row .lbx-ambient {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--team-color) 30%, transparent) 0%, color-mix(in srgb, var(--team-color) 8%, transparent) 45%, transparent 75%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team-color) 12%, transparent) 0%, color-mix(in srgb, var(--team-color) 3%, transparent) 45%, transparent 75%);
 }
 /* ลายน้ำโลโก้ทีม: ฝั่งขวาของรถ (ตำแหน่งเดียวกับดีไซน์เดิม) */
 .lbx-row-watermark {
@@ -6449,11 +6457,12 @@ html, body {
   top: 50%;
   height: 85%;
   transform: translateY(-50%);
-  opacity: 0.08;
-  filter: grayscale(100%) brightness(2);
+  opacity: 0.06;
+  filter: grayscale(100%);
   pointer-events: none;
 }
 .lbx-row-car {
+  z-index: 1;
   position: absolute;
   left: 40%;
   top: 50%;
@@ -6486,7 +6495,7 @@ html, body {
   text-overflow: ellipsis;
 }
 .lbx-row-score { margin-left: auto; text-align: right; }
-.lbx-row .lbx-pts { font-size: 1.35rem; color: #ffb703; }
+.lbx-row .lbx-pts { font-size: 1.35rem; }
 
 /* ---------- 4. การ์ดทีม F1 TEAMS ---------- */
 #teamStandingsList .team-card.tc-v2 {

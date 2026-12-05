@@ -6830,10 +6830,14 @@ function buildMoveHtml(delta) {
   return '';
 }
 
-// ใต้คะแนน: ลูกศรอันดับที่ขยับ + คะแนนสนามล่าสุด
-function buildScoreMetaHtml(delta, last) {
-  const html = buildMoveHtml(delta) + (last > 0 ? '<span class="lbx-gain">+' + last + '</span>' : '');
-  return html ? '<div class="lbx-score-meta">' + html + '</div>' : '';
+// คะแนนสนามล่าสุด: ตัวหนังสือเขียวเล็กต่อท้ายคะแนน
+function buildGainHtml(last) {
+  return last > 0 ? '<span class="lbx-gain">+' + last + '</span>' : '';
+}
+
+// ชื่อผู้เล่น + ลูกศรอันดับที่ขยับต่อท้ายชื่อ
+function buildNameHtml(cls, name, delta) {
+  return '<div class="' + cls + '"><span class="lbx-name-txt">' + escapeHtml(name) + '</span>' + buildMoveHtml(delta) + '</div>';
 }
 
 function renderLeagueStandings(lbContainer, podiumContainer) {
@@ -6872,13 +6876,12 @@ function renderLeagueStandings(lbContainer, podiumContainer) {
         '<div class="lbx-card-top">' +
           '<div class="lbx-rank lbx-rank-' + rank + '">' + badge + '</div>' +
           '<div class="lbx-score">' +
-            '<div class="lbx-pts">' + total + '<span>PTS</span></div>' +
-            buildScoreMetaHtml(moves[name], last) +
+            '<div class="lbx-pts">' + total + '<span>PTS</span>' + buildGainHtml(last) + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="lbx-car">' + (a.car ? '<img src="' + a.car + '" alt="">' : '') + '</div>' +
         '<div class="lbx-card-foot">' +
-          '<div class="lbx-name">' + escapeHtml(name) + '</div>' +
+          buildNameHtml('lbx-name', name, moves[name]) +
         '</div>' +
       '</div>';
   }
@@ -6906,11 +6909,10 @@ function renderLeagueStandings(lbContainer, podiumContainer) {
           (a.car ? '<img src="' + a.car + '" class="lbx-row-car" alt="">' : '') +
           '<div class="lbx-row-rank">' + escapeHtml(String(row[0])) + '</div>' +
           '<div class="lbx-row-main">' +
-            '<div class="lbx-row-name">' + escapeHtml(name) + '</div>' +
+            buildNameHtml('lbx-row-name', name, moves[name]) +
           '</div>' +
           '<div class="lbx-row-score">' +
-            '<div class="lbx-pts">' + total + '<span>PTS</span></div>' +
-            buildScoreMetaHtml(moves[name], last) +
+            '<div class="lbx-pts">' + total + '<span>PTS</span>' + buildGainHtml(last) + '</div>' +
           '</div>' +
         '</div>';
     }).join('');
