@@ -5159,4 +5159,116 @@ function initTeamHeroSwipeGesture(modalEl) {
     }
   }, { passive: true });
 }
+// =========================================================
+// ✨ AUTO EDGE-BLACK REMOVER FOR TOP-DOWN CAR PNGs
+// ลบเฉพาะพื้นหลังสีดำด้านนอกตัวรถอัตโนมัติ โดยรักษาสีดำของล้อยางและตัวรถให้สดคมกริบ 100%
+// =========================================================
+const processedTransparentCarsCache = {};
+
+function stripCarOuterBlackBg(imgEl) {
+  if (!imgEl || imgEl.dataset.bgStripped === '1') return;
+  const src = imgEl.currentSrc || imgEl.src || '';
+  if (!src || src.startsWith('data:')) return;
+
+  if (processedTransparentCarsCache[src]) {
+    imgEl.dataset.bgStripped = '1';
+    imgEl.src = processedTransparentCarsCache[src];
+    return;
+  }
+
+  const tempImg = new Image();
+  tempImg.crossOrigin = 'anonymous';
+  tempImg.onload = function() {
+    try {
+      const w = tempImg.naturalWidth;
+      const h = tempImg.naturalHeight;
+      if (!w || !h) return;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(tempImg, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+
+      // เช็กมุมภาพก่อน: ถ้ารูปโปร่งใสแท้มาอยู่แล้ว (alpha มุมภาพ = 0) ขลิบแค่เส้นขอบ 3px ก็พอ
+      if (d[3] === 0 && d[(w - 1) * 4 + 3] === 0) {
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (x < 4 || x >= w - 4 || y < 3 || y >= h - 3) {
+              d[(y * w + x) * 4 + 3] = 0;
+            }
+          }
+        }
+      } else {
+        // กรณีมีพื้นหลังสีดำติดมา: ใช้ Flood-fill ไล่จากขอบภาพทั้ง 4 ด้าน ลบเฉพาะสีดำนอกตัวรถ!
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+        const threshold = 26; // ความเข้มสีดำของพื้นหลังนอกตัวรถ
+
+        const tryPush = function(px, py) {
+          const idx = py * w + px;
+          if (visited[idx]) return;
+          const p4 = idx * 4;
+          if (d[p4] <= threshold && d[p4 + 1] <= threshold && d[p4 + 2] <= threshold) {
+            visited[idx] = 1;
+            queue[tail++] = idx;
+          }
+        };
+
+        for (let x = 0; x < w; x++) { tryPush(x, 0); tryPush(x, h - 1); }
+        for (let y = 0; y < h; y++) { tryPush(0, y); tryPush(w - 1, y); }
+
+        while (head < tail) {
+          const curr = queue[head++];
+          d[curr * 4 + 3] = 0; // เจาะโปร่งใส 100%
+          const cx = curr % w;
+          const cy = (curr / w) | 0;
+          if (cx > 0) tryPush(cx - 1, cy);
+          if (cx < w - 1) tryPush(cx + 1, cy);
+          if (cy > 0) tryPush(cx, cy - 1);
+          if (cy < h - 1) tryPush(cx, cy + 1);
+        }
+
+        // เกลี่ยขอบ (Soft Feather 1px) รอบรอยต่อไม่ให้หยัก
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            if (!visited[idx]) {
+              if (visited[idx - 1] || visited[idx + 1] || visited[idx - w] || visited[idx + w]) {
+                const p4 = idx * 4;
+                const lum = Math.max(d[p4], d[p4 + 1], d[p4 + 2]);
+                if (lum < 45) d[p4 + 3] = Math.round((lum / 45) * 255);
+              }
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      const cleanUrl = canvas.toDataURL('image/png');
+      processedTransparentCarsCache[src] = cleanUrl;
+
+      // อัปเดตทุกภาพที่ใช้ src เดียวกันบนหน้าจอทันที
+      document.querySelectorAll('img.bb-topdown-car-img, img.bb-th-car-img, img.bb-track-car').forEach(function(el) {
+        if ((el.currentSrc || el.src) === src) {
+          el.dataset.bgStripped = '1';
+          el.src = cleanUrl;
+        }
+      });
+    } catch (e) {}
+  };
+  tempImg.src = src;
+}
+
+// ดักจับรูปรถ Top-down ทุกจุดอัตโนมัติทันทีที่โหลดภาพเสร็จ
+document.addEventListener('load', function(e) {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && (t.classList.contains('bb-topdown-car-img') || t.classList.contains('bb-th-car-img') || t.classList.contains('bb-track-car'))) {
+    stripCarOuterBlackBg(t);
+  }
+}, true);
 
