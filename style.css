@@ -5175,7 +5175,10 @@ html, body {
   width: auto;
   max-width: none;
   object-fit: contain;
-  filter: drop-shadow(-12px 18px 26px rgba(0, 0, 0, 0.88));
+  clip-path: inset(2px 5px 2px 5px);
+  mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.78));
   transition: transform 0.35s ease;
 }
 
@@ -5805,7 +5808,10 @@ html, body {
   width: auto;
   max-width: none;
   object-fit: contain;
-  filter: drop-shadow(-14px 20px 28px rgba(0, 0, 0, 0.88));
+  clip-path: inset(2px 5px 2px 5px); /* ขลิบเศษเส้นขอบซ้าย-ขวาของไฟล์ PNG ออกอัตโนมัติ */
+  mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.78));
   animation: scaleInHero 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .bb-th-car-img.fallback-sidecar {
