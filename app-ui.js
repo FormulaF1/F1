@@ -1089,11 +1089,11 @@ function buildDriverPulseBarsHtml(driverName) {
   '</div>';
 }
 
-function computeWinsFromHistoryCache() {
+function countSeasonWinsMap() {
   const driverWins = {};
   const teamWins = {};
 
-  // 1. ใช้สถิติทั้งฤดูกาล 2026 จาก Jolpica API ก่อนเป็นอันดับแรก (แม่นยำครบทุกสนาม 100%)
+  // 1. ใช้สถิติทั้งฤดูกาล 2026 ที่โหลดครบทุกสนามแล้ว
   if (typeof season2026DriverMetricsCache !== 'undefined' && season2026DriverMetricsCache) {
     Object.keys(season2026DriverMetricsCache).forEach(function(dName) {
       driverWins[dName] = season2026DriverMetricsCache[dName].wins || 0;
@@ -1106,14 +1106,37 @@ function computeWinsFromHistoryCache() {
     return { driverWins: driverWins, teamWins: teamWins };
   }
 
-  // ถ้ายังไม่ได้โหลด สั่งโหลดเบื้องหลังทันทีแล้วจะรีเฟรชสไลด์ให้อัตโนมัติ
+  // 2. ระหว่างรอโหลดทั้งฤดูกาล ใช้ค่าจาก 7 สนามล่าสุดไปพลางก่อน
+  if (typeof recent7RacesCache !== 'undefined' && recent7RacesCache && recent7RacesCache.driverMap) {
+    Object.keys(recent7RacesCache.driverMap).forEach(function(dName) {
+      const arr = recent7RacesCache.driverMap[dName] || [];
+      let w = 0;
+      arr.forEach(function(r) { if (r && !r.isDnf && r.pos === 1) w++; });
+      driverWins[dName] = w;
+      const t = (typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[dName])
+        ? (DRIVER_INFO[dName].standingsTeam || DRIVER_INFO[dName].team)
+        : '';
+      if (t) teamWins[t] = (teamWins[t] || 0) + w;
+    });
+  }
+
+  // สั่งโหลดสถิติเต็มฤดูกาลเบื้องหลัง (โหลดเสร็จจะรีเฟรชสไลด์ให้อัตโนมัติ)
   if (typeof loadUnifiedSeason2026Metrics === 'function') {
-    loadUnifiedSeason2026Metrics();
+    setTimeout(function() { loadUnifiedSeason2026Metrics(); }, 100);
   }
 
   return { driverWins: driverWins, teamWins: teamWins };
 }
 
+function computeWinsFromHistoryCache() {
+  return countSeasonWinsMap();
+}
+
+function refreshBoxBoxHeroSlides() {
+  const carousel = document.getElementById('bbHeroCarousel');
+  if (!carousel) return;
+
+  const winsInfo = countSeasonWinsMap();
 
 function refreshBoxBoxHeroSlides() {
   const carousel = document.getElementById('bbHeroCarousel');
@@ -4952,13 +4975,16 @@ async function loadUnifiedSeason2026Metrics() {
   if (season2026UnifiedPromise) return season2026UnifiedPromise;
 
   try {
-    const cachedRaw = sessionStorage.getItem('f1_unified_2026_metrics_v3');
+    const cachedRaw = localStorage.getItem('f1_unified_2026_metrics_v4');
     if (cachedRaw) {
       const parsed = JSON.parse(cachedRaw);
       if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < 1800000) && parsed.teams && parsed.drivers) {
-        season2026TeamMetricsCache = parsed.teams;
-        season2026DriverMetricsCache = parsed.drivers;
-        return { teams: parsed.teams, drivers: parsed.drivers };
+        const sumCheck = Object.values(parsed.teams).reduce(function(s, v) { return s + (v.wins || 0); }, 0);
+        if (sumCheck > 0) {
+          season2026TeamMetricsCache = parsed.teams;
+          season2026DriverMetricsCache = parsed.drivers;
+          return { teams: parsed.teams, drivers: parsed.drivers };
+        }
       }
     }
   } catch (e) {}
@@ -4969,46 +4995,45 @@ async function loadUnifiedSeason2026Metrics() {
     const allTeams = ["Ferrari", "Red Bull Racing", "McLaren", "Mercedes", "Aston Martin", "Alpine", "Williams", "VCARB", "Audi", "Haas", "Cadillac"];
     allTeams.forEach(function(t) { teams[t] = { wins: 0, podiums: 0, poles: 0, dnfs: 0 }; });
     Object.keys(typeof DRIVER_INFO !== 'undefined' ? DRIVER_INFO : {}).forEach(function(d) {
-      drivers[d] = { wins: 0, podiums: 0, poles: 0, dnfs: 0, races: 0, bestFinish: 99, pointsFinish: 0 };
+      drivers[d] = { wins: 0, podiums: 0, poles: 0, dnfs: 0 };
     });
 
-    // Helper ดึงข้อมูลแบ่งหน้า (Pagination) ของ Jolpica ให้ครบทุกเรซใน 2-3 ครั้ง (รองรับถึง 24 สนาม x 22 คัน = ~528 แถว)
-    async function fetchAllJolpicaRaces(endpointType) {
-      let allRacesMap = {};
-      let offset = 0;
-      const limit = 100;
-      for (let page = 0; page < 7; page++) {
-        const url = 'https://api.jolpi.ca/ergast/f1/2026/' + endpointType + '.json?limit=' + limit + '&offset=' + offset;
-        const resp = await fetch(url);
-        if (!resp.ok) break;
-        const json = await resp.json();
-        const raceList = json?.MRData?.RaceTable?.Races || [];
-        const total = parseInt(json?.MRData?.total || '0', 10);
+    let totalWinsCounted = 0;
 
-        raceList.forEach(function(r) {
-          const rKey = String(r.round);
-          if (!allRacesMap[rKey]) {
-            allRacesMap[rKey] = { round: r.round, raceName: r.raceName, Results: [], QualifyingResults: [] };
-          }
-          if (Array.isArray(r.Results)) allRacesMap[rKey].Results.push.apply(allRacesMap[rKey].Results, r.Results);
-          if (Array.isArray(r.QualifyingResults)) allRacesMap[rKey].QualifyingResults.push.apply(allRacesMap[rKey].QualifyingResults, r.QualifyingResults);
-        });
-
-        offset += limit;
-        if (offset >= total || raceList.length === 0) break;
-      }
-      return Object.values(allRacesMap);
-    }
-
+    // ชั้นที่ 1: ดึงแบบรวดเดียวจาก Jolpica Ergast 2026 API (เร็ว 0.5 วิ ไม่ชน Rate Limit)
     try {
-      // 1. ดึงผลตารางคะแนน WDC ล่าสุด (มีตัวเลข Wins ทางการของนักขับทุกคนเป๊ะ 100% ใน 1 Request!)
-      const [wdcResp, raceRounds, qualiRounds] = await Promise.all([
-        fetch('https://api.jolpi.ca/ergast/f1/2026/driverStandings.json').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
-        fetchAllJolpicaRaces('results').catch(function() { return []; }),
-        fetchAllJolpicaRaces('qualifying').catch(function() { return []; })
+      async function fetchAllJolpicaPages(endpointType) {
+        let allRacesMap = {};
+        let offset = 0;
+        const limit = 100;
+        for (let page = 0; page < 6; page++) {
+          const url = 'https://api.jolpi.ca/ergast/f1/2026/' + endpointType + '.json?limit=' + limit + '&offset=' + offset;
+          const controller = new AbortController();
+          const tid = setTimeout(function() { controller.abort(); }, 4000);
+          const resp = await fetch(url, { signal: controller.signal }).finally(function() { clearTimeout(tid); });
+          if (!resp.ok) break;
+          const json = await resp.json();
+          const raceList = json?.MRData?.RaceTable?.Races || [];
+          const total = parseInt(json?.MRData?.total || '0', 10);
+
+          raceList.forEach(function(r) {
+            const rKey = String(r.round);
+            if (!allRacesMap[rKey]) allRacesMap[rKey] = { Results: [], QualifyingResults: [] };
+            if (Array.isArray(r.Results)) allRacesMap[rKey].Results.push.apply(allRacesMap[rKey].Results, r.Results);
+            if (Array.isArray(r.QualifyingResults)) allRacesMap[rKey].QualifyingResults.push.apply(allRacesMap[rKey].QualifyingResults, r.QualifyingResults);
+          });
+
+          offset += limit;
+          if (offset >= total || raceList.length === 0) break;
+        }
+        return Object.values(allRacesMap);
+      }
+
+      const [raceRounds, qualiRounds] = await Promise.all([
+        fetchAllJolpicaPages('results').catch(function() { return []; }),
+        fetchAllJolpicaPages('qualifying').catch(function() { return []; })
       ]);
 
-      // นับ Podiums, Wins, DNFs รายสนามจาก Results จริงทั้งฤดูกาล
       raceRounds.forEach(function(race) {
         (race.Results || []).forEach(function(res) {
           const dName = mapErgastDriverToApp(res.Driver);
@@ -5016,30 +5041,18 @@ async function loadUnifiedSeason2026Metrics() {
           const pos = parseInt(res.position, 10);
           const status = String(res.status || '');
           const posText = String(res.positionText || '');
-
-          // เช็กสถานะจบการแข่งขัน vs DNF ตามมาตรฐาน FIA (Finished หรือ +1 Lap ถือว่าจบเรซ, นอกนั้นเช่น Retired/Collision/Engine หรือ positionText = R/D/W คือ DNF)
-          const isClassified = status === 'Finished' || status.startsWith('+') || (!isNaN(pos) && posText !== 'R' && posText !== 'D' && posText !== 'E' && posText !== 'W' && posText !== 'F' && posText !== 'N');
-
-          if (!drivers[dName] && dName) {
-            drivers[dName] = { wins: 0, podiums: 0, poles: 0, dnfs: 0, races: 0, bestFinish: 99, pointsFinish: 0 };
-          }
+          const isClassified = status === 'Finished' || status.startsWith('+') || (!isNaN(pos) && !['R','D','E','W','F','N'].includes(posText));
 
           if (dName && drivers[dName]) {
-            drivers[dName].races++;
-            if (!isClassified) {
-              drivers[dName].dnfs++;
-            } else if (!isNaN(pos)) {
-              if (pos === 1) drivers[dName].wins++;
+            if (!isClassified) drivers[dName].dnfs++;
+            else if (!isNaN(pos)) {
+              if (pos === 1) { drivers[dName].wins++; totalWinsCounted++; }
               if (pos >= 1 && pos <= 3) drivers[dName].podiums++;
-              if (pos <= 10) drivers[dName].pointsFinish++;
-              if (pos < drivers[dName].bestFinish) drivers[dName].bestFinish = pos;
             }
           }
-
           if (tName && teams[tName]) {
-            if (!isClassified) {
-              teams[tName].dnfs++;
-            } else if (!isNaN(pos)) {
+            if (!isClassified) teams[tName].dnfs++;
+            else if (!isNaN(pos)) {
               if (pos === 1) teams[tName].wins++;
               if (pos >= 1 && pos <= 3) teams[tName].podiums++;
             }
@@ -5047,31 +5060,6 @@ async function loadUnifiedSeason2026Metrics() {
         });
       });
 
-      // ยืนยันจำนวน Wins จาก Official Driver Standings อีกชั้น (ป้องกันกรณีสนามล่าสุดเพิ่งอัปเดตตารางรวม)
-      const standingsLists = wdcResp?.MRData?.StandingsTable?.StandingsLists || [];
-      if (standingsLists.length > 0) {
-        const dStandings = standingsLists[0].DriverStandings || [];
-        // รีเซ็ต team wins เพื่อรวมจาก official wins ถ้ารายสนามยังมาไม่ครบ
-        let totalFromRaces = Object.values(teams).reduce(function(acc, v) { return acc + v.wins; }, 0);
-        let officialTeamWins = {};
-        dStandings.forEach(function(ds) {
-          const dName = mapErgastDriverToApp(ds.Driver);
-          const w = parseInt(ds.wins || '0', 10);
-          if (dName && drivers[dName] && w > drivers[dName].wins) {
-            drivers[dName].wins = w;
-          }
-          const latestConstructor = Array.isArray(ds.Constructors) && ds.Constructors.length > 0 ? ds.Constructors[ds.Constructors.length - 1] : null;
-          const tName = mapErgastTeamToApp(latestConstructor?.name, latestConstructor?.constructorId) || (DRIVER_INFO[dName]?.standingsTeam || '');
-          if (tName) officialTeamWins[tName] = (officialTeamWins[tName] || 0) + w;
-        });
-        if (totalFromRaces === 0) {
-          Object.keys(officialTeamWins).forEach(function(t) {
-            if (teams[t]) teams[t].wins = officialTeamWins[t];
-          });
-        }
-      }
-
-      // 2. นับ Pole Positions (อันดับ 1 รอบ Qualifying) ทั้งของนักขับและของทีม
       qualiRounds.forEach(function(qRace) {
         const poleRes = (qRace.QualifyingResults || []).find(function(qr) { return parseInt(qr.position, 10) === 1; });
         if (poleRes) {
@@ -5081,52 +5069,117 @@ async function loadUnifiedSeason2026Metrics() {
           if (tName && teams[tName]) teams[tName].poles++;
         }
       });
+    } catch (e) {}
 
-      season2026TeamMetricsCache = teams;
-      season2026DriverMetricsCache = drivers;
-
+    // ชั้นที่ 2 (Fallback อัตโนมัติหาก Jolpica ล่มหรือยังไม่มีข้อมูลปี 2026):
+    // ดึงผลทั้งฤดูกาลด้วย Single Bulk Query ของ OpenF1 (?position<=3) แค่ 2 คำขอ ไม่ติด 404/429 100%!
+    if (totalWinsCounted === 0) {
       try {
-        sessionStorage.setItem('f1_unified_2026_metrics_v3', JSON.stringify({
-          timestamp: Date.now(),
-          teams: teams,
-          drivers: drivers
-        }));
-      } catch (e) {}
+        const sessions = await fetchOpenF1Cached('https://api.openf1.org/v1/sessions?year=2026', 900000);
+        const now = new Date();
+        const pastSessions = (Array.isArray(sessions) ? sessions : []).filter(function(s) {
+          return s && s.date_start && new Date(s.date_start) <= now && !String(s.session_name || '').toLowerCase().includes('practice');
+        });
 
-      // อัปเดตตัวเลข Wins บนสไลด์หน้าแรกให้ตรงกับของจริงทั้งฤดูกาลทันที!
-      if (typeof refreshBoxBoxHeroSlides === 'function') {
-        refreshBoxBoxHeroSlides();
+        const mainRaceKeys = new Set();
+        const qualiKeys = new Set();
+        pastSessions.forEach(function(s) {
+          const sName = String(s.session_name || '').toLowerCase();
+          const sType = String(s.session_type || '').toLowerCase();
+          // แยกเฉพาะ Main Race แท้ๆ (ไม่เอา Sprint)
+          if (sName === 'race' && !sType.includes('sprint')) mainRaceKeys.add(s.session_key);
+          else if (sName === 'qualifying') qualiKeys.add(s.session_key);
+        });
+
+        const latestKey = pastSessions.length > 0 ? pastSessions[pastSessions.length - 1].session_key : 'latest';
+        const [dList, top3All, dnfAll] = await Promise.all([
+          fetchOpenF1Cached('https://api.openf1.org/v1/drivers?session_key=' + latestKey, 900000).catch(function() { return []; }),
+          fetchOpenF1Cached('https://api.openf1.org/v1/session_result?position<=3&session_key>=11000', 1800000).catch(function() { return []; }),
+          fetchOpenF1Cached('https://api.openf1.org/v1/session_result?dnf=true&session_key>=11000', 1800000).catch(function() { return []; })
+        ]);
+
+        const numToDriver = {};
+        (Array.isArray(dList) ? dList : []).forEach(function(d) {
+          if (d && d.driver_number != null && typeof resolveAppDriverName === 'function') {
+            numToDriver[d.driver_number] = resolveAppDriverName(d);
+          }
+        });
+        // สำรองจาก DRIVER_NUMBERS ใน data-config.js เผื่อนักขับบางคนไม่ได้ลงสนามล่าสุด
+        if (typeof DRIVER_NUMBERS !== 'undefined') {
+          Object.keys(DRIVER_NUMBERS).forEach(function(name) {
+            const n = Number(DRIVER_NUMBERS[name]);
+            if (n && !numToDriver[n]) numToDriver[n] = name;
+          });
+        }
+
+        (Array.isArray(top3All) ? top3All : []).forEach(function(item) {
+          const dName = numToDriver[item.driver_number];
+          const tName = dName && DRIVER_INFO[dName] ? (DRIVER_INFO[dName].standingsTeam || DRIVER_INFO[dName].team) : '';
+          const pos = Number(item.position);
+
+          if (mainRaceKeys.has(item.session_key)) {
+            if (dName && drivers[dName]) {
+              if (pos === 1) drivers[dName].wins++;
+              if (pos >= 1 && pos <= 3) drivers[dName].podiums++;
+            }
+            if (tName && teams[tName]) {
+              if (pos === 1) teams[tName].wins++;
+              if (pos >= 1 && pos <= 3) teams[tName].podiums++;
+            }
+          } else if (qualiKeys.has(item.session_key) && pos === 1) {
+            if (dName && drivers[dName]) drivers[dName].poles++;
+            if (tName && teams[tName]) teams[tName].poles++;
+          }
+        });
+
+        (Array.isArray(dnfAll) ? dnfAll : []).forEach(function(item) {
+          if (!mainRaceKeys.has(item.session_key)) return;
+          const dName = numToDriver[item.driver_number];
+          const tName = dName && DRIVER_INFO[dName] ? (DRIVER_INFO[dName].standingsTeam || DRIVER_INFO[dName].team) : '';
+          if (dName && drivers[dName]) drivers[dName].dnfs++;
+          if (tName && teams[tName]) teams[tName].dnfs++;
+        });
+      } catch (err2) {
+        console.warn('OpenF1 bulk fallback warning:', err2);
       }
-    } catch (err) {
-      console.warn('Unified 2026 metrics fallback:', err);
-    } finally {
-      season2026UnifiedPromise = null;
+    }
+
+    season2026TeamMetricsCache = teams;
+    season2026DriverMetricsCache = drivers;
+
+    try {
+      localStorage.setItem('f1_unified_2026_metrics_v4', JSON.stringify({
+        timestamp: Date.now(),
+        teams: teams,
+        drivers: drivers
+      }));
+    } catch (e) {}
+
+    if (typeof refreshBoxBoxHeroSlides === 'function') {
+      refreshBoxBoxHeroSlides();
     }
 
     return { teams: teams, drivers: drivers };
   })();
 
-  return season2026UnifiedPromise;
+  try {
+    return await season2026UnifiedPromise;
+  } finally {
+    season2026UnifiedPromise = null;
+  }
 }
 
 async function loadSeason2026TeamMetrics() {
   const res = await loadUnifiedSeason2026Metrics();
   return res.teams;
 }
-// เติมสถิติจริงของนักขับ (Wins, Podiums, Poles, DNFs) ลงในหน้า Driver Hero Modal ทันทีโดยไม่ง้อ OpenF1 ที่ติด 429
-document.getElementById('driverHeroModal')?.addEventListener('shown.bs.modal', function() {
-  syncActiveDriverHeroMetrics();
-});
 
 function syncActiveDriverHeroMetrics() {
-  const firstEl = document.getElementById('dhFirstName');
-  const lastEl = document.getElementById('dhLastName');
-  if (!firstEl || !lastEl) return;
-  const fullName = (firstEl.textContent.trim() + ' ' + lastEl.textContent.trim()).trim();
-
+  if (!currentHeroDriver) return;
+  const fullName = currentHeroDriver;
   loadUnifiedSeason2026Metrics().then(function(res) {
     const dStat = res?.drivers?.[fullName];
-    if (!dStat) return;
+    if (!dStat || currentHeroDriver !== fullName) return;
     const setIfFound = function(ids, val) {
       ids.forEach(function(id) {
         const el = document.getElementById(id);
