@@ -119,7 +119,11 @@ self.addEventListener('fetch', event => {
         }).catch(() => null);
 
         // ถ้ามีในแคชให้ส่งออกแสดงผลทันที (พร้อมอัปเดตเบื้องหลัง) ถ้าไม่มีให้รอจากเน็ต
-        if (cachedRes) return cachedRes;
+        // waitUntil กันไม่ให้เบราว์เซอร์ปิด SW ก่อนอัปเดตแคชเบื้องหลังเสร็จ
+        if (cachedRes) {
+          event.waitUntil(networkFetch);
+          return cachedRes;
+        }
         const freshRes = await networkFetch;
         return freshRes || new Response('', { status: 404, statusText: 'Image Offline' });
       })

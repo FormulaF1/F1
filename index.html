@@ -38,7 +38,7 @@
         
         notifyButton: {
           enable: true, // เปิดปุ่มกระดิ่งมุมจอให้คนกดรับแจ้งเตือน
-          displayPredicate: () => OneSignal.isPushNotificationsEnabled().then(is => !is),
+          displayPredicate: () => !(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn),
           colors: {
             'circle.background': '#e10600',
             'circle.foreground': 'white',
