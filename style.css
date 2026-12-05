@@ -6158,3 +6158,141 @@ html, body {
   color: #38bdf8;
   background: rgba(56, 189, 248, 0.14);
 }
+
+/* =========================================================
+   🏁 GLOBAL RACE CONTEXT (CHIP + BOTTOM SHEET)
+   ========================================================= */
+.rcx-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1040;
+  display: flex;
+  justify-content: center;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px 16px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.75) 70%, rgba(0, 0, 0, 0) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.rcx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 14px 6px 10px;
+  background: rgba(30, 33, 43, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  color: #f8fafc;
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  transition: transform 0.1s ease, background 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.rcx-chip:active { transform: scale(0.97); background: rgba(45, 49, 62, 0.95); }
+
+/* แบบเต็มความกว้าง (ใช้ในหน้า STANDINGS) */
+.rcx-chip-inline { width: 100%; justify-content: flex-start; border-radius: 12px; }
+.rcx-chip-inline .rcx-caret { margin-left: auto; }
+
+.rcx-flag {
+  width: 24px;
+  height: 16px;
+  border-radius: 2px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+}
+.rcx-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcx-sprint {
+  font-size: 0.62rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.rcx-caret { font-size: 0.7rem; color: rgba(255, 255, 255, 0.6); }
+
+/* จุดสถานะสนาม */
+.rcx-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.rcx-dot.is-open { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+.rcx-dot.is-locked { background: #64748b; }
+.rcx-dot.is-upcoming { background: #f59e0b; }
+.rcx-dot.is-done { background: #edb40b; }
+
+/* รายการสนามใน Bottom Sheet */
+.rcx-group {
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.8px;
+  margin: 14px 4px 6px 4px;
+}
+.rcx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #f8fafc;
+  text-align: left;
+  transition: background 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.rcx-item:active { background: rgba(255, 255, 255, 0.08); }
+.rcx-item.active { background: rgba(225, 6, 0, 0.12); border-color: rgba(225, 6, 0, 0.45); }
+.rcx-item-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.rcx-item-name {
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rcx-item-sub {
+  font-family: 'JetBrains Mono', 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.rcx-item-check { color: #e10600; }
+
+/* กล่องแจ้งในหน้า PREDICT เมื่อสนามที่เลือกไม่เปิดรับคำทาย */
+.rcx-pred-notice {
+  margin: 16px 8px 4px 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid #64748b;
+}
+.rcx-notice-title { font-family: 'Rajdhani', 'Kanit', sans-serif; font-weight: 800; font-size: 1.1rem; color: #fff; }
+.rcx-notice-msg { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
+.rcx-notice-btn {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #e10600;
+  color: #fff;
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-weight: 700;
+}
+#predForm.pred-locked .driver-slot-card {
+  opacity: 0.3;
+  pointer-events: none;
+  filter: grayscale(0.6);
+}

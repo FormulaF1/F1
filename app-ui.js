@@ -581,7 +581,10 @@ function showTab(tabId, el) {
   const bbHeader = document.getElementById('boxboxHomeSections');
   if (bbHeader) {
     bbHeader.style.display = (tabId === 'tab-lb') ? 'block' : 'none';
-  } 
+  }
+
+  // 🏁 ซิงค์สนามที่เลือกไว้ (Race Context) เข้าแท็บที่เพิ่งเปิด
+  syncRaceContextForTab(tabId, false);
 
     // 🎯 ควบคุมการแสดงผลปุ่ม Radio + เตรียมข้อมูลกราฟ 7 สนามล่วงหน้าแบบไม่แย่งคิว API
   const radioBtn = document.getElementById('btnTeamRadio');
@@ -709,18 +712,14 @@ function renderUI(data) {
     
         if (currentSelected && mergedOpenRaces.some(function(r) { return r.id === currentSelected; })) {
       selRace.value = currentSelected;
-    } else if (!currentSelected && mergedOpenRaces.length === 1) {
-      selRace.value = mergedOpenRaces[0].id;
-      setTimeout(onRaceChange, 100); 
     }
-  }
+}
 
   const allRaceOpts = '<option value="" disabled selected>-- เลือกสนาม --</option>' + globalRaces.map(function(r) { return '<option value="' + r.id + '" data-type="' + r.type + '">' + (r.status === 'OPEN' ? '🔴' : (r.status === 'CALCULATED' ? '🏁' : '⚡')) + ' ' + r.name + '</option>'; }).join('');
 
   ['selCommRace','adminRace','adRaceDead','adRaceCheck','adMediaRace','selCenterRace','sel2025Race', 'selFinishedRace'].forEach(function(id) { let el = document.getElementById(id); if(el) el.innerHTML = allRaceOpts; });
 
   if (globalRaces.length > 0) { document.getElementById('adMediaRace').value = globalRaces[0].id; onAdminMediaRaceChange(); }
-  if (openRaces.length > 0) { document.getElementById('selCenterRace').value = openRaces[0].id; document.getElementById('sel2025Race').value = openRaces[0].id; onCenterRaceChange(); on2025RaceChange(); }
 
   const lbContainer = document.getElementById('lbListContainer'); 
   const podiumContainer = document.getElementById('podiumContainer');
@@ -848,9 +847,16 @@ function renderUI(data) {
     }
   }
 
+  // 🏁 Race Context: dropdown ถูกสร้างใหม่แล้ว -> รีเซ็ตสถานะแท็บที่ต้องโหลดใหม่ แล้วซิงค์เฉพาะแท็บที่เปิดอยู่
+  raceCtxApplied.center = null;
+  raceCtxApplied.comm = null;
+  raceCtxApplied.results = null;
+  initRaceContext();
+  syncRaceContextForTab(getActiveTabId(), false);
+
     // เรียกใช้ฟังก์ชันวาดหน้าปฏิทิน และอัปเดตโซนแทร็กตัว S + วงแหวนฤดูกาลหน้าแรก
   renderScheduleTab();
-  if (typeof updateBoxBoxTrackAndSeasonZone === 'function') {
+if (typeof updateBoxBoxTrackAndSeasonZone === 'function') {
     updateBoxBoxTrackAndSeasonZone();
   }
 }
@@ -2636,10 +2642,7 @@ function refreshRaceCenter() {
   if (isRefreshing) return;
   isRefreshing = true;
 
-  const currentCenterRaceId = document.getElementById('selCenterRace').value;
-  const current2025RaceId = document.getElementById('sel2025Race').value;
-  
-  const refreshBtns = document.querySelectorAll('.fa-rotate');
+const refreshBtns = document.querySelectorAll('.fa-rotate');
   refreshBtns.forEach(btn => btn.classList.add('fa-spin'));
 
   callGAS("getInitData").then(function(data) {
@@ -2648,19 +2651,10 @@ function refreshRaceCenter() {
     if(!data) return;
     
     localStorage.setItem('f1_cached_data', JSON.stringify(data));
-    renderUI(data);
-    
-    if (currentCenterRaceId && document.getElementById('selCenterRace')) {
-      document.getElementById('selCenterRace').value = currentCenterRaceId;
-      onCenterRaceChange();
-    }
-    if (current2025RaceId && document.getElementById('sel2025Race')) {
-      document.getElementById('sel2025Race').value = current2025RaceId;
-      on2025RaceChange();
-    }
-    
+    renderUI(data); // renderUI จะโหลดสนามใน Race Context ให้แท็บ TELEMETRY ใหม่อัตโนมัติ
+
     showToast('อัปเดตข้อมูลและรูปภาพล่าสุดแล้ว!', 'success');
-  }).catch(function(err) { 
+}).catch(function(err) { 
     isRefreshing = false;
     refreshBtns.forEach(btn => btn.classList.remove('fa-spin'));
     showToast('Error: ' + err, 'error'); 
@@ -2693,8 +2687,10 @@ function switchStandings(type) {
     const rSel = document.getElementById('selResultsRace');
     if (rSel && rSel.options.length <= 1) {
       loadOpenF1Meetings();
+    } else {
+      applyRaceContextToResults(false);
     }
-  } else if (type === 'driver' && (!window.f1DriverStandingsMap || Object.keys(window.f1DriverStandingsMap).length === 0)) {
+} else if (type === 'driver' && (!window.f1DriverStandingsMap || Object.keys(window.f1DriverStandingsMap).length === 0)) {
     fetchF1Standings(true);
   }
 
@@ -2825,14 +2821,13 @@ async function loadOpenF1Meetings() {
     
     let opts = '<option value="" disabled selected>-- เลือกสนาม --</option>';
     startedMeetings.forEach(m => {
-      opts += `<option value="${m.meeting_key}">🏁 ${m.meeting_name}</option>`;
-    });
+      opts += `<option value="${m.meeting_key}" data-name="${escapeHtml(m.meeting_name || '')}">🏁 ${escapeHtml(m.meeting_name || '')}</option>`;
+});
     rSel.innerHTML = opts;
 
-    const latestMeeting = startedMeetings[startedMeetings.length - 1];
-    rSel.value = latestMeeting.meeting_key;
-    onResultsRaceChange();
-    
+    // เลือก meeting ที่ตรงกับสนามใน Race Context (แทนการเลือกสนามล่าสุดเสมอ)
+    applyRaceContextToResults(true);
+
   } catch (error) {
     console.error('OpenF1 Meetings Error:', error);
     // หากโดน Block (429) หรือมีปัญหาขัดข้อง ให้แสดงข้อความนี้
@@ -5096,17 +5091,11 @@ function jumpToArchiveFromSchedule() {
   
   // รอ Modal ปิดสนิทก่อนสลับแท็บ
   setTimeout(() => {
-    // 1. สลับไปหน้า Telemetry
-    const telemetryTabBtn = document.querySelectorAll('.f1-nav-link')[2]; 
+    // 1. ตั้งสนามที่กดมาเป็น Race Context ก่อน แล้วสลับไปหน้า Telemetry (Archive จะโหลดสนามนี้ให้เอง)
+    if (currentViewingRaceId) setRaceContext(currentViewingRaceId);
+    const telemetryTabBtn = document.querySelectorAll('.f1-nav-link')[2];
     showTab('tab-center', telemetryTabBtn);
-    
-    // 2. ปรับค่า Dropdown ของ Archive ให้ตรงกับสนามที่กดมา
-    const archiveSelect = document.getElementById('sel2025Race');
-    if (archiveSelect && currentViewingRaceId) {
-      archiveSelect.value = currentViewingRaceId;
-      on2025RaceChange(); 
-    }
-    
+
     // 3. เลื่อนหน้าจอลงไปที่ส่วน Archive
     const archiveHeader = document.getElementById('content2025');
     if (archiveHeader) archiveHeader.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -6542,3 +6531,379 @@ document.addEventListener('load', function(e) {
   }
 }, true);
 
+// =========================================================
+// 🏁 GLOBAL RACE CONTEXT (ตัวเลือกสนามเดียวที่ทุกแท็บใช้ร่วมกัน)
+// - เก็บสนามที่เลือกไว้ใน currentRaceContextId (จำใน sessionStorage)
+// - select เดิมทั้ง 6 ตัวถูกซ่อนไว้เป็นตัวเก็บค่า ฟังก์ชันเดิมจึงทำงานได้เหมือนเดิม
+// - โหลดข้อมูลเฉพาะแท็บที่เปิดอยู่ (lazy) เพื่อไม่ยิง API เกินจำเป็น
+// =========================================================
+const RACE_CTX_KEY = 'f1_race_context_v1';
+const RACE_CTX_BAR_TABS = ['tab-pred', 'tab-center', 'tab-community']; // แท็บที่แสดงแถบ Chip ด้านบน
+let currentRaceContextId = null;
+let raceContextModalInstance = null;
+let predLockedByContext = false;
+// จำว่าแต่ละแท็บโหลดสนามไหนไปแล้ว เพื่อไม่โหลดซ้ำ (และไม่ล้างโพยที่กำลังเลือกอยู่)
+const raceCtxApplied = { pred: null, center: null, comm: null, results: null };
+
+function getRaceById(id) {
+  if (!id) return null;
+  return (Array.isArray(globalRaces) ? globalRaces : []).find(function(r) { return r.id === id; }) || null;
+}
+
+function getRaceStatus(r) {
+  return String((r && r.status) || '').trim().toUpperCase();
+}
+
+function isSprintRace(r) {
+  return !!r && (r.type === 'Sprint' || /-SPRINT$/i.test(r.id));
+}
+
+function cleanRaceLabel(name) {
+  return String(name || '')
+    .replace(/\s*\(\s*main(?:\s*gp|\s*race)?\s*\)/gi, '')
+    .replace(/\s*\(\s*sprint\s*\)/gi, '')
+    .trim();
+}
+
+// สัปดาห์ Sprint: ใช้รหัส Main ของสนามเดียวกันเป็นตัวแทน (รูปภาพ/ข้อมูลสนามผูกกับ Main)
+function preferWeekendMain(id) {
+  if (!id || !/-SPRINT$/i.test(id)) return id;
+  const mainId = id.replace(/-SPRINT$/i, '-MAIN');
+  return getRaceById(mainId) ? mainId : id;
+}
+
+function getRaceFlagCode(r) {
+  const n = String((r && r.name) || '').toLowerCase();
+  let code = '';
+  if (typeof COUNTRY_FLAGS !== 'undefined') {
+    Object.keys(COUNTRY_FLAGS).forEach(function(k) { if (n.includes(k)) code = COUNTRY_FLAGS[k]; });
+  }
+  return code;
+}
+
+// สถานะของสนาม: open = เปิดรับทาย, locked = หมดเวลา/รอผล, upcoming = ยังไม่เปิด, done = ตัดคะแนนแล้ว
+function getRaceStatusMeta(r) {
+  const st = getRaceStatus(r);
+  const dl = (r && r.deadline) ? parseThaiDeadline(r.deadline) : null;
+  const passed = !!(dl && !isNaN(dl.getTime()) && dl.getTime() <= Date.now());
+  if (st === 'CALCULATED') return { key: 'done', cls: 'is-done', label: 'สรุปผลแล้ว' };
+  if (passed) return { key: 'locked', cls: 'is-locked', label: 'Parc Fermé' };
+  if (st === 'OPEN') return { key: 'open', cls: 'is-open', label: 'เปิดรับทาย' };
+  return { key: 'upcoming', cls: 'is-upcoming', label: 'ยังไม่เปิด' };
+}
+
+// ค่าเริ่มต้น: สนามที่เปิดรับและปิดเร็วที่สุด -> สนามอนาคตที่ใกล้ที่สุด -> สนามที่ตัดคะแนนล่าสุด
+function getDefaultRaceContextId() {
+  const races = Array.isArray(globalRaces) ? globalRaces : [];
+  const now = Date.now();
+  const future = races
+    .map(function(r) { return { r: r, dt: r.deadline ? parseThaiDeadline(r.deadline) : null }; })
+    .filter(function(x) { return x.dt && !isNaN(x.dt.getTime()) && x.dt.getTime() > now; })
+    .sort(function(a, b) { return a.dt.getTime() - b.dt.getTime(); });
+
+  const open = future.find(function(x) { return getRaceStatus(x.r) === 'OPEN'; });
+  if (open) return preferWeekendMain(open.r.id);
+  const upcoming = future.find(function(x) { return getRaceStatus(x.r) !== 'CALCULATED'; });
+  if (upcoming) return preferWeekendMain(upcoming.r.id);
+  const calc = races.filter(function(r) { return getRaceStatus(r) === 'CALCULATED'; });
+  if (calc.length > 0) return calc[calc.length - 1].id;
+  return races.length > 0 ? races[0].id : null;
+}
+
+function initRaceContext() {
+  let id = getRaceById(currentRaceContextId) ? currentRaceContextId : null;
+  if (!id) {
+    let saved = null;
+    try { saved = sessionStorage.getItem(RACE_CTX_KEY); } catch (e) {}
+    if (saved && getRaceById(saved)) id = saved;
+  }
+  if (!id) id = getDefaultRaceContextId();
+  if (id) setRaceContext(id, { silent: true });
+  else updateRaceContextChips();
+}
+
+// จุดเดียวที่เปลี่ยนสนามของทั้งแอป
+function setRaceContext(raceId, opts) {
+  opts = opts || {};
+  if (!getRaceById(raceId)) return;
+  const changed = raceId !== currentRaceContextId;
+  currentRaceContextId = raceId;
+  try { sessionStorage.setItem(RACE_CTX_KEY, raceId); } catch (e) {}
+  updateRaceContextChips();
+  if (changed || opts.force) {
+    syncRaceContextForTab(getActiveTabId(), !!opts.force);
+  }
+}
+
+function getActiveTabId() {
+  const panes = Array.from(document.querySelectorAll('.tab-pane-custom'));
+  const active = panes.find(function(p) { return p.style.display !== 'none'; });
+  return active ? active.id : 'tab-lb';
+}
+
+function updateRaceContextBarVisibility(tabId) {
+  const bar = document.getElementById('raceContextBar');
+  if (bar) bar.classList.toggle('d-none', RACE_CTX_BAR_TABS.indexOf(tabId) === -1);
+}
+
+// โหลดสนามใน Race Context เข้าแท็บที่ระบุ (เฉพาะเมื่อยังไม่เคยโหลด หรือ force)
+function syncRaceContextForTab(tabId, force) {
+  updateRaceContextBarVisibility(tabId);
+  if (!currentRaceContextId) return;
+  if (tabId === 'tab-pred') applyRaceContextToPredict(force);
+  else if (tabId === 'tab-center') applyRaceContextToCenter(force);
+  else if (tabId === 'tab-community') applyRaceContextToCommunity(force);
+  else if (tabId === 'tab-lb') applyRaceContextToStandings(force);
+}
+
+// ---------- PREDICT ----------
+// หา option ใน selRace ที่ตรงกับสนาม (รวมกรณี Sprint ที่ถูกผูกไว้ใน Main ของสัปดาห์เดียวกัน)
+function findPredictOptionValue(raceId) {
+  const sel = document.getElementById('selRace');
+  if (!sel || !raceId) return null;
+  const opts = Array.from(sel.options).filter(function(o) { return !!o.value; });
+  const direct = opts.find(function(o) { return o.value === raceId; });
+  if (direct) return direct.value;
+  const paired = opts.find(function(o) { return o.dataset.sprintId === raceId; });
+  if (paired) return paired.value;
+  const prefix = raceId.replace(/-(MAIN|SPRINT)$/i, '');
+  const sameWeekend = opts.find(function(o) { return o.value.replace(/-(MAIN|SPRINT)$/i, '') === prefix; });
+  return sameWeekend ? sameWeekend.value : null;
+}
+
+function applyRaceContextToPredict(force) {
+  const sel = document.getElementById('selRace');
+  if (!sel) return;
+  const optVal = findPredictOptionValue(currentRaceContextId);
+
+  if (!optVal) {
+    raceCtxApplied.pred = null;
+    sel.value = '';
+    lockPredictForm(true, currentRaceContextId);
+    return;
+  }
+
+  lockPredictForm(false);
+  if (!force && raceCtxApplied.pred === optVal && sel.value === optVal) return; // สนามเดิม: ไม่ล้างโพยที่เลือกค้างไว้
+  sel.value = optVal;
+  raceCtxApplied.pred = optVal;
+  onRaceChange();
+}
+
+function buildPredNoticeHtml(raceId) {
+  const r = getRaceById(raceId);
+  if (!r) return '<div class="rcx-notice-msg">ยังไม่มีสนามในระบบ</div>';
+  const meta = getRaceStatusMeta(r);
+  const msg = meta.key === 'done' ? 'สนามนี้ตัดคะแนนแล้ว ดูคะแนนของคุณได้ที่แท็บ STANDINGS'
+    : meta.key === 'locked' ? 'PARC FERMÉ · สนามนี้ปิดรับคำทายแล้ว'
+    : 'สนามนี้ยังไม่เปิดรับคำทาย';
+
+  const nextId = getDefaultRaceContextId();
+  const nextRace = getRaceById(nextId);
+  const jumpBtn = (nextRace && nextId !== raceId && getRaceStatusMeta(nextRace).key === 'open')
+    ? '<button type="button" class="rcx-notice-btn" onclick="setRaceContext(\'' + nextId.replace(/'/g, "\\'") + '\')">ไปทาย ' + escapeHtml(cleanRaceLabel(nextRace.name)) + ' →</button>'
+    : '';
+
+  return '<div class="rcx-notice-title">' + escapeHtml(cleanRaceLabel(r.name)) + '</div>' +
+         '<div class="rcx-notice-msg">' + msg + '</div>' + jumpBtn;
+}
+
+function lockPredictForm(lock, raceId) {
+  const form = document.getElementById('predForm');
+  const notice = document.getElementById('predRaceNotice');
+  const btn = document.getElementById('btnPred');
+
+  if (lock) {
+    predLockedByContext = true;
+    if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+    ['countdownBox', 'trackImageWrapper', 'savedPredAlert', 'sprintComboWrapper'].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    if (form) form.classList.add('pred-locked');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-lock me-2"></i>สนามนี้ไม่เปิดรับคำทาย';
+    }
+    if (notice) {
+      notice.innerHTML = buildPredNoticeHtml(raceId);
+      notice.style.display = 'block';
+    }
+  } else if (predLockedByContext) {
+    // ปลดล็อกเฉพาะเมื่อเราเป็นคนล็อกเอง (ไม่ไปทับสถานะ Parc Fermé ของ countdown)
+    predLockedByContext = false;
+    if (form) form.classList.remove('pred-locked');
+    if (notice) notice.style.display = 'none';
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>SUBMIT PREDICTION';
+    }
+  }
+}
+
+// ---------- TELEMETRY + RACE ARCHIVE ----------
+function applyRaceContextToCenter(force) {
+  const id = preferWeekendMain(currentRaceContextId);
+  if (!force && raceCtxApplied.center === id) return;
+  ['selCenterRace', 'sel2025Race'].forEach(function(sid) {
+    const el = document.getElementById(sid);
+    if (el) el.value = id || '';
+  });
+  raceCtxApplied.center = id;
+  onCenterRaceChange();
+  on2025RaceChange();
+}
+
+// ---------- COMMUNITY ----------
+function applyRaceContextToCommunity(force) {
+  const id = currentRaceContextId;
+  const el = document.getElementById('selCommRace');
+  if (!el || !id) return;
+  if (!force && raceCtxApplied.comm === id) return;
+  el.value = id;
+  raceCtxApplied.comm = id;
+  loadCommunityPredictions();
+}
+
+// ---------- STANDINGS (ปุ่มตรวจคะแนน + Results รายเซสชัน) ----------
+function applyRaceContextToStandings(force) {
+  const id = currentRaceContextId;
+  const race = getRaceById(id);
+  const isCalc = getRaceStatus(race) === 'CALCULATED';
+
+  const finSel = document.getElementById('selFinishedRace');
+  if (finSel) finSel.value = isCalc ? id : '';
+
+  const btn = document.getElementById('btnCheckFinished');
+  if (btn) {
+    btn.disabled = !isCalc;
+    btn.innerHTML = isCalc
+      ? '<i class="fa-solid fa-magnifying-glass me-1"></i>ตรวจคะแนน ' + escapeHtml(cleanRaceLabel(race.name))
+      : '<i class="fa-solid fa-hourglass-half me-1"></i>สนามนี้ยังไม่สรุปผล';
+  }
+
+  const resView = document.getElementById('results-standings-view');
+  if (resView && !resView.classList.contains('d-none')) {
+    applyRaceContextToResults(force);
+  }
+}
+
+// จับคู่สนามใน Google Sheets กับ meeting_key ของ OpenF1 ด้วยชื่อสนาม
+function findMeetingKeyForRace(raceId) {
+  const sel = document.getElementById('selResultsRace');
+  const race = getRaceById(raceId);
+  if (!sel || !race) return null;
+
+  const meetings = Array.from(sel.options)
+    .filter(function(o) { return !!o.value; })
+    .map(function(o) { return { meeting_key: o.value, meeting_name: o.dataset.name || o.textContent }; });
+
+  const mains = globalRaces.filter(function(r) { return r.id.includes('-MAIN') || r.type === 'Main'; });
+  const prefix = raceId.replace(/-(MAIN|SPRINT)$/i, '');
+  const roundIdx = mains.findIndex(function(r) { return r.id.replace(/-(MAIN|SPRINT)$/i, '') === prefix; });
+
+  const match = matchRaceByNameOrRound(cleanRaceLabel(race.name), String(roundIdx + 1), meetings, function(m) { return m.meeting_name; });
+  return match ? match.meeting_key : null;
+}
+
+function applyRaceContextToResults(force) {
+  const sel = document.getElementById('selResultsRace');
+  if (!sel || sel.options.length <= 1) return; // รายชื่อ meeting ยังโหลดไม่เสร็จ (loadOpenF1Meetings จะเรียกซ้ำเอง)
+
+  const key = findMeetingKeyForRace(currentRaceContextId);
+  if (!key) {
+    raceCtxApplied.results = currentRaceContextId;
+    sel.value = '';
+    const btnGroup = document.getElementById('resultsSessionBtnGroup');
+    const list = document.getElementById('resultsSessionDataList');
+    if (btnGroup) btnGroup.innerHTML = '';
+    if (list) list.innerHTML = '<div class="text-center text-secondary py-4">สนามนี้ยังไม่เริ่มแข่งขัน<br><span class="small">แตะปุ่มสนามด้านบนเพื่อเลือกสนามอื่น</span></div>';
+    return;
+  }
+
+  if (!force && raceCtxApplied.results === currentRaceContextId && sel.value === key) return;
+  sel.value = key;
+  raceCtxApplied.results = currentRaceContextId;
+  onResultsRaceChange();
+}
+
+// ---------- CHIP + BOTTOM SHEET ----------
+function buildRaceContextChipHtml() {
+  const r = getRaceById(currentRaceContextId);
+  if (!r) {
+    return '<span class="rcx-label">เลือกสนาม</span><i class="fa-solid fa-chevron-down rcx-caret"></i>';
+  }
+  const flag = getRaceFlagCode(r);
+  const meta = getRaceStatusMeta(r);
+  return (flag ? '<img src="https://flagcdn.com/w40/' + flag + '.png" class="rcx-flag" alt="">' : '') +
+    '<span class="rcx-label">' + escapeHtml(cleanRaceLabel(r.name)) +
+      (isSprintRace(r) ? '<span class="rcx-sprint">SPRINT</span>' : '') +
+    '</span>' +
+    '<span class="rcx-dot ' + meta.cls + '" title="' + meta.label + '"></span>' +
+    '<i class="fa-solid fa-chevron-down rcx-caret"></i>';
+}
+
+function updateRaceContextChips() {
+  const html = buildRaceContextChipHtml();
+  document.querySelectorAll('.rcx-chip').forEach(function(el) { el.innerHTML = html; });
+}
+
+function renderRaceContextList() {
+  const box = document.getElementById('raceContextList');
+  if (!box) return;
+
+  const groups = { open: [], locked: [], upcoming: [], done: [] };
+  (Array.isArray(globalRaces) ? globalRaces : []).forEach(function(r) {
+    groups[getRaceStatusMeta(r).key].push(r);
+  });
+  const titles = {
+    open: '🟢 เปิดรับคำทาย',
+    locked: '🔒 PARC FERMÉ · รอผล',
+    upcoming: '⏳ สนามถัดไป',
+    done: '🏁 สรุปผลแล้ว'
+  };
+
+  let html = '';
+  ['open', 'locked', 'upcoming', 'done'].forEach(function(key) {
+    const list = key === 'done' ? groups[key].slice().reverse() : groups[key]; // สนามที่เพิ่งจบขึ้นก่อน
+    if (list.length === 0) return;
+    html += '<div class="rcx-group">' + titles[key] + '</div>';
+    list.forEach(function(r) {
+      const flag = getRaceFlagCode(r);
+      const dl = r.deadline ? parseThaiDeadline(r.deadline) : null;
+      const dlTxt = (dl && !isNaN(dl.getTime()))
+        ? dl.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+        : '';
+      const isActive = r.id === currentRaceContextId;
+      html += '<button type="button" class="rcx-item' + (isActive ? ' active' : '') + '" onclick="pickRaceContext(\'' + r.id.replace(/'/g, "\\'") + '\')">' +
+          (flag ? '<img src="https://flagcdn.com/w40/' + flag + '.png" class="rcx-flag" alt="">' : '<span class="rcx-flag"></span>') +
+          '<span class="rcx-item-main">' +
+            '<span class="rcx-item-name">' + escapeHtml(cleanRaceLabel(r.name)) + (isSprintRace(r) ? '<span class="rcx-sprint">SPRINT</span>' : '') + '</span>' +
+            (dlTxt ? '<span class="rcx-item-sub">ปิดรับ ' + dlTxt + '</span>' : '') +
+          '</span>' +
+          (isActive ? '<i class="fa-solid fa-check rcx-item-check"></i>' : '') +
+        '</button>';
+    });
+  });
+
+  box.innerHTML = html || '<div class="text-secondary small text-center py-4">ยังไม่มีสนามในระบบ</div>';
+}
+
+function openRaceContextSheet() {
+  triggerHaptic();
+  renderRaceContextList();
+  if (!raceContextModalInstance) {
+    raceContextModalInstance = new bootstrap.Modal(document.getElementById('raceContextModal'));
+  }
+  raceContextModalInstance.show();
+  setTimeout(function() {
+    const active = document.querySelector('#raceContextList .rcx-item.active');
+    if (active) active.scrollIntoView({ block: 'center' });
+  }, 250);
+}
+
+function pickRaceContext(raceId) {
+  triggerHaptic();
+  if (raceContextModalInstance) raceContextModalInstance.hide();
+  setRaceContext(raceId);
+}
