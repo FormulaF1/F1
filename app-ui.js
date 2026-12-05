@@ -1138,12 +1138,6 @@ function refreshBoxBoxHeroSlides() {
 
   const winsInfo = countSeasonWinsMap();
 
-function refreshBoxBoxHeroSlides() {
-  const carousel = document.getElementById('bbHeroCarousel');
-  if (!carousel) return;
-
-  const winsInfo = countSeasonWinsMap();
-
   // --- [สไลด์ที่ 1] โปรไฟล์คะแนนของคุณ + รถทีมโปรด Top-down ---
   const savedPlayer = localStorage.getItem('f1_player_name') || '';
   const lbMatch = savedPlayer
