@@ -209,4 +209,45 @@ const TOP_DOWN_CARS = {
   "Cadilac": "assets/cars-topdown/cadillac.png",
   "Cadillac": "assets/cars-topdown/cadillac.png"
 };
+const TOP_DOWN_CARS = {
+  "Ferrari": "assets/cars-topdown/ferrari.png",
+  "Red Bull Racing": "assets/cars-topdown/redbull.png",
+  "McLaren": "assets/cars-topdown/mclaren.png",
+  "Mercedes": "assets/cars-topdown/mercedes.png",
+  "Aston Martin": "assets/cars-topdown/astonmartin.png",
+  "Alpine": "assets/cars-topdown/alpine.png",
+  "Williams": "assets/cars-topdown/williams.png",
+  "VCARB": "assets/cars-topdown/vcarb.png",
+  "Audi": "assets/cars-topdown/audi.png",
+  "Sauber": "assets/cars-topdown/audi.png",
+  "Haas": "assets/cars-topdown/haas.png",
+  "Cadilac": "assets/cars-topdown/cadillac.png",
+  "Cadillac": "assets/cars-topdown/cadillac.png"
+};
+
+// เบอร์รถประจำตัวนักแข่งฤดูกาล 2026 (สำหรับโชว์คู่เบอร์รถบนสไลด์ทีมสไตล์ BoxBox)
+const DRIVER_NUMBERS = {
+  "Kimi Antonelli": "12",
+  "George Russell": "63",
+  "Max Verstappen": "3",
+  "Isack Hadjar": "6",
+  "Lando Norris": "1",
+  "Oscar Piastri": "81",
+  "Lewis Hamilton": "44",
+  "Charles Leclerc": "16",
+  "Liam Lawson": "30",
+  "Arvid Lindblad": "45",
+  "Nico Hülkenberg": "27",
+  "Gabriel Bortoleto": "5",
+  "Oliver Bearman": "87",
+  "Rafael Camara": "88",
+  "Carlos Sainz": "55",
+  "Alexander Albon": "23",
+  "Pierre Gasly": "10",
+  "Franco Colapinto": "43",
+  "Fernando Alonso": "14",
+  "Lance Stroll": "18",
+  "Sergio Pérez": "11",
+  "Valtteri Bottas": "77"
+};
 
