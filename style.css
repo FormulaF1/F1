@@ -5675,12 +5675,12 @@ html, body {
   background: rgba(65, 70, 80, 0.85);
 }
 
-/* โซนบน: Team Hero Stage (กระชับความสูงให้ส่วนล่างขยับขึ้นมาชิดพอดี) */
+/* โซนบน: Team Hero Stage (ความสูงคลุมพ้นปลายล้อหลังรถ 100% ไม่ให้ด้านล่างเกยทับ) */
 .bb-team-hero-stage {
   position: relative;
   width: 100%;
-  min-height: 555px;
-  padding: calc(70px + env(safe-area-inset-top, 12px)) 22px 8px 22px;
+  min-height: calc(625px + env(safe-area-inset-top, 12px));
+  padding: calc(70px + env(safe-area-inset-top, 12px)) 22px 24px 22px;
   display: flex;
   justify-content: space-between;
   overflow: hidden;
@@ -5812,11 +5812,11 @@ html, body {
   transform: rotate(-90deg) scale(1.35);
 }
 
-/* โซนล่าง: ดึง HEAD TO HEAD ขยับขึ้นมารับกับโซนบนทันที */
+/* โซนล่าง: เว้นระยะห่างพ้นท้ายรถและพ้นคำว่า DNFs แบบคลีนๆ ไม่ซ้อนทับ */
 .bb-team-specs-section {
-  background: transparent;
-  margin-top: -28px; /* ⬅️ ปรับเลขติดลบตรงนี้เพิ่มได้อีก (เช่น -40px) หากอยากให้ขยับสูงขึ้นอีก */
-  padding: 0 22px calc(50px + env(safe-area-inset-bottom, 20px)) 22px;
+  background-color: #000000;
+  margin-top: 12px; /* ⬅️ เพิ่มเลขบวกได้อีก (เช่น 24px) หากอยากดันลงไปให้ห่างจากท้ายรถมากขึ้น */
+  padding: 8px 22px calc(50px + env(safe-area-inset-bottom, 20px)) 22px;
   position: relative;
   z-index: 5;
 }
