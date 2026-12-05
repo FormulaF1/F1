@@ -5198,7 +5198,7 @@ html, body {
   bottom: 0;
   right: -28px;
   width: 84%;
-  height: 388px;
+  height: 370px; /* เพิ่มลดขนาดรูปภาพนักแข่ง */
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
