@@ -6823,12 +6823,6 @@ function getRaceShortName(r) {
   return cleanRaceLabel(r && r.name).replace(/\s*Grand Prix\s*$/i, ' GP').trim();
 }
 
-// เลขรอบจากรหัสสนาม เช่น R22-MAIN -> 22
-function getRaceRoundNumber(r) {
-  const m = /^R(\d+)/i.exec(String((r && r.id) || ''));
-  return m ? parseInt(m[1], 10) : null;
-}
-
 // รหัสประเทศ (qa) -> อีโมจิธง (🇶🇦)
 function getRaceFlagEmoji(r) {
   let code = getRaceFlagCode(r);
@@ -6872,30 +6866,20 @@ function updatePredictCover(raceId) {
   const r = getRaceById(preferWeekendMain(raceId)) || getRaceById(raceId);
   const src = (r && r.media && r.media.trackImg) ? getDriveDirectLink(r.media.trackImg) : '';
   if (src) img.src = src; else img.removeAttribute('src');
-  wrap.classList.toggle('is-empty', !src);
-  wrap.style.display = 'block';
+  wrap.style.display = src ? 'block' : 'none'; // ไม่มีภาพปก = ซ่อนกรอบ (เหมือนเดิม)
 }
 
 function updateRaceContextChips() {
   const r = getRaceById(currentRaceContextId);
   const sprintTag = (r && isSprintRace(r)) ? '<span class="rcx-sprint">SPRINT</span>' : '';
 
-  // ปุ่มข้อความ (TELEMETRY / COMMUNITY / STANDINGS)
+  // ปุ่มข้อความ (PREDICT / TELEMETRY / COMMUNITY / STANDINGS)
   const linkHtml = r
     ? buildFlagImgHtml(r, 'rcx-link-flag') +
       '<span class="rcx-link-name">' + escapeHtml(getRaceShortName(r)) + '</span>' + sprintTag +
       '<i class="fa-solid fa-chevron-down rcx-caret"></i>'
     : '<span class="rcx-link-name">เลือกสนาม</span><i class="fa-solid fa-chevron-down rcx-caret"></i>';
   document.querySelectorAll('.rcx-link-face').forEach(function(el) { el.innerHTML = linkHtml; });
-
-  // ชื่อสนามบนภาพปก (PREDICT)
-  const round = getRaceRoundNumber(r);
-  const coverHtml = r
-    ? '<span class="rcx-cover-round">' + (round ? 'ROUND ' + round : '') + '</span>' +
-      '<span class="rcx-cover-name">' + escapeHtml(getRaceShortName(r)) + sprintTag +
-      '<i class="fa-solid fa-chevron-down rcx-caret"></i></span>'
-    : '<span class="rcx-cover-name">เลือกสนาม<i class="fa-solid fa-chevron-down rcx-caret"></i></span>';
-  document.querySelectorAll('.rcx-cover-face').forEach(function(el) { el.innerHTML = coverHtml; });
 
   // เมนูเลือกสนามของเครื่อง (select โปร่งใสที่ทับปุ่มอยู่)
   const optsHtml = buildRaceContextOptionsHtml();

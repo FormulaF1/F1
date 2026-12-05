@@ -328,17 +328,18 @@
           <!-- โครงสร้าง Cinematic Layout ที่แก้ ID ตรงกับระบบหลังบ้านแล้ว -->
           <div class="mb-4">
             <!-- 1. รูปภาพสนามแข่งขัน (id="trackImageWrapper") -->
-            <div id="trackImageWrapper" class="track-banner-box is-empty" onclick="if (!this.classList.contains('is-empty')) previewTrackImageById('trackImagePreview')">
+            <div id="trackImageWrapper" class="track-banner-box" style="display: none;" onclick="previewTrackImageById('trackImagePreview')">
               <img id="trackImagePreview" src="" class="track-banner-img" alt="Track Banner">
               <div class="track-banner-fade"></div>
-              <!-- 🏁 ชื่อสนาม: แตะเพื่อเปลี่ยนสนาม (แตะส่วนอื่นของภาพ = ขยายภาพ) -->
-              <div class="rcx-cover"><span class="rcx-cover-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
             </div>
 
             <!-- 2. นาฬิกานับถอยหลัง -->
             <div id="countdownBox" class="countdown-box" style="display: none;">
               <div id="countdownTimer" class="countdown-timer">00:00:00</div>
             </div>
+
+            <!-- 🏁 ชื่อสนาม: แตะเพื่อเปลี่ยนสนาม -->
+            <div class="rcx-pred-row"><div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div></div>
 
             <!-- 3. ตัวเลือกสนาม: ซ่อนไว้เป็นตัวเก็บค่า ควบคุมผ่าน Race Context Bar ด้านบน -->
             <div class="d-none">

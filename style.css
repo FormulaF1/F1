@@ -6231,49 +6231,13 @@ html, body {
 }
 .rcx-icon-btn:active { background: rgba(255, 255, 255, 0.08); color: #fff; }
 
-/* ชื่อสนามบนภาพปก (PREDICT) */
-.rcx-cover {
-  position: absolute;
-  top: 14px;
-  left: calc(1.5rem - 4px);
-  z-index: 4;
-  max-width: calc(100% - 3rem);
-  -webkit-tap-highlight-color: transparent;
-}
-.rcx-cover-face {
+/* ปุ่มชื่อสนามใต้นาฬิกานับถอยหลัง (PREDICT) */
+.rcx-pred-row {
   display: flex;
-  flex-direction: column;
-  padding: 4px;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
-  transition: opacity 0.15s ease;
+  justify-content: center;
+  margin: -12px 0 12px 0;
 }
-.rcx-cover:active .rcx-cover-face { opacity: 0.6; }
-.rcx-cover-round {
-  font-family: 'Titillium Web', sans-serif;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: #e10600;
-}
-.rcx-cover-name {
-  font-family: 'Titillium Web', 'Kanit', sans-serif;
-  font-size: 1.6rem;
-  font-weight: 900;
-  line-height: 1.1;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.rcx-cover-name .rcx-caret { font-size: 0.9rem; color: rgba(255, 255, 255, 0.7); vertical-align: middle; }
-
-/* ไม่มีภาพปก: พื้นดำไล่แดงจางๆ แทน */
-.track-banner-box.is-empty {
-  height: 140px;
-  cursor: default !important;
-  background: radial-gradient(120% 90% at 0% 0%, rgba(225, 6, 0, 0.22) 0%, rgba(225, 6, 0, 0.05) 45%, #000 80%) !important;
-}
-.track-banner-box.is-empty .track-banner-img { display: none !important; }
+.rcx-pred-row .rcx-link-face { font-size: 1.05rem; }
 
 /* กล่องแจ้งในหน้า PREDICT เมื่อสนามที่เลือกไม่เปิดรับคำทาย */
 .rcx-pred-notice {
