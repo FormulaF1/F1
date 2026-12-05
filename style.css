@@ -4827,3 +4827,255 @@ body {
 .reg-team-option.selected .reg-team-check {
   opacity: 1;
 }
+.reg-team-option.selected .reg-team-check {
+  opacity: 1;
+}
+
+/* =========================================================
+   🖤 PHASE 1: BOXBOX PURE OLED BLACK & FLOATING GLASS DOCK
+   ========================================================= */
+:root {
+  --f1-black: #000000;
+  --bb-surface: rgba(20, 22, 28, 0.72);
+  --bb-border: rgba(255, 255, 255, 0.08);
+}
+
+html, body {
+  background-color: #000000 !important;
+  color: #f8fafc;
+}
+
+/* ปรับการ์ดรายการย่อยให้ลอยเด่นอย่างนุ่มนวลบนพื้นดำ OLED */
+.premium-card {
+  background: linear-gradient(180deg, rgba(22, 24, 32, 0.88) 0%, rgba(8, 9, 13, 0.96) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+.player-list-card {
+  background: linear-gradient(90deg, rgba(22, 24, 32, 0.78) 0%, rgba(10, 11, 15, 0.92) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Floating Glass Dock สไตล์ BoxBox (แคปซูลกระจกฝ้าใส ขอบสว่างบางเฉียบ) */
+.f1-nav-tabs {
+  bottom: calc(14px + env(safe-area-inset-bottom, 6px)) !important;
+  width: 92% !important;
+  max-width: 440px !important;
+  background: rgba(22, 24, 30, 0.62) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  padding: 10px 12px !important;
+}
+
+.f1-nav-link i {
+  font-size: 1.12rem !important;
+  color: rgba(255, 255, 255, 0.48) !important;
+  transition: color 0.25s ease, transform 0.25s ease !important;
+}
+.f1-nav-link span {
+  font-size: 0.58rem !important;
+  letter-spacing: 0.6px !important;
+  color: rgba(255, 255, 255, 0.48) !important;
+}
+.f1-nav-link.active i {
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45)) !important;
+}
+.f1-nav-link.active span {
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   🛸 ZONE 1: TOP UTILITY FLOATING BAR & PROFILE AVATAR
+   ========================================================= */
+#boxboxHomeSections {
+  position: relative;
+  width: 100%;
+  background-color: #000000;
+}
+
+.bb-top-utility-bar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 8px 18px;
+}
+
+/* ป้ายแคปซูลซ้ายบน F1 2026 (สไตล์เดียวกับปุ่มมุมซ้ายบนของ BoxBox) */
+.bb-season-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #e10600 0%, #b30500 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 5px 13px 5px 7px;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(225, 6, 0, 0.35);
+  transition: transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.bb-season-pill:active {
+  transform: scale(0.95);
+}
+.bb-pill-star {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #e10600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+}
+.bb-pill-text {
+  font-family: 'Inter', 'Rajdhani', sans-serif;
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.6px;
+}
+
+/* ปุ่มวงกลม Profile Avatar มุมขวาบน */
+.bb-profile-avatar-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(40, 44, 56, 0.95), #0a0c10);
+  border: 1.8px solid var(--avatar-team-color, rgba(255, 255, 255, 0.22));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--avatar-team-color, #e10600) 40%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.bb-profile-avatar-btn:active {
+  transform: scale(0.92);
+}
+.bb-avatar-logo {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
+.bb-avatar-helmet {
+  font-size: 1.1rem;
+  color: #ff2800;
+  filter: drop-shadow(0 0 6px rgba(255, 40, 0, 0.6));
+}
+
+/* Quick Profile Bottom Sheet */
+.bb-profile-sheet {
+  background: linear-gradient(180deg, #14161f 0%, #07080c 100%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 26px 26px 0 0 !important;
+}
+.bb-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 10px auto 6px auto;
+}
+.bb-sheet-user-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.bb-sheet-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #000000;
+  border: 1.5px solid var(--qp-team-color, #e10600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.bb-sheet-avatar img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.bb-sheet-name {
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.bb-sheet-meta {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.bb-sheet-pts {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 300;
+  color: #ffffff;
+  line-height: 1;
+}
+.bb-sheet-pts-lbl {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 1px;
+}
+
+.bb-sheet-action-btn {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  color: #ffffff;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.bb-sheet-action-btn:hover,
+.bb-sheet-action-btn:active {
+  background: rgba(255, 255, 255, 0.08);
+  transform: scale(0.99);
+}
+.bb-action-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.bb-action-icon.icon-gold { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.bb-action-icon.icon-cyan { background: rgba(13, 202, 240, 0.15); color: #38bdf8; }
+.bb-action-icon.icon-red  { background: rgba(225, 6, 0, 0.15); color: #ff4d4d; }
+.bb-action-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+.bb-action-sub {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
