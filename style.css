@@ -6351,8 +6351,8 @@ html, body {
   left: 50%;
   height: 120%;
   transform: translate(-50%, -50%);
-  opacity: 0.03;
-  filter: grayscale(100%);
+  opacity: 0.04;
+  filter: brightness(0) invert(1); /* แปลงโลโก้ทุกทีมเป็นเงาสีขาว ให้สว่างเท่ากัน */
   pointer-events: none;
 }
 .lbx-card-top, .lbx-car, .lbx-card-foot { position: relative; z-index: 1; }
@@ -6421,11 +6421,17 @@ html, body {
 .lbx-move { flex-shrink: 0; font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; font-weight: 700; font-style: normal; letter-spacing: 0; }
 .lbx-move.is-up { color: #22c55e; }
 .lbx-move.is-down { color: #ef4444; }
+/* +3 ตัวเล็กใต้คะแนน (วางลอย จึงไม่ดันตัวเลขคะแนนให้ขยับ) */
+.lbx-pts { position: relative; }
 .lbx-pts .lbx-gain {
-  margin-left: 6px;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 3px;
   font-family: 'Titillium Web', sans-serif;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
+  line-height: 1;
   letter-spacing: 0;
   color: #4ade80;
 }
@@ -6457,8 +6463,8 @@ html, body {
   top: 50%;
   height: 85%;
   transform: translateY(-50%);
-  opacity: 0.06;
-  filter: grayscale(100%);
+  opacity: 0.07;
+  filter: brightness(0) invert(1); /* แปลงโลโก้ทุกทีมเป็นเงาสีขาว ให้สว่างเท่ากัน */
   pointer-events: none;
 }
 .lbx-row-car {
@@ -6499,7 +6505,7 @@ html, body {
 
 /* ---------- 4. การ์ดทีม F1 TEAMS ---------- */
 #teamStandingsList .team-card.tc-v2 {
-  height: 84px;
+  height: 72px;
   padding: 0 16px;
   border-radius: 16px;
   background:
@@ -6528,7 +6534,7 @@ html, body {
   white-space: nowrap;
 }
 #teamStandingsList .team-card.tc-v2 .team-card-center { left: 52%; width: 31%; }
-#teamStandingsList .team-card.tc-v2 .team-car-img { max-width: 130px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.8)); }
+#teamStandingsList .team-card.tc-v2 .team-car-img { max-width: 130px; max-height: 62px; /* ไม่ล้นขอบบน-ล่างของการ์ด */ filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.8)); }
 #teamStandingsList .team-card.tc-v2 .team-bg-logo { height: 150%; right: -20px; opacity: 0.07; }
 #teamStandingsList .team-card.tc-v2 .team-pts { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1.35rem; }
 
