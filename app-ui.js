@@ -1893,6 +1893,13 @@ function showPlayerStats(playerName) {
     `;
     body.innerHTML = html;
 
+    // 🏁 คะแนนรายสนาม: แสดงเฉพาะเมื่อเปิดสถิติของตัวเอง แตะแต่ละสนามเพื่อเปิดหน้าตรวจคะแนน
+    const myName = localStorage.getItem('f1_player_name') || '';
+    if (myName && myName.toLowerCase() === String(playerName).toLowerCase()) {
+      const slBox = body.querySelector('.stats-super-license');
+      if (slBox) slBox.insertAdjacentHTML('beforeend', buildMyRaceBreakdownList(res.history));
+    }
+
     // การวาดกราฟผ่าน Chart.js
     if (res.history && res.history.length > 0) {
       if (playerChartInstance) {
@@ -6663,7 +6670,6 @@ function applyRaceContextToStandings(force) {
   const finSel = document.getElementById('selFinishedRace');
   if (finSel) finSel.value = isCalc ? id : '';
 
-  updateCheckResultButton(isCalc);
 
   const resView = document.getElementById('results-standings-view');
   if (resView && !resView.classList.contains('d-none')) {
@@ -6802,39 +6808,6 @@ function getLatestCalculatedRace() {
   return calc.length > 0 ? calc[calc.length - 1] : null;
 }
 
-// ปุ่มแดงในแถบตรวจผล: สนามที่เลือกสรุปผลแล้ว = "ดูคะแนน" / ยังไม่สรุป = "ผลล่าสุด: <สนาม>"
-function updateCheckResultButton(isCalc) {
-  const btn = document.getElementById('btnCheckFinished');
-  if (!btn) return;
-  const latest = getLatestCalculatedRace();
-  if (isCalc) {
-    btn.disabled = false;
-    btn.dataset.mode = 'view';
-    btn.innerHTML = 'ดูคะแนน<i class="fa-solid fa-chevron-right ms-2"></i>';
-  } else if (latest) {
-    btn.disabled = false;
-    btn.dataset.mode = 'latest';
-    btn.dataset.raceId = latest.id;
-    btn.innerHTML = 'ผลล่าสุด: ' + escapeHtml(getRaceShortName(latest)) + '<i class="fa-solid fa-chevron-right ms-2"></i>';
-  } else {
-    btn.disabled = true;
-    btn.dataset.mode = '';
-    btn.innerHTML = 'ยังไม่มีผล';
-  }
-}
-
-function onCheckResultTap() {
-  const btn = document.getElementById('btnCheckFinished');
-  if (!btn || btn.disabled) return;
-  if (btn.dataset.mode === 'latest' && btn.dataset.raceId) {
-    const raceId = btn.dataset.raceId;
-    setRaceContext(raceId); // สลับทั้งแอปไปสนามที่ประกาศผลล่าสุด
-    const finSel = document.getElementById('selFinishedRace');
-    if (finSel) finSel.value = raceId;
-  }
-  handleCheckFinishedRace();
-}
-
 // อันดับที่ขยับ: เทียบอันดับตอนนี้กับอันดับก่อนสนามล่าสุด (คะแนนรวม - คะแนนสนามล่าสุด)
 function getLeagueMovement(board) {
   const rows = board.map(function(r) {
@@ -6857,9 +6830,10 @@ function buildMoveHtml(delta) {
   return '';
 }
 
-function buildGapHtml(rank, gap) {
-  if (rank === 1) return '<div class="lbx-gap is-leader">LEADER</div>';
-  return '<div class="lbx-gap">' + (gap > 0 ? '-' + gap + ' PTS' : 'TIED') + '</div>';
+// ใต้คะแนน: ลูกศรอันดับที่ขยับ + คะแนนสนามล่าสุด
+function buildScoreMetaHtml(delta, last) {
+  const html = buildMoveHtml(delta) + (last > 0 ? '<span class="lbx-gain">+' + last + '</span>' : '');
+  return html ? '<div class="lbx-score-meta">' + html + '</div>' : '';
 }
 
 function renderLeagueStandings(lbContainer, podiumContainer) {
@@ -6870,7 +6844,6 @@ function renderLeagueStandings(lbContainer, podiumContainer) {
     return;
   }
 
-  const leaderTotal = Number(board[0][2]) || 0;
   const moves = getLeagueMovement(board);
 
   function teamAssets(team) {
@@ -6895,20 +6868,17 @@ function renderLeagueStandings(lbContainer, podiumContainer) {
     const badge = rank === 1 ? '<i class="fa-solid fa-crown me-1"></i>1' : String(rank);
     return '<div class="lbx-card lbx-p' + rank + '" style="--team-color: ' + a.color + ';"' + clickAttr(name) + '>' +
         '<div class="lbx-ambient"></div>' +
-        (a.logo ? '<img src="' + a.logo + '" class="lbx-watermark" alt="">' : '') +
+        (a.logo ? '<img src="' + a.logo + '" class="lbx-watermark" alt="">' : '') + // ลายน้ำโลโก้ทีม (กึ่งกลางการ์ด)
         '<div class="lbx-card-top">' +
           '<div class="lbx-rank lbx-rank-' + rank + '">' + badge + '</div>' +
           '<div class="lbx-score">' +
             '<div class="lbx-pts">' + total + '<span>PTS</span></div>' +
-            buildGapHtml(rank, leaderTotal - total) +
+            buildScoreMetaHtml(moves[name], last) +
           '</div>' +
         '</div>' +
         '<div class="lbx-car">' + (a.car ? '<img src="' + a.car + '" alt="">' : '') + '</div>' +
         '<div class="lbx-card-foot">' +
           '<div class="lbx-name">' + escapeHtml(name) + '</div>' +
-          '<div class="lbx-foot-meta">' + buildMoveHtml(moves[name]) +
-            (last > 0 ? '<span class="lbx-gain">+' + last + '</span>' : '') +
-          '</div>' +
         '</div>' +
       '</div>';
   }
@@ -6926,24 +6896,21 @@ function renderLeagueStandings(lbContainer, podiumContainer) {
 
   if (lbContainer) {
     lbContainer.innerHTML = board.slice(3).map(function(row) {
-      const rank = Number(row[0]) || 0;
       const name = String(row[1]);
       const total = Number(row[2]) || 0;
       const last = Number(row[3]) || 0;
       const a = teamAssets(row[4] || 'F1');
       return '<div class="lbx-row" style="--team-color: ' + a.color + ';"' + clickAttr(name) + '>' +
           '<div class="lbx-ambient"></div>' +
+          (a.logo ? '<img src="' + a.logo + '" class="lbx-row-watermark" alt="">' : '') + // ลายน้ำโลโก้ทีม (ฝั่งขวาของรถ)
           (a.car ? '<img src="' + a.car + '" class="lbx-row-car" alt="">' : '') +
           '<div class="lbx-row-rank">' + escapeHtml(String(row[0])) + '</div>' +
           '<div class="lbx-row-main">' +
             '<div class="lbx-row-name">' + escapeHtml(name) + '</div>' +
-            '<div class="lbx-row-meta">' + buildMoveHtml(moves[name]) +
-              (last > 0 ? '<span class="lbx-gain">+' + last + '</span>' : '') +
-            '</div>' +
           '</div>' +
           '<div class="lbx-row-score">' +
             '<div class="lbx-pts">' + total + '<span>PTS</span></div>' +
-            buildGapHtml(rank, leaderTotal - total) +
+            buildScoreMetaHtml(moves[name], last) +
           '</div>' +
         '</div>';
     }).join('');
@@ -6962,4 +6929,43 @@ function getTeamDriverPairLabel(teamName) {
     list.push((num ? num + ' ' : '') + last.substring(0, 3).toUpperCase());
   });
   return list.join(' • ');
+}
+
+// ---------- คะแนนรายสนามในหน้าต่างสถิติ (เฉพาะชื่อของตัวเอง) ----------
+function buildMyRaceBreakdownList(history) {
+  const calc = (Array.isArray(globalRaces) ? globalRaces : [])
+    .filter(function(r) { return getRaceStatus(r) === 'CALCULATED'; })
+    .slice().reverse(); // สนามล่าสุดขึ้นก่อน
+  if (calc.length === 0) return '';
+
+  const norm = function(x) { return String(x || '').trim().toLowerCase(); };
+  const scoreMap = {};
+  (Array.isArray(history) ? history : []).forEach(function(h) { scoreMap[norm(h.race)] = h.score; });
+
+  const items = calc.map(function(r) {
+    let sc = scoreMap[norm(r.name)];
+    if (sc === undefined) sc = scoreMap[norm(r.id)];
+    if (sc === undefined) sc = scoreMap[norm(cleanRaceLabel(r.name))];
+    const num = (sc === undefined || sc === '-' || sc === '') ? null : Number(sc);
+    const scoreHtml = (num === null || isNaN(num))
+      ? '<span class="lbx-bd-score is-none">–</span>'
+      : '<span class="lbx-bd-score' + (num > 0 ? ' is-gain' : '') + '">' + (num > 0 ? '+' : '') + num + '</span>';
+    const label = isSprintRace(r) ? getRaceFullName(r) : getRaceShortName(r);
+    return '<button type="button" class="lbx-bd-item" onclick="openBreakdownFromStats(\'' + String(r.id).replace(/'/g, "\\'") + '\')">' +
+        buildFlagImgHtml(r, 'rcx-link-flag') +
+        '<span class="lbx-bd-name">' + escapeHtml(label) + '</span>' +
+        scoreHtml +
+        '<i class="fa-solid fa-chevron-right lbx-bd-caret"></i>' +
+      '</button>';
+  }).join('');
+
+  return '<div class="lbx-bd-head"><i class="fa-solid fa-flag-checkered text-danger me-2"></i>คะแนนรายสนาม</div>' +
+    '<div class="lbx-bd-list">' + items + '</div>';
+}
+
+// ปิดหน้าต่างสถิติก่อน แล้วค่อยเปิดหน้าตรวจคะแนน (Bootstrap ไม่รองรับ modal ซ้อนกัน)
+function openBreakdownFromStats(raceId) {
+  triggerHaptic();
+  if (statsModalInstance) statsModalInstance.hide();
+  setTimeout(function() { openBreakdownModal(raceId); }, 350);
 }
