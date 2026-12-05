@@ -1233,7 +1233,7 @@ function refreshBoxBoxHeroSlides() {
     const tWins = winsInfo.teamWins[tName] || 0;
     const bgWord = tName.replace(/\s+Racing/i, '').substring(0, 4).toLowerCase();
 
-    return '<div class="bb-hero-slide" style="--slide-color:' + tColor + '; cursor:pointer;" onclick="switchStandings(\'team\')">' +
+    return '<div class="bb-hero-slide" style="--slide-color:' + tColor + '; cursor:pointer;" onclick="openTeamHero(\'' + tName.replace(/'/g, "\\'") + '\')">' +
       '<div class="bb-slide-ambient"></div>' +
       '<div class="bb-giant-code lowercase-team">' + escapeHtml(bgWord) + '</div>' +
       '<div class="bb-topdown-car-wrap">' +
@@ -2607,9 +2607,9 @@ function initOfficialStandingsDOM() {
       const color = TEAM_COLORS[teamName] || "#ffffff";
       const bgLogo = getDriveDirectLink(STANDINGS_TEAM_LOGOS[teamName] || TEAM_LOGOS[teamName] || "");
       const car = getDriveDirectLink(TEAM_CARS[teamName] || "");
-
+      const safeTeam = teamName.replace(/'/g, "\\'");
       return `
-        <div class="team-card f1-standings-row" data-position="${idx + 1}" style="--team-color: ${color};">
+        <div class="team-card f1-standings-row" data-position="${idx + 1}" style="--team-color: ${color}; cursor: pointer;" onclick="openTeamHero('${safeTeam}', this)">
           <div class="team-card-left">
             <span class="team-pos col-pos">${idx + 1}</span>
             <span class="team-name driver-name">${teamName}</span>
@@ -4881,3 +4881,282 @@ function updateBoxBoxTrackAndSeasonZone() {
   if (kmValEl) kmValEl.textContent = coveredKm.toFixed(1) + 'KM';
   if (lapsValEl) lapsValEl.textContent = completedLaps.toLocaleString('en-US');
 }
+
+// =========================================================
+// 🏎️ CONSTRUCTOR DETAIL & SPECS ENGINE (BOXBOX STYLE)
+// =========================================================
+let teamHeroModalInstance = null;
+let currentViewingTeamName = null;
+let season2026TeamMetricsCache = null;
+let season2026TeamMetricsPromise = null;
+
+// คำนวณสถิติจริงฤดูกาล 2026 ของทุกทีม (Wins, Podiums, Poles, DNFs) จาก OpenF1 API + แคช 30 นาที
+async function loadSeason2026TeamMetrics() {
+  if (season2026TeamMetricsCache) return season2026TeamMetricsCache;
+  if (season2026TeamMetricsPromise) return season2026TeamMetricsPromise;
+
+  try {
+    const raw = sessionStorage.getItem('f1_team_metrics_2026_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < 1800000)) {
+        season2026TeamMetricsCache = parsed.data;
+        return parsed.data;
+      }
+    }
+  } catch (e) {}
+
+  season2026TeamMetricsPromise = (async function() {
+    const stats = {};
+    const allTeams = ["Ferrari", "Red Bull Racing", "McLaren", "Mercedes", "Aston Martin", "Alpine", "Williams", "VCARB", "Audi", "Haas", "Cadillac"];
+    allTeams.forEach(function(t) { stats[t] = { wins: 0, podiums: 0, poles: 0, dnfs: 0 }; });
+
+    try {
+      const sessions = await fetchOpenF1Cached('https://api.openf1.org/v1/sessions?year=2026', 900000);
+      const now = new Date();
+      const finished = (Array.isArray(sessions) ? sessions : []).filter(function(s) {
+        return s && s.date_start && new Date(s.date_start) <= now;
+      });
+
+      const raceSessions = finished.filter(function(s) { return String(s.session_name || '').toLowerCase() === 'race'; });
+      const qualiSessions = finished.filter(function(s) { return String(s.session_name || '').toLowerCase() === 'qualifying'; });
+
+      let numToTeam = {};
+      if (raceSessions.length > 0) {
+        const latestKey = raceSessions[raceSessions.length - 1].session_key;
+        const dList = await fetchOpenF1Cached('https://api.openf1.org/v1/drivers?session_key=' + latestKey, 900000).catch(function() { return []; });
+        (Array.isArray(dList) ? dList : []).forEach(function(d) {
+          if (d && d.driver_number != null && typeof resolveAppDriverName === 'function') {
+            const appName = resolveAppDriverName(d);
+            if (DRIVER_INFO[appName]) numToTeam[d.driver_number] = DRIVER_INFO[appName].standingsTeam || DRIVER_INFO[appName].team;
+          }
+        });
+      }
+
+      // 1. รวม Wins, Podiums (Top 3), DNFs จากทุกสนามที่แข่งจบแล้ว
+      for (let i = 0; i < raceSessions.length; i++) {
+        const resList = await fetchOpenF1Cached('https://api.openf1.org/v1/session_result?session_key=' + raceSessions[i].session_key, 1800000).catch(function() { return []; });
+        (Array.isArray(resList) ? resList : []).forEach(function(item) {
+          const tName = numToTeam[item.driver_number];
+          if (!tName || !stats[tName]) return;
+          const isDnf = !!(item.dnf || item.dsq);
+          if (isDnf) {
+            stats[tName].dnfs++;
+          } else if (item.position != null) {
+            const p = Number(item.position);
+            if (p === 1) stats[tName].wins++;
+            if (p >= 1 && p <= 3) stats[tName].podiums++;
+          }
+        });
+      }
+
+      // 2. รวม Pole Positions จากรอบ Qualifying
+      for (let j = 0; j < qualiSessions.length; j++) {
+        const qList = await fetchOpenF1Cached('https://api.openf1.org/v1/session_result?session_key=' + qualiSessions[j].session_key, 1800000).catch(function() { return []; });
+        const poleItem = (Array.isArray(qList) ? qList : []).find(function(item) { return Number(item.position) === 1; });
+        if (poleItem && numToTeam[poleItem.driver_number] && stats[numToTeam[poleItem.driver_number]]) {
+          stats[numToTeam[poleItem.driver_number]].poles++;
+        }
+      }
+
+      season2026TeamMetricsCache = stats;
+      try { sessionStorage.setItem('f1_team_metrics_2026_v1', JSON.stringify({ timestamp: Date.now(), data: stats })); } catch (e) {}
+    } catch (err) {
+      console.warn('Team metrics calc fallback:', err);
+    } finally {
+      season2026TeamMetricsPromise = null;
+    }
+
+    return stats;
+  })();
+
+  return season2026TeamMetricsPromise;
+}
+
+function openTeamHero(teamName, cardEl, isSwiping) {
+  if (!isSwiping) triggerHaptic();
+  currentViewingTeamName = teamName;
+
+  const radioBtn = document.getElementById('btnTeamRadio');
+  if (radioBtn) radioBtn.style.setProperty('display', 'none', 'important');
+
+  const tColor = (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[teamName]) ? TEAM_COLORS[teamName] : '#27f4d2';
+  const meta = (typeof TEAM_DETAILS_2026 !== 'undefined' && TEAM_DETAILS_2026[teamName]) ? TEAM_DETAILS_2026[teamName] : {
+    chassis: 'F1-26', powerUnit: teamName, principal: '-', firstEntry: '-', wccTitles: '00', wdcTitles: '00', base: '-', flag: 'un'
+  };
+
+  // ดึงอันดับและคะแนนล่าสุดจากการ์ดในตาราง F1 TEAMS
+  let posStr = '01';
+  let ptsStr = '0';
+  const targetCard = cardEl || Array.from(document.querySelectorAll('#teamStandingsList .team-card')).find(function(c) {
+    return (c.querySelector('.team-name')?.textContent || '').trim().toLowerCase() === teamName.toLowerCase();
+  });
+
+  if (targetCard) {
+    posStr = padTwoDigits((targetCard.querySelector('.col-pos')?.textContent || '1').trim());
+    ptsStr = (targetCard.querySelector('.col-pts')?.textContent || '0').trim();
+  }
+
+  // ตั้งค่าสีประจำทีมให้ Modal
+  const surface = document.getElementById('thModalSurface');
+  if (surface) surface.style.setProperty('--th-color', tColor);
+
+  document.getElementById('thTeamName').textContent = teamName;
+  document.getElementById('thChassisTop').textContent = meta.chassis;
+  document.getElementById('thPosVal').textContent = posStr;
+
+  const ptsEl = document.getElementById('thPtsVal');
+  if (ptsEl) ptsEl.textContent = '0';
+
+  // รูปรถ Top-down PNG แนวตั้งฝั่งขวา
+  const carImgEl = document.getElementById('thTopDownCarImg');
+  if (carImgEl) {
+    carImgEl.dataset.fallbackApplied = '';
+    carImgEl.classList.remove('fallback-sidecar');
+    carImgEl.style.display = 'block';
+    carImgEl.src = getTopDownCarUrl(teamName);
+    carImgEl.onerror = function() { handleTopDownCarError(carImgEl, teamName); };
+  }
+
+  // สร้างรายชื่อนักแข่งในทีม (แตะเพื่อเปิดหน้าโปรไฟล์นักแข่งเดิมได้ทันที!)
+  const teamDrivers = Object.keys(DRIVER_INFO || {}).filter(function(dName) {
+    return (DRIVER_INFO[dName].standingsTeam || DRIVER_INFO[dName].team) === teamName && dName !== 'Rafael Camara';
+  });
+
+  const driversContainer = document.getElementById('thDriversListContainer');
+  if (driversContainer) {
+    driversContainer.innerHTML = teamDrivers.map(function(fullName) {
+      const num = (typeof DRIVER_NUMBERS !== 'undefined' && DRIVER_NUMBERS[fullName]) ? DRIVER_NUMBERS[fullName] : '--';
+      const code3 = fullName.split(' ').pop().substring(0, 3).toUpperCase();
+      const safeName = fullName.replace(/'/g, "\\'");
+      const dPts = (window.f1DriverStandingsMap && window.f1DriverStandingsMap[fullName]) ? window.f1DriverStandingsMap[fullName].points : '';
+
+      return '<div class="bb-th-info-row clickable-driver" onclick="openDriverFromTeamModal(\'' + safeName + '\')">' +
+        '<div class="bb-th-row-lead"><span class="bb-th-driver-num">' + escapeHtml(num) + '</span></div>' +
+        '<div class="bb-th-row-main">' +
+          '<div class="bb-th-row-title">' + escapeHtml(code3) + '</div>' +
+          '<div class="bb-th-row-sub">' + escapeHtml(fullName) + '</div>' +
+        '</div>' +
+        '<div class="text-end d-flex align-items-center gap-2">' +
+          (dPts !== '' ? '<span class="small text-secondary" style="font-family:\'Inter\',sans-serif;">' + dPts + ' PTS</span>' : '') +
+          '<i class="fa-solid fa-chevron-right text-secondary" style="font-size:0.75rem;"></i>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // สร้างรายการข้อมูลสเปกและประวัติทีม 7 แถว (เหมือนภาพ S__5177346.jpg เป๊ะๆ)
+  const rawLogo = (typeof STANDINGS_TEAM_LOGOS !== 'undefined' && STANDINGS_TEAM_LOGOS[teamName]) ? STANDINGS_TEAM_LOGOS[teamName] : (TEAM_LOGOS[teamName] || '');
+  const logoSrc = rawLogo ? getDriveDirectLink(rawLogo) : '';
+
+  const engineSvg = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l3-3 3 3M20 8l-3-3-3 3"/><circle cx="12" cy="14" r="5"/><path d="M8.5 10.5L6 8M15.5 10.5L18 8"/></svg>';
+
+  const specsContainer = document.getElementById('thSpecsListContainer');
+  if (specsContainer) {
+    specsContainer.innerHTML =
+      '<div class="bb-th-info-row">' +
+        '<div class="bb-th-row-lead">' + (logoSrc ? '<img src="' + logoSrc + '" class="bb-th-spec-logo" alt="">' : '<i class="fa-solid fa-car bb-th-spec-icon"></i>') + '</div>' +
+        '<div class="bb-th-row-main"><div class="bb-th-row-title">' + escapeHtml(meta.chassis) + '</div><div class="bb-th-row-sub">Chassis</div></div>' +
+      '</div>' +
+      '<div class="bb-th-info-row">' +
+        '<div class="bb-th-row-lead text-white">' + engineSvg + '</div>' +
+        '<div class="bb-th-row-main"><div class="bb-th-row-title">' + escapeHtml(meta.powerUnit) + '</div><div class="bb-th-row-sub">Power Unit</div></div>' +
+      '</div>' +
+      '<div class="bb-th-info-row">' +
+        '<div class="bb-th-row-lead"><i class="fa-regular fa-user bb-th-spec-icon"></i></div>' +
+        '<div class="bb-th-row-main"><div class="bb-th-row-title">' + escapeHtml(meta.principal) + '</div><div class="bb-th-row-sub">Team Principal</div></div>' +
+      '</div>' +
+      '<div class="bb-th-info-row">' +
+        '<div class="bb-th-row-lead"><i class="fa-solid fa-bullseye bb-th-spec-icon"></i></div>' +
+        '<div class="bb-th-row-main"><div class="bb-th-row-title">' + escapeHtml(meta.firstEntry) + '</div><div class="bb-th-row-sub">First Entry</div></div>' +
+      '</div>' +
+      '<div class="bb-th-info-row">' +
+        '<div class="bb-th-row-lead"><i class="fa-solid fa-trophy bb-th-spec-icon"></i></div>' +
+        '<div class="bb-th-row-main"><div class="bb-th-row-title">' + escapeHtml(meta.wccTitles) + '</div><div class="bb-th-row-sub">Constructors\' Championship</div></div>' +
+      '</div>' +
+      '<div class="bb-th-info-row">' +
+        '<div class="bb-th-row-lead"><i class="fa-solid fa-trophy bb-th-spec-icon"></i></div>' +
+        '<div class="bb-th-row-main"><div class="bb-th-row-title">' + escapeHtml(meta.wdcTitles) + '</div><div class="bb-th-row-sub">Drivers\' Championship</div></div>' +
+      '</div>' +
+      '<div class="bb-th-info-row border-0">' +
+        '<div class="bb-th-row-lead"><img src="https://flagcdn.com/w80/' + meta.flag + '.png" class="bb-th-spec-flag" alt=""></div>' +
+        '<div class="bb-th-row-main"><div class="bb-th-row-title">' + escapeHtml(meta.base) + '</div><div class="bb-th-row-sub">Base</div></div>' +
+      '</div>';
+  }
+
+  // โหลดสถิติ Wins, Podiums, Poles, DNFs สดจาก OpenF1 API
+  const setMetricsUI = function(mObj) {
+    const m = (mObj && mObj[teamName]) ? mObj[teamName] : { wins: 0, podiums: 0, poles: 0, dnfs: 0 };
+    document.getElementById('thWinsVal').textContent = String(m.wins);
+    document.getElementById('thPodiumsVal').textContent = String(m.podiums);
+    document.getElementById('thPolesVal').textContent = String(m.poles);
+    document.getElementById('thDnfsVal').textContent = String(m.dnfs).padStart(2, '0');
+  };
+
+  if (season2026TeamMetricsCache) {
+    setMetricsUI(season2026TeamMetricsCache);
+  } else {
+    setMetricsUI(null);
+    loadSeason2026TeamMetrics().then(function(freshMetrics) {
+      if (currentViewingTeamName === teamName) setMetricsUI(freshMetrics);
+    });
+  }
+
+  const modalEl = document.getElementById('teamHeroModal');
+  const scrollBody = document.getElementById('thScrollBody');
+  if (scrollBody && !isSwiping) scrollBody.scrollTop = 0;
+
+  if (!teamHeroModalInstance) {
+    teamHeroModalInstance = new bootstrap.Modal(modalEl);
+    initTeamHeroSwipeGesture(modalEl);
+  }
+
+  if (!modalEl.classList.contains('show')) {
+    teamHeroModalInstance.show();
+    setTimeout(function() { animateCountUp(ptsEl, ptsStr, 1200); }, 80);
+  } else {
+    animateCountUp(ptsEl, ptsStr, 500);
+  }
+}
+
+function scrollTeamModalToSpecs() {
+  triggerHaptic();
+  const specsSec = document.getElementById('thSpecsSection');
+  if (specsSec) specsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// แตะที่ชื่อนักแข่งในหน้าทีม -> เปิดหน้าโปรไฟล์นักแข่งเดิมของคุณซ้อนขึ้นมาทันที
+function openDriverFromTeamModal(driverFullName) {
+  triggerHaptic();
+  openDriverHero(driverFullName, null, false);
+}
+
+// รองรับการปัดนิ้วซ้าย-ขวา (Swipe) เพื่อเลื่อนดูทีมถัดไปตามอันดับ WCC
+function initTeamHeroSwipeGesture(modalEl) {
+  const body = modalEl.querySelector('.bb-team-scroll-body');
+  if (!body || body.dataset.swipeReady === '1') return;
+  body.dataset.swipeReady = '1';
+
+  let startX = 0, startY = 0;
+  body.addEventListener('touchstart', function(e) {
+    if (e.changedTouches && e.changedTouches.length > 0) {
+      startX = e.changedTouches[0].screenX;
+      startY = e.changedTouches[0].screenY;
+    }
+  }, { passive: true });
+
+  body.addEventListener('touchend', function(e) {
+    if (!e.changedTouches || e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].screenX - startX;
+    const dy = e.changedTouches[0].screenY - startY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const cards = Array.from(document.querySelectorAll('#teamStandingsList .team-card'));
+      const orderedTeams = cards.map(function(c) { return (c.querySelector('.team-name')?.textContent || '').trim(); }).filter(Boolean);
+      if (orderedTeams.length === 0) return;
+      const curIdx = Math.max(0, orderedTeams.indexOf(currentViewingTeamName));
+      const nextIdx = (curIdx + (dx < 0 ? 1 : -1) + orderedTeams.length) % orderedTeams.length;
+      openTeamHero(orderedTeams[nextIdx], cards[nextIdx], true);
+    }
+  }, { passive: true });
+}
+
