@@ -4243,17 +4243,27 @@ async function openWeekendTimetable(raceId, countryName, officialName, flagCode,
     if (lowerName === 'race' || lowerName === 'sprint') typeClass = 'tl-race';
     else if (lowerName.includes('qualifying')) typeClass = 'tl-quali';
 
-    const endEst = new Date(dt.getTime() + 2 * 3600000);
+        const endEst = new Date(dt.getTime() + 2 * 3600000);
     const isLiveNow = now >= dt && now <= endEst;
     const isStarted = dt <= now;
     const hasOpenF1Key = !!s.session_key;
+
+    // ตรวจสอบว่าเป็นเซสชันที่ Jolpica มีผลการแข่งขันรองรับหรือไม่ (Qualifying, Sprint, Race)
+    const isJolpicaSupported = (lowerName === 'qualifying' || lowerName === 'sprint' || lowerName === 'race');
+    const inferredRoundStr = String(roundNum || (raceId.match(/R(\d+)/i) || [])[1] || '').replace(/^0+/, '');
+    const canExpand = isStarted && (hasOpenF1Key || (isJolpicaSupported && inferredRoundStr));
 
     const livePill = isLiveNow
       ? '<span class="badge ms-2 px-2 py-1" style="background:#e10600; font-size:0.62rem; letter-spacing:1px; animation:hudBlink 1.2s infinite;">● LIVE</span>'
       : '';
 
-    const clickAttr = (isStarted && hasOpenF1Key) ? `onclick="toggleSessionResults('${s.session_key}', this)" style="cursor: pointer;"` : ``;
-    const iconHtml = (isStarted && hasOpenF1Key) ? `<i class="fa-solid fa-chevron-down ms-2 text-info" style="font-size: 0.8rem;"></i>` : ``;
+    const safeSessionType = lowerName.replace(/'/g, "\\'");
+    const clickAttr = canExpand
+      ? `onclick="toggleSessionResults('${s.session_key || ''}', this, '${inferredRoundStr}', '${safeSessionType}')" style="cursor: pointer;"`
+      : ``;
+    const iconHtml = canExpand
+      ? `<i class="fa-solid fa-chevron-down ms-2 text-info" style="font-size: 0.8rem;"></i>`
+      : ``;
 
     timelineHtml += `
       <div class="tl-item ${typeClass}" ${clickAttr}>
@@ -4297,39 +4307,152 @@ function jumpToArchiveFromSchedule() {
   }, 300);
 }
 // ==========================================
-// 📊 ฟังก์ชันกางตารางเวลา แล้วเรียกใช้ UI จากหน้า Results
+// 📊 ฟังก์ชันกางดูผลรายเซสชัน (OpenF1 Primary + Jolpica Live-Safe Fallback)
 // ==========================================
-async function toggleSessionResults(sessionKey, element) {
+async function loadJolpicaSessionResultsFallback(roundStr, sessionType, targetContainer) {
+  if (!roundStr || !targetContainer) return false;
+
+  const sType = String(sessionType || '').toLowerCase();
+  let endpoint = '';
+  if (sType === 'qualifying') endpoint = 'qualifying';
+  else if (sType === 'sprint') endpoint = 'sprint';
+  else if (sType === 'race') endpoint = 'results';
+  else return false;
+
+  targetContainer.innerHTML = '<div class="text-center py-4"><i class="fa-solid fa-spinner fa-spin text-danger fs-4 mb-2"></i><div class="text-secondary small f1-font">LOADING OFFICIAL FIA CLASSIFICATION...</div></div>';
+
+  try {
+    const cacheKey = 'f1_jolpica_sec_' + roundStr + '_' + endpoint;
+    let raceObj = null;
+
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+      if (cached && cached.timestamp && (Date.now() - cached.timestamp < 600000)) {
+        raceObj = cached.data;
+      }
+    } catch (e) {}
+
+    if (!raceObj) {
+      const controller = new AbortController();
+      const tid = setTimeout(function() { controller.abort(); }, 5000);
+      const resp = await fetch(`https://api.jolpi.ca/ergast/f1/2026/${roundStr}/${endpoint}.json?limit=30`, { signal: controller.signal }).finally(function() { clearTimeout(tid); });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const json = await resp.json();
+      const races = json?.MRData?.RaceTable?.Races || [];
+      if (races.length > 0) {
+        raceObj = races[0];
+        try { sessionStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: raceObj })); } catch (e) {}
+      }
+    }
+
+    const rawList = endpoint === 'qualifying'
+      ? (raceObj?.QualifyingResults || [])
+      : (endpoint === 'sprint' ? (raceObj?.SprintResults || []) : (raceObj?.Results || []));
+
+    if (!Array.isArray(rawList) || rawList.length === 0) {
+      targetContainer.innerHTML = '<div class="text-center text-secondary small py-3">เซสชันนี้กำลังแข่งขัน หรือกำลังรอประกาศผลอย่างเป็นทางการจาก FIA</div>';
+      return true;
+    }
+
+    const rowsHtml = rawList.map(function(item, idx) {
+      const fullName = (typeof mapErgastDriverToApp === 'function')
+        ? mapErgastDriverToApp(item.Driver)
+        : (((item.Driver?.givenName || '') + ' ' + (item.Driver?.familyName || '')).trim());
+
+      const teamMapped = (typeof mapErgastTeamToApp === 'function')
+        ? mapErgastTeamToApp(item.Constructor?.name, item.Constructor?.constructorId)
+        : (item.Constructor?.name || 'F1');
+
+      const info = (typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[fullName])
+        ? DRIVER_INFO[fullName]
+        : { team: teamMapped, color: (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[teamMapped]) ? TEAM_COLORS[teamMapped] : '#888888', headshot: DEFAULT_DRIVER_IMG };
+
+      const parts = fullName.split(' ');
+      const shortName = parts.length > 1 ? (parts[0].charAt(0) + '. ' + parts.slice(1).join(' ')) : fullName;
+      const headshotUrl = getDriveDirectLink(info.headshot || info.img || DEFAULT_DRIVER_IMG);
+
+      const isFastestLap = String(item?.FastestLap?.rank || '') === '1';
+      let timePillText = '-';
+
+      if (endpoint === 'qualifying') {
+        timePillText = item.Q3 || item.Q2 || item.Q1 || 'NO TIME';
+      } else {
+        const status = String(item.status || '');
+        const posText = String(item.positionText || '');
+        if (posText === 'D') timePillText = 'DSQ';
+        else if (posText === 'W' || posText === 'N') timePillText = 'DNS';
+        else if (posText === 'R' || (!status.startsWith('+') && status !== 'Finished' && !item.Time)) timePillText = 'DNF';
+        else if (idx === 0) timePillText = item.Time?.time || (item.laps ? (item.laps + ' Laps') : 'WINNER');
+        else if (item.Time?.time) timePillText = item.Time.time;
+        else if (status.startsWith('+')) timePillText = status;
+      }
+
+      return `
+        <div class="f1-standings-row">
+          <div class="col-pos" style="width: 12%;">${escapeHtml(item.position || String(idx + 1))}</div>
+          <div class="col-driver" style="width: 53%;">
+            <img src="${headshotUrl}" class="driver-headshot" alt="${escapeHtml(shortName)}" loading="lazy" onerror="this.src='${DEFAULT_DRIVER_IMG}'">
+            <div class="driver-info">
+              <div class="driver-name text-white">${escapeHtml(shortName)} ${isFastestLap ? '<i class="fa-solid fa-stopwatch text-purple ms-1" title="Fastest Lap"></i>' : ''}</div>
+              <div class="team-name m-0" style="color: ${info.color};">${escapeHtml(info.standingsTeam || info.team || teamMapped)}</div>
+            </div>
+          </div>
+          <div class="col-pts text-end" style="width: 35%; font-family: 'Share Tech Mono', monospace; font-size: 0.85rem;">
+            <span class="f1-time-pill ${idx === 0 ? 'winner-pill' : ''}">${escapeHtml(timePillText)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    targetContainer.innerHTML = rowsHtml;
+    return true;
+  } catch (err) {
+    targetContainer.innerHTML = '<div class="text-center text-secondary small py-3">ยังไม่มีข้อมูลผลการแข่งขันในเซสชันนี้</div>';
+    return false;
+  }
+}
+
+async function toggleSessionResults(sessionKey, element, roundStr, sessionType) {
   triggerHaptic();
-  
-  // ป้องกันการกางกล่องถ้าเซสชันยังไม่เริ่ม (ปุ่มไม่ active)
   if (element.style.opacity === '0.6') return;
-  
+
   const resultContainer = element.querySelector('.session-results-container');
   const icon = element.querySelector('.tl-session i.fa-chevron-down, .tl-session i.fa-chevron-up');
-  
-  // 1. หุบกล่องกลับ
+  if (!resultContainer) return;
+
+  // 1. หุบกล่องกลับหากเปิดอยู่
   if (resultContainer.style.display === 'block') {
     resultContainer.style.display = 'none';
     if (icon) { icon.classList.remove('fa-chevron-up'); icon.classList.add('fa-chevron-down'); }
     return;
   }
 
-  // 2. กางกล่องออก
+  // 2. กางกล่องออก (บังคับหยุด Event ไม่ให้ตีซ้อนกับแถวแม่)
+  resultContainer.onclick = function(ev) { ev.stopPropagation(); };
   resultContainer.style.display = 'block';
   if (icon) { icon.classList.remove('fa-chevron-down'); icon.classList.add('fa-chevron-up'); }
-  
-  // ถ้าเคยดึงข้อมูลแล้ว ไม่ต้องดึงซ้ำ (ลดภาระ API)
-  if (resultContainer.innerHTML.trim() !== '') return;
 
-  // 3. เรียกใช้ฟังก์ชันดึงผลและ UI จากหน้า Results
-  if (typeof loadResultsSessionData === 'function') {
-    // 🎯 ส่งค่า true ในพารามิเตอร์ที่ 4 (disableHeroClick) เพื่อปิดการกดเปิดหน้า Driver Hero ในปฏิทิน
-    loadResultsSessionData(sessionKey, null, resultContainer, true);
+  if (resultContainer.dataset.loadedOk === '1') return;
+
+  // 3. หากมี sessionKey ของ OpenF1 ให้ลองดึง OpenF1 ก่อน แต่ถ้าติดล็อกถ่ายทอดสด (401/Error) สลับเข้า Jolpica อัตโนมัติทันที!
+  const sTypeLower = String(sessionType || '').toLowerCase();
+  const canUseJolpica = (sTypeLower === 'qualifying' || sTypeLower === 'sprint' || sTypeLower === 'race') && !!roundStr;
+
+  if (sessionKey && typeof loadResultsSessionData === 'function') {
+    await loadResultsSessionData(sessionKey, null, resultContainer, true);
+    const hasOpenF1Error = resultContainer.innerHTML.includes('พบปัญหาในการดึงข้อมูล') || resultContainer.innerHTML.includes('ไม่มีข้อมูลเวลา');
+    if (hasOpenF1Error && canUseJolpica) {
+      await loadJolpicaSessionResultsFallback(roundStr, sTypeLower, resultContainer);
+    }
+    resultContainer.dataset.loadedOk = '1';
+  } else if (canUseJolpica) {
+    await loadJolpicaSessionResultsFallback(roundStr, sTypeLower, resultContainer);
+    resultContainer.dataset.loadedOk = '1';
   } else {
-    resultContainer.innerHTML = '<div class="text-center text-danger small py-3">ระบบเชื่อมต่อผลการแข่งขันไม่พร้อมใช้งาน</div>';
+    resultContainer.innerHTML = '<div class="text-center text-secondary small py-3">ผลรอบซ้อมจะพร้อมแสดงผลหลังสิ้นสุดการถ่ายทอดสด</div>';
   }
 }
+
 // =========================================================
 // 📸 ADMIN HD PREDICTION SHEET IMAGE GENERATOR (STYLE: RACE BADGE + DARK GRID)
 // =========================================================
