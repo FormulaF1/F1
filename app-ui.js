@@ -3112,6 +3112,25 @@ function loadCommunityPredictions() {
 // =========================================================
 // 📰 LATEST PADDOCK NEWS (ระบบดึงข่าวอัตโนมัติจาก RSS)
 // =========================================================
+let paddockNewsItemsCache = [];
+let currentNewsIndex = 0;
+let newsReaderModalInstance = null;
+let isNewsShowingThai = false;
+const newsThaiTranslationCache = {};
+
+function stripHtmlToCleanText(htmlStr) {
+  if (!htmlStr) return '';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = htmlStr;
+  // แยกย่อหน้าให้อ่านง่ายและลบแท็ก HTML ที่ติดมาจาก RSS ออกทั้งหมด
+  tmp.querySelectorAll('script, style, figure, img, iframe').forEach(function(el) { el.remove(); });
+  return (tmp.textContent || tmp.innerText || '')
+    .replace(/\s+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
 async function loadLatestNews() {
   const container = document.getElementById('newsScrollContainer');
   if (!container) return;
@@ -3119,7 +3138,7 @@ async function loadLatestNews() {
   try {
     const rssUrl = 'https://www.motorsport.com/rss/f1/news/';
     const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&api_key=`;
-    
+
     const response = await fetch(apiUrl);
     const data = await response.json();
 
@@ -3128,42 +3147,200 @@ async function loadLatestNews() {
       return;
     }
 
-    const latestNews = data.items.slice(0, 6);
-    let newsHtml = '';
-    
-    latestNews.forEach(item => {
-      let imgUrl = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
-      if (item.enclosure && item.enclosure.link) {
-        imgUrl = item.enclosure.link;
-      } else if (item.thumbnail) {
-        imgUrl = item.thumbnail;
-      }
+    const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
+    const latestNews = data.items.slice(0, 8);
 
-      const pubDate = new Date(item.pubDate.replace(' ', 'T'));
-      const diffHrs = Math.floor((new Date() - pubDate) / (1000 * 60 * 60));
+    paddockNewsItemsCache = latestNews.map(function(item) {
+      let imgUrl = defaultCover;
+      if (item.enclosure && item.enclosure.link) imgUrl = item.enclosure.link;
+      else if (item.thumbnail) imgUrl = item.thumbnail;
+
+      const pubDate = new Date(String(item.pubDate || '').replace(' ', 'T') + (String(item.pubDate || '').includes('Z') ? '' : 'Z'));
+      const validDate = isNaN(pubDate.getTime()) ? new Date(String(item.pubDate || '').replace(' ', 'T')) : pubDate;
+      const diffMins = Math.max(1, Math.floor((Date.now() - validDate.getTime()) / 60000));
+      const diffHrs = Math.floor(diffMins / 60);
       const diffDays = Math.floor(diffHrs / 24);
-      let timeText = diffHrs < 1 ? 'Just now' : (diffHrs < 24 ? `${diffHrs} hrs ago` : `${diffDays} days ago`);
 
-      newsHtml += `
-        <a href="${item.link}" class="news-card-cinematic" target="_blank">
-          <img src="${imgUrl}" class="news-bg-img" alt="News Image" onerror="this.src='https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj'">
+      let timeText = 'Just now';
+      if (diffDays >= 1) timeText = diffDays === 1 ? '1 day ago' : `${diffDays} days ago`;
+      else if (diffHrs >= 1) timeText = diffHrs === 1 ? '1 hour ago' : `${diffHrs} hours ago`;
+      else if (diffMins > 2) timeText = `${diffMins} mins ago`;
+
+      let domain = 'Motorsport.com';
+      try {
+        domain = new URL(item.link).hostname.replace(/^www\./i, '');
+        domain = domain.charAt(0).toUpperCase() + domain.slice(1);
+      } catch (e) {}
+
+      const cleanDesc = stripHtmlToCleanText(item.content || item.description || '');
+      return {
+        title: stripHtmlToCleanText(item.title || 'F1 Breaking News'),
+        summary: cleanDesc || 'Tap "Read more" below to read the full coverage from the paddock.',
+        imgUrl: imgUrl,
+        link: item.link || '#',
+        timeText: timeText,
+        source: domain
+      };
+    });
+
+    container.innerHTML = paddockNewsItemsCache.map(function(n, idx) {
+      return `
+        <div class="news-card-cinematic" style="cursor:pointer;" onclick="openNewsReaderModal(${idx})">
+          <img src="${n.imgUrl}" class="news-bg-img" alt="News Image" loading="lazy" onerror="this.src='${defaultCover}'">
           <div class="news-gradient-overlay"></div>
           <div class="news-content-overlay">
             <div style="color: #0dcaf0; font-size: 0.75rem; font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
-              ${timeText} • Motorsport.com
+              ${escapeHtml(n.timeText)} • ${escapeHtml(n.source)}
             </div>
-            <div class="news-headline-overlay">${item.title}</div>
+            <div class="news-headline-overlay">${escapeHtml(n.title)}</div>
           </div>
-        </a>
+        </div>
       `;
-    });
-
-    container.innerHTML = newsHtml;
+    }).join('');
 
   } catch (error) {
     console.error("News Fetch Error:", error);
     container.innerHTML = '<div class="text-danger small py-5 text-center w-100">เกิดข้อผิดพลาดในการโหลดข่าวสาร</div>';
   }
+}
+
+function openNewsReaderModal(index, isSwiping) {
+  if (!paddockNewsItemsCache || !paddockNewsItemsCache[index]) return;
+  if (!isSwiping) triggerHaptic();
+
+  currentNewsIndex = index;
+  isNewsShowingThai = false;
+
+  const item = paddockNewsItemsCache[index];
+  const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
+
+  const imgEl = document.getElementById('nrHeroImg');
+  if (imgEl) {
+    imgEl.src = item.imgUrl;
+    imgEl.onerror = function() { imgEl.src = defaultCover; };
+  }
+
+  document.getElementById('nrSourceName').textContent = item.source;
+  document.getElementById('nrSourceDomainLink').href = item.link;
+  document.getElementById('nrTitle').textContent = item.title;
+  document.getElementById('nrSummary').textContent = item.summary;
+  document.getElementById('nrTimeAgo').textContent = item.timeText;
+  document.getElementById('nrReadMoreBtn').href = item.link;
+
+  const trBtn = document.getElementById('nrTranslateBtn');
+  if (trBtn) trBtn.classList.remove('translated-active');
+
+  const scrollBody = document.getElementById('nrScrollBody');
+  if (scrollBody) scrollBody.scrollTop = 0;
+
+  const modalEl = document.getElementById('newsReaderModal');
+  if (!newsReaderModalInstance) {
+    newsReaderModalInstance = new bootstrap.Modal(modalEl);
+    initNewsReaderSwipe(modalEl);
+  }
+  if (!modalEl.classList.contains('show')) {
+    newsReaderModalInstance.show();
+  }
+}
+
+// ปุ่ม 文A มุมขวาล่าง: แปลพาดหัวข่าวและเนื้อหาสรุปเป็นภาษาไทยในหน้าแอปทันที! (กดซ้ำสลับกลับ EN)
+async function toggleNewsTranslation() {
+  triggerHaptic();
+  const item = paddockNewsItemsCache[currentNewsIndex];
+  if (!item) return;
+
+  const titleEl = document.getElementById('nrTitle');
+  const sumEl = document.getElementById('nrSummary');
+  const trBtn = document.getElementById('nrTranslateBtn');
+
+  if (isNewsShowingThai) {
+    isNewsShowingThai = false;
+    titleEl.textContent = item.title;
+    sumEl.textContent = item.summary;
+    if (trBtn) trBtn.classList.remove('translated-active');
+    return;
+  }
+
+  if (newsThaiTranslationCache[item.link]) {
+    isNewsShowingThai = true;
+    titleEl.textContent = newsThaiTranslationCache[item.link].title;
+    sumEl.textContent = newsThaiTranslationCache[item.link].summary;
+    if (trBtn) trBtn.classList.add('translated-active');
+    return;
+  }
+
+  if (trBtn) trBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="font-size:1.1rem;"></i>';
+
+  try {
+    const translateText = async function(txt) {
+      const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t&q=' + encodeURIComponent(txt);
+      const r = await fetch(url);
+      const j = await r.json();
+      return (j && Array.isArray(j[0])) ? j[0].map(function(seg) { return seg[0]; }).join('') : txt;
+    };
+
+    const [thTitle, thSummary] = await Promise.all([
+      translateText(item.title),
+      translateText(item.summary)
+    ]);
+
+    newsThaiTranslationCache[item.link] = { title: thTitle, summary: thSummary };
+    if (paddockNewsItemsCache[currentNewsIndex] === item) {
+      isNewsShowingThai = true;
+      titleEl.textContent = thTitle;
+      sumEl.textContent = thSummary;
+      if (trBtn) trBtn.classList.add('translated-active');
+    }
+  } catch (e) {
+    showToast('ไม่สามารถแปลภาษาได้ในขณะนี้', 'error');
+  } finally {
+    if (trBtn) trBtn.innerHTML = '<i class="fa-solid fa-language" style="font-size: 1.25rem;"></i>';
+  }
+}
+
+// ปุ่มแชร์ข่าวมุมขวาล่างสุด (รองรับ iOS/Android Native Share Sheet)
+async function shareCurrentNewsArticle() {
+  triggerHaptic();
+  const item = paddockNewsItemsCache[currentNewsIndex];
+  if (!item) return;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: item.title, text: item.title, url: item.link });
+      return;
+    } catch (e) {}
+  }
+
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(item.title + '\n' + item.link).then(function() {
+      showToast('คัดลอกลิงก์ข่าวเรียบร้อยแล้ว!', 'success');
+    });
+  }
+}
+
+// รองรับการปัดนิ้วซ้าย-ขวาเพื่อเลื่อนอ่านข่าวถัดไปได้ทันที
+function initNewsReaderSwipe(modalEl) {
+  const body = modalEl.querySelector('.bb-news-scroll-body');
+  if (!body || body.dataset.swipeBound === '1') return;
+  body.dataset.swipeBound = '1';
+
+  let sx = 0, sy = 0;
+  body.addEventListener('touchstart', function(e) {
+    if (e.changedTouches && e.changedTouches.length > 0) {
+      sx = e.changedTouches[0].screenX;
+      sy = e.changedTouches[0].screenY;
+    }
+  }, { passive: true });
+
+  body.addEventListener('touchend', function(e) {
+    if (!e.changedTouches || e.changedTouches.length === 0 || paddockNewsItemsCache.length <= 1) return;
+    const dx = e.changedTouches[0].screenX - sx;
+    const dy = e.changedTouches[0].screenY - sy;
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const next = (currentNewsIndex + (dx < 0 ? 1 : -1) + paddockNewsItemsCache.length) % paddockNewsItemsCache.length;
+      openNewsReaderModal(next, true);
+    }
+  }, { passive: true });
 }
 
 // =========================================================
