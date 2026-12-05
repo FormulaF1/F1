@@ -1266,6 +1266,9 @@ function refreshBoxBoxHeroSlides() {
   carousel.scrollLeft = prevScrollLeft;
 }
 
+let bbHeroAutoTimer = null;
+const BB_HERO_AUTOPLAY_MS = 4500; // ปรับความเร็วเป็นมิลลิวินาทีได้ที่นี่ (4500 = 4.5 วินาที)
+
 function onBbHeroScroll() {
   const carousel = document.getElementById('bbHeroCarousel');
   const dots = document.querySelectorAll('#bbHeroDots .bb-dot');
@@ -1276,16 +1279,70 @@ function onBbHeroScroll() {
   });
 }
 
-function scrollToBbSlide(index) {
-  triggerHaptic();
+function scrollToBbSlide(index, isAuto) {
+  if (!isAuto) {
+    triggerHaptic();
+    restartBbHeroAutoPlay();
+  }
   const carousel = document.getElementById('bbHeroCarousel');
   if (!carousel) return;
   carousel.scrollTo({ left: index * carousel.clientWidth, behavior: 'smooth' });
 }
 
+function stopBbHeroAutoPlay() {
+  if (bbHeroAutoTimer) {
+    clearInterval(bbHeroAutoTimer);
+    bbHeroAutoTimer = null;
+  }
+}
+
+function startBbHeroAutoPlay() {
+  stopBbHeroAutoPlay();
+  bbHeroAutoTimer = setInterval(function() {
+    if (document.hidden) return;
+    const homeSec = document.getElementById('boxboxHomeSections');
+    const carousel = document.getElementById('bbHeroCarousel');
+    if (!carousel || !homeSec || homeSec.style.display === 'none') return;
+    if (carousel.clientWidth === 0) return;
+
+    const slidesCount = carousel.querySelectorAll('.bb-hero-slide').length || 4;
+    const currentIdx = Math.round(carousel.scrollLeft / carousel.clientWidth);
+    const nextIdx = (currentIdx + 1) % slidesCount;
+    scrollToBbSlide(nextIdx, true);
+  }, BB_HERO_AUTOPLAY_MS);
+}
+
+function restartBbHeroAutoPlay() {
+  stopBbHeroAutoPlay();
+  startBbHeroAutoPlay();
+}
+
+function initBbHeroAutoPlayEvents() {
+  const carousel = document.getElementById('bbHeroCarousel');
+  if (!carousel || carousel.dataset.autoplayBound === '1') return;
+  carousel.dataset.autoplayBound = '1';
+
+  // หยุดเลื่อนอัตโนมัติทันทีเมื่อแตะนิ้วหรือชี้เมาส์ค้างไว้
+  carousel.addEventListener('touchstart', stopBbHeroAutoPlay, { passive: true });
+  carousel.addEventListener('mouseenter', stopBbHeroAutoPlay);
+
+  // เริ่มนับจังหวะใหม่หลังปล่อยนิ้วหรือเลื่อนเมาส์ออก
+  carousel.addEventListener('touchend', restartBbHeroAutoPlay, { passive: true });
+  carousel.addEventListener('touchcancel', restartBbHeroAutoPlay, { passive: true });
+  carousel.addEventListener('mouseleave', restartBbHeroAutoPlay);
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) stopBbHeroAutoPlay();
+    else startBbHeroAutoPlay();
+  });
+
+  startBbHeroAutoPlay();
+}
+
 // โหลดข้อมูลกราฟฟอร์มเบื้องหลังเพื่อให้ Pulse Bars และจำนวน Wins บนสไลด์แม่นยำขึ้นอัตโนมัติ
 document.addEventListener('DOMContentLoaded', function() {
   refreshBoxBoxHeroSlides();
+  initBbHeroAutoPlayEvents();
   if (typeof loadRecent7RacesHistory === 'function') {
     setTimeout(function() {
       loadRecent7RacesHistory().then(function() {
