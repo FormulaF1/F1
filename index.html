@@ -1464,10 +1464,23 @@
   <!-- เพิ่ม Chart.js สำหรับกราฟ Telemetry -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   
-  <!-- เรียงลำดับการโหลดไฟล์ JavaScript ของเรา (มีแค่ชุดเดียว) -->
+  <!-- เรียงลำดับการโหลดไฟล์ JavaScript ของเรา (ห้ามสลับลำดับ: data-config → api-service → js/core.js → ไฟล์หน้าอื่นๆ) -->
   <script src="data-config.js"></script>
   <script src="api-service.js"></script>
-  <script src="app-ui.js"></script>
+  <!-- โค้ดหน้าจอแยกตามหน้า (js/core.js ต้องมาก่อน ที่เหลือใช้ตัวแปร global ร่วมกัน) -->
+  <script src="js/core.js"></script>
+  <script src="js/race-context.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/predict.js"></script>
+  <script src="js/driver-hero.js"></script>
+  <script src="js/race-center.js"></script>
+  <script src="js/standings.js"></script>
+  <script src="js/community.js"></script>
+  <script src="js/news.js"></script>
+  <script src="js/radio.js"></script>
+  <script src="js/schedule.js"></script>
+  <script src="js/team-hero.js"></script>
+  <script src="js/admin.js"></script>
   
   <script>
     if ('serviceWorker' in navigator) {
