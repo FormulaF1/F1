@@ -707,21 +707,42 @@
             <span id="totalVotersBadge" class="badge" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">0 PADDOCK PASSES</span>
           </div>
 
-          <!-- ส่วนพื้นที่กราฟโดนัท P1 -->
-          <div class="chart-container position-relative mb-3 d-flex justify-content-center" style="height: 160px; width: 100%;">
-            <canvas id="p1PredictionChart"></canvas>
+          <!-- วงแหวน Consensus สไตล์เดียวกับ Season Progress Ring: แบ่งช่วงตามสัดส่วนโหวต P1 -->
+          <div class="bb-season-progress-block consensus-ring-block">
+            <div class="bb-ring-container">
+              <svg class="bb-ring-svg" viewBox="0 0 180 180">
+                <!-- ขีดสเกลรอบนอก -->
+                <circle cx="90" cy="90" r="82" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5" stroke-dasharray="1.5 7.08"/>
+                <!-- รางพื้นหลังวงแหวน -->
+                <circle cx="90" cy="90" r="64" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="17"/>
+                <!-- ช่วงสีของนักแข่งแต่ละคน (วาดด้วย JS) -->
+                <g id="consensusRingArcs" transform="rotate(-90 90 90)"></g>
+                <!-- วงกลมตรงกลาง (สีตามทีมของตัวเต็ง) -->
+                <circle id="consensusRingCore" cx="90" cy="90" r="46" fill="#172585"/>
+              </svg>
+              <div class="bb-ring-center-txt">
+                <span id="consensusTopPct">0</span><span class="bb-ring-pct-sign">%</span>
+              </div>
+            </div>
+
+            <div class="bb-season-stats-list">
+              <div class="bb-season-stat-item">
+                <div class="bb-season-stat-val consensus-stat-val" id="consensusTopP1Val">--</div>
+                <div class="bb-season-stat-lbl" id="consensusTopP1Lbl">P1 Favourite</div>
+              </div>
+              <div class="bb-season-stat-item">
+                <div class="bb-season-stat-val consensus-stat-val" id="consensusFlVal">--</div>
+                <div class="bb-season-stat-lbl" id="consensusFlLbl">Fastest Lap Pick</div>
+              </div>
+              <div class="bb-season-stat-item border-0 pb-0">
+                <div class="bb-season-stat-val" id="consensusPassesVal">0</div>
+                <div class="bb-season-stat-lbl">Paddock Passes</div>
+              </div>
+            </div>
           </div>
 
-          <!-- แถบ Fastest Lap -->
-          <div class="fl-consensus mt-2">
-            <div class="d-flex justify-content-between text-white mb-1" style="font-size: 0.85rem; font-family: 'Kanit', sans-serif;">
-              <span id="consensusFlText"><i class="fa-solid fa-bolt text-info"></i> เต็ง Fastest Lap: --</span>
-              <span class="text-info" id="consensusFlPercent">0% (0/0)</span>
-            </div>
-            <div class="progress" style="height: 6px; background: #2a2d3e; border-radius: 10px;">
-              <div id="consensusFlBar" class="progress-bar bg-info" style="width: 0%; border-radius: 10px; box-shadow: 0 0 8px rgba(0, 255, 255, 0.5);"></div>
-            </div>
-          </div>
+          <!-- รายชื่อนักแข่งที่ถูกโหวต P1 ทั้งหมด (สีตรงกับวงแหวน) -->
+          <div id="consensusLegend" class="consensus-legend"></div>
 
           <!-- แผ่นล็อกข้อมูล Parc Fermé -->
           <div id="parcFermeLock" class="parc-ferme-overlay" style="display: none;">
