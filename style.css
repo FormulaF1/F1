@@ -3603,7 +3603,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: 'Rajdhani', sans-serif;
   transform: translateY(0);
   transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -3622,7 +3622,7 @@ body {
 }
 .header-title {
   color: #fff;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Share Tech Mono', monospace;
   font-weight: 700;
   font-size: 14px;
   letter-spacing: 1px;
@@ -3702,7 +3702,7 @@ body {
 /* ไฮไลท์ข้อมูล Telemetry (ตัวเลข, P1-P4 จะถูกเปลี่ยนเป็นสีฟ้า Cyan) */
 .telemetry-cyan {
   color: #00e5ff;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Share Tech Mono', monospace;
   font-weight: 700;
   text-shadow: 0 0 5px rgba(0, 229, 255, 0.4);
 }
@@ -3742,7 +3742,7 @@ body {
   border-radius: 8px;
   padding: 12px 15px;
   color: #fff;
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: 'Rajdhani', sans-serif;
   transition: all 0.3s;
 }
 #chatInput:focus {
@@ -3894,7 +3894,7 @@ body {
   background: rgba(255, 40, 0, 0.12);
   border: 1px solid rgba(255, 40, 0, 0.35);
   color: #f8fafc;
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: 'Rajdhani', sans-serif;
   font-size: 0.75rem;
   font-weight: 600;
   padding: 5px 12px;
@@ -3928,7 +3928,7 @@ body {
   background: rgba(255, 40, 0, 0.12);
   border: 1px solid rgba(255, 40, 0, 0.35);
   color: #f8fafc;
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: 'Rajdhani', sans-serif;
   font-size: 0.75rem;
   padding: 6px 12px;
   border-radius: 20px;
@@ -5514,7 +5514,7 @@ html, body {
 }
 
 .bb-predict-timer {
-  font-family: 'Inter', 'JetBrains Mono', monospace;
+  font-family: 'Share Tech Mono', monospace;
   font-size: clamp(2.55rem, 11vw, 3.15rem);
   font-weight: 300;
   letter-spacing: 0.01em;
@@ -6588,3 +6588,20 @@ html, body {
 .lbx-bd-score.is-gain { color: #4ade80; }
 .lbx-bd-score.is-none { color: #64748b; }
 .lbx-bd-caret { font-size: 0.7rem; color: rgba(255, 255, 255, 0.4); }
+
+/* =========================================================
+   🔍 เปิดให้ซูมหน้าจอได้ (Accessibility)
+   - iPhone จะซูมเองตอนแตะช่องกรอกที่ตัวอักษรเล็กกว่า 16px จึงปรับช่องเหล่านี้เป็น 16px บนจอสัมผัส
+   - ปุ่ม/ลิงก์ไม่ซูมตอนแตะสองครั้งเร็วๆ (ยังซูมด้วยสองนิ้วได้ตามปกติ)
+   ========================================================= */
+@media (hover: none) and (pointer: coarse) {
+  #regName,
+  #adminPin,
+  #adminModal input:not([type="checkbox"]):not([type="radio"]),
+  #adminModal select {
+    font-size: 16px !important;
+  }
+}
+button, a, select, label, [onclick] {
+  touch-action: manipulation;
+}
