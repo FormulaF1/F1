@@ -6686,3 +6686,150 @@ button, a, select, label, [onclick] {
   color: #ffffff;
   line-height: 1;
 }
+
+/* =========================================================
+   🏁 WEEKEND MODAL: ส่วนหัวข้อมูลสนาม + ภาพ 3 มิติ
+   สีธีมมาจากตัวแปร --wt-color (ตั้งจาก CIRCUIT_INFO ใน JS)
+   ========================================================= */
+#weekendTimetableModal .modal-content.wt-modal {
+  height: auto !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #000 !important;
+}
+.wt-hero {
+  --wt-color: #e10600;
+  position: relative;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 22px 22px;
+  background:
+    radial-gradient(120% 60% at 0% 45%, color-mix(in srgb, var(--wt-color) 75%, transparent) 0%, transparent 62%),
+    radial-gradient(90% 55% at 100% 40%, color-mix(in srgb, var(--wt-color) 45%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, #000 0%, transparent 22%, transparent 70%, #000 100%),
+    #000;
+  overflow: hidden;
+  font-family: 'Inter', 'Kanit', sans-serif;
+}
+.wt-back-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(40, 40, 44, 0.75);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.wt-round {
+  font-size: 1rem;
+  opacity: 0.92;
+}
+.wt-gp {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 900;
+  font-size: 2.3rem;
+  line-height: 1.05;
+  letter-spacing: -0.3px;
+}
+.wt-circuit {
+  color: color-mix(in srgb, var(--wt-color) 80%, #fff 20%);
+  font-weight: 600;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.wt-dates {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-top: 8px;
+}
+.wt-hero-body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 28px;
+  min-height: 300px;
+}
+.wt-stats {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.wt-length {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 900;
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+}
+.wt-length small {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-left: 8px;
+}
+.wt-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.wt-stat-ic {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wt-stat-val {
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.05;
+}
+.wt-stat-lbl {
+  font-size: 0.82rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+.wt-track3d {
+  position: absolute;
+  right: -18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 60%;
+  max-width: 330px;
+  height: auto;
+  z-index: 1;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.wt-podium {
+  justify-content: center;
+  margin: 26px 0 0 !important;
+  gap: 4px 22px;
+}
+.wt-podium .sch-podium-mark {
+  height: 12px;
+}
+.wt-podium .sch-podium-code {
+  font-size: 1.05rem;
+}
+.wt-body {
+  background: #000 !important;
+}
+.wt-body .tl-item::before {
+  border-color: #000;
+}
+/* เนื้อหาสูงกว่าจอแล้ว: ให้เริ่มจากด้านบนและเลื่อนลงได้ (เดิมชิดล่างทำให้ส่วนหัวล้นขึ้นไปเลื่อนไม่ถึง) */
+#weekendTimetableModal .modal-dialog-bottom {
+  height: auto !important;
+  min-height: 100% !important;
+  align-items: flex-start !important;
+}

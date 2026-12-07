@@ -224,6 +224,60 @@ function fillSchedulePodiums() {
   });
 }
 
+const scheduleCardContext = {};
+
+// "06 - 08 March" หรือ "31 October - 02 November"
+function formatWeekendRangeLong(start, end) {
+  if (!start || !end || isNaN(start.getTime()) || isNaN(end.getTime())) return '';
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const d = function(x) { return String(x.getDate()).padStart(2, '0'); };
+  if (start.getMonth() === end.getMonth()) return d(start) + ' - ' + d(end) + ' ' + months[end.getMonth()];
+  return d(start) + ' ' + months[start.getMonth()] + ' - ' + d(end) + ' ' + months[end.getMonth()];
+}
+
+// เติมส่วนหัวของหน้าต่างสนาม: ชื่อ GP, สนาม, วันที่, สถิติ, ภาพ 3 มิติ, โพเดียม
+function fillWeekendHero(raceId, countryName, roundNum) {
+  const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[raceId]) || {};
+  const ctx = scheduleCardContext[raceId] || {};
+  const setText = function(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const showRow = function(id, on) { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+
+  const hero = document.getElementById('wtHero');
+  if (hero) hero.style.setProperty('--wt-color', info.color || '#e10600');
+
+  setText('wtRound', 'Round ' + String(ctx.roundNum || roundNum || '').padStart(2, '0'));
+  setText('wtGpName', info.gp || (countryName + ' GP'));
+  setText('wtCircuitName', info.circuit || '');
+  setText('wtDates', formatWeekendRangeLong(ctx.start, ctx.end));
+
+  setText('wtLength', info.lengthKm || '');
+  setText('wtLaps', info.laps != null ? String(info.laps) : '');
+  setText('wtTurns', info.turns != null ? String(info.turns) : '');
+  setText('wtSpeed', info.topSpeed || '');
+  setText('wtElev', info.elevation || '');
+  showRow('wtLengthRow', !!info.lengthKm);
+  showRow('wtLapsRow', info.laps != null);
+  showRow('wtTurnsRow', info.turns != null);
+  showRow('wtSpeedRow', !!info.topSpeed);
+  showRow('wtElevRow', !!info.elevation);
+
+  const img = document.getElementById('wtTrack3d');
+  if (img) {
+    img.style.display = info.model3d ? '' : 'none';
+    if (info.model3d) { img.src = info.model3d; img.alt = info.circuit || countryName; }
+  }
+
+  // โพเดียม: ใช้ข้อมูลชุดเดียวกับการ์ดหน้า Schedule (แสดงเฉพาะสนามที่แข่งจบแล้ว)
+  const podiumEl = document.getElementById('wtPodium');
+  const podiumRound = ctx.podiumRound || roundNum;
+  if (podiumEl) {
+    podiumEl.innerHTML = buildSchedulePodiumHtml(podiumRound);
+    loadSchedulePodiums().then(function() {
+      if (currentViewingRaceId === raceId) podiumEl.innerHTML = buildSchedulePodiumHtml(podiumRound);
+    }).catch(function() {});
+  }
+}
+
 function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
   const container = document.getElementById('scheduleListContainer');
   if (!container || !globalRaces || globalRaces.length === 0) return;
@@ -301,6 +355,8 @@ function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
     }
 
     const podiumRound = (jolMatch && jolMatch.round) ? String(jolMatch.round) : roundNum;
+    // จำข้อมูลของการ์ดไว้ให้หน้าต่างรายละเอียดสนามใช้ (เลขรอบ, ช่วงวันที่, รอบของผลแข่ง)
+    scheduleCardContext[race.id] = { roundNum: roundNum, podiumRound: podiumRound, start: startObj, end: endObj };
     const cardTrackImgSrc = (typeof CARD_TRACK_IMAGES !== 'undefined' && CARD_TRACK_IMAGES[race.id]) ? CARD_TRACK_IMAGES[race.id] : '';
     const modalTrackImgSrc = (typeof MODAL_TRACK_IMAGES !== 'undefined' && MODAL_TRACK_IMAGES[race.id]) ? MODAL_TRACK_IMAGES[race.id] : ((race.media && race.media.trackLayoutImg) ? getDriveDirectLink(race.media.trackLayoutImg) : '');
 
@@ -426,15 +482,7 @@ async function openWeekendTimetable(raceId, countryName, officialName, flagCode,
   triggerHaptic();
   currentViewingRaceId = raceId;
 
-  document.getElementById('wtCountryName').innerText = countryName;
-  document.getElementById('wtOfficialName').innerText = officialName;
-  document.getElementById('wtFlagImg').src = `https://flagcdn.com/w40/${flagCode}.png`;
-  document.getElementById('wtBgImg').src = bgImgSrc;
-  document.getElementById('wtTrackImg').src = trackImgSrc || '';
-  document.getElementById('wtTrackImg').style.display = trackImgSrc ? 'block' : 'none';
-
-  const trackContainer = document.getElementById('wtTrackContainer');
-  if (trackContainer) trackContainer.style.display = trackImgSrc ? 'block' : 'none';
+  fillWeekendHero(raceId, countryName, roundNum);
 
   const tlContainer = document.getElementById('wtTimelineContainer');
   tlContainer.innerHTML = '<div class="text-center py-4"><i class="fa-solid fa-spinner fa-spin text-danger fs-3 mb-2"></i><div class="small text-secondary">LOADING SESSIONS...</div></div>';
@@ -443,6 +491,8 @@ async function openWeekendTimetable(raceId, countryName, officialName, flagCode,
     weekendTimetableModalInstance = new bootstrap.Modal(document.getElementById('weekendTimetableModal'));
   }
   weekendTimetableModalInstance.show();
+  const wtModalEl = document.getElementById('weekendTimetableModal');
+  if (wtModalEl) wtModalEl.scrollTop = 0;
 
   const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
   let sessionsList = [];

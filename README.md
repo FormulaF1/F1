@@ -37,6 +37,7 @@
 | `assets/schedule/` | ภาพปกสนามในหน้าตารางแข่ง (`r01-australia.webp` …) |
 | `assets/tracks/card/` | ผังสนามบนการ์ด |
 | `assets/tracks/modal/` | ผังสนามในหน้าต่างรายละเอียด |
+| `assets/tracks/3d/` | ภาพสนาม 3 มิติในหน้าต่างสนาม (กดการ์ดในหน้า Schedule) |
 | `assets/teams/logos/`, `logos-standings/` | โลโก้ทีม |
 | `assets/teams/cars/` | รูปรถด้านข้าง |
 | `assets/cars-topdown/` | รูปรถมุมบน |
@@ -44,6 +45,9 @@
 | `assets/ui/` | ไอคอนยาง, ภาพปกข่าวเริ่มต้น |
 
 เปลี่ยนรูป: อัปโหลดไฟล์ใหม่ชื่อเดิมทับในโฟลเดอร์ ถ้าใช้ชื่อใหม่ต้องแก้ลิงก์ใน `data-config.js`
+
+ข้อมูลสนาม (ชื่อ GP, ชื่อสนาม, ระยะทาง, จำนวนรอบ, โค้ง, ความเร็วสูงสุด, ความสูง, สีธีม) อยู่ใน `CIRCUIT_INFO` ใน `data-config.js`
+ภาพสนาม 3 มิติสร้างจากพิกัดสนามของ [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT License, © Tomislav Bacinger)
 
 ### ข้อควรรู้
 
