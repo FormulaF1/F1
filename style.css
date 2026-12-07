@@ -6662,7 +6662,7 @@ button, a, select, label, [onclick] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 4px 18px;
   margin: -6px 0 12px;
 }
 .sch-podium:empty {
@@ -6671,11 +6671,11 @@ button, a, select, label, [onclick] {
 .sch-podium-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 .sch-podium-mark {
-  width: 34px;
-  height: 10px;
+  height: 11px;
+  width: auto;
   flex-shrink: 0;
 }
 .sch-podium-code {
