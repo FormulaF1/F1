@@ -237,43 +237,49 @@ function formatWeekendRangeLong(start, end) {
 
 // เติมส่วนหัวของหน้าต่างสนาม: ชื่อ GP, สนาม, วันที่, สถิติ, ภาพ 3 มิติ, โพเดียม
 function fillWeekendHero(raceId, countryName, roundNum) {
-  const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[raceId]) || {};
-  const ctx = scheduleCardContext[raceId] || {};
-  const setText = function(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; };
-  const showRow = function(id, on) { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+  fillCircuitHero('wt', raceId, countryName, roundNum, scheduleCardContext[raceId] || {}, function() { return currentViewingRaceId === raceId; });
+}
 
-  const hero = document.getElementById('wtHero');
+// ใช้ร่วมกันระหว่างหน้าต่างสนาม (prefix 'wt') และหน้า TELEMETRY (prefix 'rc')
+function fillCircuitHero(prefix, raceId, countryName, roundNum, ctx, isStillCurrent) {
+  const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[raceId]) || {};
+  ctx = ctx || {};
+  const $ = function(id) { return document.getElementById(prefix + id); };
+  const setText = function(id, val) { const el = $(id); if (el) el.textContent = val; };
+  const showRow = function(id, on) { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };
+
+  const hero = $('Hero');
   if (hero) hero.style.setProperty('--wt-color', info.color || '#e10600');
 
-  setText('wtRound', 'Round ' + String(ctx.roundNum || roundNum || '').padStart(2, '0'));
-  setText('wtGpName', info.gp || (countryName + ' GP'));
-  setText('wtCircuitName', info.circuit || '');
-  setText('wtDates', formatWeekendRangeLong(ctx.start, ctx.end));
+  setText('Round', 'Round ' + String(ctx.roundNum || roundNum || '').padStart(2, '0'));
+  setText('GpName', info.gp || (countryName + ' GP'));
+  setText('CircuitName', info.circuit || '');
+  setText('Dates', formatWeekendRangeLong(ctx.start, ctx.end));
 
-  setText('wtLength', info.lengthKm || '');
-  setText('wtLaps', info.laps != null ? String(info.laps) : '');
-  setText('wtTurns', info.turns != null ? String(info.turns) : '');
-  setText('wtSpeed', info.topSpeed || '');
-  setText('wtElev', info.elevation || '');
-  showRow('wtLengthRow', !!info.lengthKm);
-  showRow('wtLapsRow', info.laps != null);
-  showRow('wtTurnsRow', info.turns != null);
-  showRow('wtSpeedRow', !!info.topSpeed);
-  showRow('wtElevRow', !!info.elevation);
+  setText('Length', info.lengthKm || '');
+  setText('Laps', info.laps != null ? String(info.laps) : '');
+  setText('Turns', info.turns != null ? String(info.turns) : '');
+  setText('Speed', info.topSpeed || '');
+  setText('Elev', info.elevation || '');
+  showRow('LengthRow', !!info.lengthKm);
+  showRow('LapsRow', info.laps != null);
+  showRow('TurnsRow', info.turns != null);
+  showRow('SpeedRow', !!info.topSpeed);
+  showRow('ElevRow', !!info.elevation);
 
-  const img = document.getElementById('wtTrack3d');
+  const img = $('Track3d');
   if (img) {
     img.style.display = info.model3d ? '' : 'none';
     if (info.model3d) { img.src = info.model3d; img.alt = info.circuit || countryName; }
   }
 
   // โพเดียม: ใช้ข้อมูลชุดเดียวกับการ์ดหน้า Schedule (แสดงเฉพาะสนามที่แข่งจบแล้ว)
-  const podiumEl = document.getElementById('wtPodium');
+  const podiumEl = $('Podium');
   const podiumRound = ctx.podiumRound || roundNum;
   if (podiumEl) {
     podiumEl.innerHTML = buildSchedulePodiumHtml(podiumRound);
     loadSchedulePodiums().then(function() {
-      if (currentViewingRaceId === raceId) podiumEl.innerHTML = buildSchedulePodiumHtml(podiumRound);
+      if (!isStillCurrent || isStillCurrent()) podiumEl.innerHTML = buildSchedulePodiumHtml(podiumRound);
     }).catch(function() {});
   }
 }

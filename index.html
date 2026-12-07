@@ -465,22 +465,42 @@
         </div>
 
         <div id="rcContent" style="display: none;">
-          <div class="unified-telemetry-card mb-3">
-            <div id="rcTrackLayoutWrapper" class="utc-map-section" style="display: none;" onclick="previewTrackImageById('rcTrackLayoutImg')">
-              <div class="utc-map-header">
-                <span><i class="fa-solid fa-location-crosshairs text-danger me-1"></i> CIRCUIT LAYOUT</span>
-                <span class="badge bg-dark text-danger border border-danger px-2 py-1" style="font-size:0.62rem;"><i class="fa-solid fa-magnifying-glass-plus me-1"></i> ขยายแผนผัง</span>
+          <!-- ส่วนหัวข้อมูลสนาม (ดีไซน์เดียวกับหน้าต่างสนามในหน้า SCHEDULE) -->
+          <div id="rcHero" class="wt-hero rc-hero">
+          <div class="wt-round" id="rcRound">Round 01</div>
+          <div class="wt-gp" id="rcGpName">Grand Prix</div>
+          <div class="wt-circuit" id="rcCircuitName"></div>
+          <div class="wt-dates" id="rcDates"></div>
+
+          <div class="wt-hero-body">
+            <div class="wt-stats">
+              <div class="wt-length" id="rcLengthRow"><span id="rcLength">0.000</span><small>KM</small></div>
+              <div class="wt-stat" id="rcLapsRow">
+                <svg class="wt-stat-ic" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><path d="M7.2 6H17a3.2 3.2 0 0 1 0 6.4H7a3.2 3.2 0 0 0 0 6.4h12"/><path d="M16.5 16l2.8 2.8-2.8 2.8"/></svg>
+                <div><div class="wt-stat-val" id="rcLaps">0</div><div class="wt-stat-lbl">No. of Laps</div></div>
               </div>
-              <div class="utc-map-body">
-                <img id="rcTrackLayoutImg" src="" alt="Circuit Layout">
+              <div class="wt-stat" id="rcTurnsRow">
+                <svg class="wt-stat-ic" viewBox="0 0 24 24"><circle cx="8" cy="5" r="2.5"/><circle cx="16" cy="19" r="2.5"/><path d="M10.3 6.2c3 1.4 6.7 1.2 6.7 4.3 0 3.6-10 2.4-10 6.2 0 1.3.8 2 2 2.3"/><path d="M13.7 17.8C10.7 16.4 7 16.6 7 13.5"/></svg>
+                <div><div class="wt-stat-val" id="rcTurns">0</div><div class="wt-stat-lbl">Turns</div></div>
+              </div>
+              <div class="wt-stat" id="rcSpeedRow">
+                <svg class="wt-stat-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M13.5 8.5l-3 7"/></svg>
+                <div><div class="wt-stat-val"><span id="rcSpeed">0</span> KMPH</div><div class="wt-stat-lbl">Top Speed</div></div>
+              </div>
+              <div class="wt-stat" id="rcElevRow">
+                <svg class="wt-stat-ic" viewBox="0 0 24 24"><path d="M12 3v2M7 8h10M4 12h16M7 16h10M12 19v2"/></svg>
+                <div><div class="wt-stat-val"><span id="rcElev">0</span> M</div><div class="wt-stat-lbl">Elevation</div></div>
               </div>
             </div>
+            <img id="rcTrack3d" class="wt-track3d" src="" alt="" decoding="async">
+          </div>
 
-            <div class="utc-specs-section">
-              <div class="utc-specs-title">
-                <i class="fa-solid fa-microchip text-danger me-1"></i> CIRCUIT TELEMETRY & SPECS
-              </div>
+          <!-- ผลการแข่งขัน 3 อันดับแรก (แสดงเฉพาะสนามที่แข่งจบแล้ว) -->
+          <div class="sch-podium wt-podium" id="rcPodium"></div>
+          </div>
 
+          <div class="rc-specs">
+            <h6 class="rc-sec-title"><i class="fa-solid fa-microchip text-danger me-2"></i>CIRCUIT TELEMETRY &amp; SPECS</h6>
               <div class="spec-list">
                 <div class="spec-row tint-red">
                   <div class="spec-label">
@@ -527,15 +547,12 @@
                 <i class="fa-solid fa-lightbulb text-warning me-2"></i>
                 <span id="rcKeyNote">-</span>
               </div>
-            </div>
           </div>
 
           <!-- FASTEST SECTORS & SPEED TRAP HUD (Horizontal Lap Flow) -->
 <div class="f1-telemetry-hud mt-4 mb-4">
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="text-secondary mb-0" style="font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: 1px;">
-      <i class="fa-solid fa-stopwatch me-2 text-white"></i>LAP TELEMETRY
-    </h6>
+    <h6 class="rc-sec-title mb-0"><i class="fa-solid fa-stopwatch text-danger me-2"></i>LAP TELEMETRY</h6>
   </div>
 
   <!-- แถบจำลองรอบวิ่ง (Lap Flow) -->

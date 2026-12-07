@@ -74,27 +74,39 @@ function onCenterRaceChange() {
   document.getElementById('rcKeyNote').innerText = info.keyNote || '-';
   fetchLiveWeather();
 
-  const layoutWrapper = document.getElementById('rcTrackLayoutWrapper');
-  const layoutImg = document.getElementById('rcTrackLayoutImg');
-  if (layoutWrapper && layoutImg) {
-    // ดึงรูปลิงก์จากตัวแปร MODAL_TRACK_IMAGES แทน ถ้าไม่มีค่อยไปหาใน Sheets
-        const fallbackMainId = String(raceId || '').replace(/-SPRINT$/i, '-MAIN');
-    const trackLayoutSrc = (typeof MODAL_TRACK_IMAGES !== 'undefined' && (MODAL_TRACK_IMAGES[raceId] || MODAL_TRACK_IMAGES[fallbackMainId])) 
-                           ? (MODAL_TRACK_IMAGES[raceId] || MODAL_TRACK_IMAGES[fallbackMainId]) 
-                           : ((m.trackLayoutImg && m.trackLayoutImg.trim() !== "") ? getDriveDirectLink(m.trackLayoutImg) : '');
-                           
-    if (trackLayoutSrc) {
-      layoutImg.src = trackLayoutSrc;
-      layoutWrapper.style.display = 'block';
-    } else {
-      layoutImg.src = '';
-      layoutWrapper.style.display = 'none';
-    }
-  }
+  fillRaceCenterHero(raceId, currentRace);
 
   if (typeof loadTelemetryHUD === 'function') {
     loadTelemetryHUD('latest'); // บังคับให้ดึงข้อมูลของสนามล่าสุดเสมอ
   }
+}
+
+// ส่วนหัวข้อมูลสนามของหน้า TELEMETRY: ใช้ข้อมูลและดีไซน์เดียวกับหน้าต่างสนามในหน้า SCHEDULE
+function fillRaceCenterHero(raceId, race) {
+  if (typeof fillCircuitHero !== 'function') return;
+  const mainId = String(raceId || '').replace(/-SPRINT$/i, '-MAIN');
+  const mainRaces = (globalRaces || []).filter(function(r) { return r.id.includes('-MAIN') || r.type === 'Main'; });
+  const idx = mainRaces.findIndex(function(r) { return r.id === mainId; });
+  const roundNum = idx >= 0 ? String(idx + 1) : String(parseInt((mainId.match(/R(\d+)/i) || [])[1] || '', 10) || '');
+
+  let ctx = (typeof scheduleCardContext !== 'undefined' && scheduleCardContext[mainId]) || null;
+  if (!ctx) {
+    // ยังไม่เคยเปิดหน้า SCHEDULE: ประมาณช่วงสุดสัปดาห์จากเวลาปิดทายผลของสนามหลัก
+    const mainRace = mainRaces[idx] || race || {};
+    const end = mainRace.deadline ? (typeof parseThaiDeadline === 'function' ? parseThaiDeadline(mainRace.deadline) : new Date(mainRace.deadline)) : null;
+    let start = null, sunday = null;
+    if (end && !isNaN(end.getTime())) {
+      const toSun = end.getDay() === 6 ? 1 : (end.getDay() === 5 ? 2 : 0);
+      sunday = new Date(end.getFullYear(), end.getMonth(), end.getDate() + toSun);
+      start = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() - 2);
+    }
+    ctx = { roundNum: roundNum, podiumRound: roundNum, start: start, end: sunday };
+  }
+  const name = String((race && race.name) || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+  fillCircuitHero('rc', mainId, name, roundNum, ctx, function() {
+    const sel = document.getElementById('selCenterRace');
+    return !sel || sel.value === raceId;
+  });
 }
 
 function on2025RaceChange() {
