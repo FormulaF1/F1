@@ -172,18 +172,39 @@ async function loadSchedulePodiums() {
   return schedulePodiumPromise;
 }
 
-// สัญลักษณ์สีทีม: อันดับ 1 = เส้นยาวเรียว, อันดับ 2 = 2 ขีด, อันดับ 3 = 3 ขีด
+// สัญลักษณ์สีทีม (วัดสัดส่วนจากแบบตัวอย่าง): หางเส้นบางที่ขอบบนโค้งลงเป็นแท่งเอียง
+// อันดับ 1 = หาง + 1 แท่ง, อันดับ 2 = หาง + 2 แท่ง, อันดับ 3 = หาง + 3 แท่ง (ความยาวรวมเท่ากัน หางสั้นลงตามจำนวนแท่ง)
 function podiumMarkSvg(position, color) {
   const c = escapeHtml(color);
-  if (position === 1) {
-    return '<svg class="sch-podium-mark" viewBox="0 0 42 12" aria-hidden="true"><path d="M0 9.5 Q18 9 31 1 L42 1 L37 11 L0 11 Z" fill="' + c + '"/></svg>';
+  const H = 21;          // ความสูงแท่ง
+  const SLANT = 20;      // ระยะเอียงของแท่ง (บนขวา → ล่างขวา)
+  const BLOCK = 18;      // ความกว้างแท่ง
+  const STEP = 23;       // ระยะห่างระหว่างแท่ง (กว้างแท่ง + ช่องว่าง)
+  const RIGHT = 76;      // ปลายขวาของสัญลักษณ์
+  const TAIL = 0;        // จุดเริ่มหางด้านซ้าย
+  const n = Math.max(1, Math.min(3, position));
+  let paths = '';
+  let minX = TAIL;
+
+  // แท่งธรรมดา (ขวาสุดไปซ้าย) ยกเว้นแท่งซ้ายสุดที่ต่อกับหาง
+  for (let k = 0; k < n - 1; k++) {
+    const tr = RIGHT - k * STEP;
+    paths += '<path d="M' + (tr - BLOCK) + ' 0L' + tr + ' 0L' + (tr - SLANT) + ' ' + H + 'L' + (tr - SLANT - BLOCK) + ' ' + H + 'Z"/>';
   }
-  let bars = '';
-  for (let i = 0; i < position; i++) {
-    const x = 12 + i * 10;
-    bars += '<path d="M' + (x + 5) + ' 1 L' + (x + 11) + ' 1 L' + (x + 4) + ' 11 L' + (x - 2) + ' 11 Z" fill="' + c + '"/>';
-  }
-  return '<svg class="sch-podium-mark" viewBox="0 0 42 12" aria-hidden="true">' + bars + '</svg>';
+
+  // แท่งซ้ายสุด + หาง: ขอบบนตรงยาวไปจนสุดหาง ขอบล่างของหางเรียวแล้วโค้งลงเป็นขอบซ้ายของแท่ง
+  const tr = RIGHT - (n - 1) * STEP;
+  const br = tr - SLANT;
+  const bl = br - 17;
+  const kneeX = bl + 12;
+  const midX = (TAIL + kneeX) / 2;
+  minX = Math.min(minX, bl);
+  paths += '<path d="M' + TAIL + ' 0L' + tr + ' 0L' + br + ' ' + H + 'L' + bl + ' ' + H +
+    'L' + kneeX + ' 4Q' + (kneeX - 4) + ' 1.4 ' + midX + ' 1Q' + ((TAIL + midX) / 2) + ' 0.5 ' + TAIL + ' 0Z"/>';
+
+  const vbX = minX - 0.5;
+  const vbW = RIGHT - vbX + 0.5;
+  return '<svg class="sch-podium-mark" viewBox="' + vbX + ' -0.5 ' + vbW + ' 22" style="aspect-ratio:' + vbW + '/22" aria-hidden="true"><g fill="' + c + '">' + paths + '</g></svg>';
 }
 
 function buildSchedulePodiumHtml(roundKey) {
