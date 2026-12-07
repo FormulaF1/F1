@@ -415,23 +415,27 @@ function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
         </div>
       `;
     } else {
+      const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[race.id]) ? CIRCUIT_INFO[race.id] : null;
+      const accent = (info && info.color) || '#e10600';
+      const isDone = String(race.status || '').toUpperCase() === 'CALCULATED';
+      const trackVisual = (info && info.model3d)
+        ? `<img src="${info.model3d}" class="sch2-track" alt="" loading="lazy" decoding="async">`
+        : (cardTrackImgSrc ? `<img src="${cardTrackImgSrc}" class="sch2-track sch2-track-flat" alt="" loading="lazy" decoding="async">` : '');
+      const statsLine = info
+        ? `<div class="sch2-stats">${escapeHtml(info.lengthKm)} KM <span>•</span> ${escapeHtml(String(info.laps))} LAPS</div>`
+        : '';
       html += `
-        <div class="card border-0 rounded-4 shadow-sm" ${clickAction} style="margin-bottom: 6px; cursor: pointer; background-color: #1a1d24;">
-          <div class="card-body p-3">
-            <div class="d-flex align-items-center mb-1">
-              <span class="text-secondary fw-bold small me-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">ROUND ${roundNum}</span>
-            </div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              ${flagImgHtml}
-              <h5 class="text-white fw-bold f1-font mb-0" style="font-size: 1.1rem; letter-spacing: 0.5px;">${shortCountryName}</h5>
-            </div>
-            <div class="text-secondary mb-3" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.2;">${officialName}</div>
+        <div class="card border-0 sch2-card${isDone ? ' is-done' : ''}" ${clickAction} style="--sch-color: ${accent};">
+          <div class="sch2-round-bg">${roundNum.padStart(2, '0')}</div>
+          ${trackVisual}
+          <div class="sch2-body">
+            <div class="sch2-round">ROUND ${roundNum.padStart(2, '0')}${isDone ? '<span class="sch2-done"><i class="fa-solid fa-flag-checkered"></i> FINISHED</span>' : ''}</div>
+            <div class="sch2-title">${flagImgHtml}<span>${escapeHtml(shortCountryName)}</span></div>
+            <div class="sch2-circuit">${escapeHtml(info ? info.circuit : officialName)}</div>
             <div class="sch-podium" data-round="${podiumRound}">${buildSchedulePodiumHtml(podiumRound)}</div>
-            <div class="d-flex justify-content-between align-items-end mt-2">
-              <div class="bg-white text-dark fw-bold px-2 py-1 rounded" style="font-size: 0.8rem; letter-spacing: 1px;">
-                <i class="fa-solid fa-flag-checkered me-2 text-danger"></i>${dateDisplay}
-              </div>
-              ${cardTrackImgSrc ? `<img src="${cardTrackImgSrc}" alt="Layout" loading="lazy" decoding="async" style="height: 50px; width: auto; opacity: 0.95;">` : ''}
+            <div class="sch2-bottom">
+              <div class="sch2-date">${dateDisplay}</div>
+              ${statsLine}
             </div>
           </div>
         </div>
