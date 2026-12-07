@@ -7159,3 +7159,46 @@ button, a, select, label, [onclick] {
 }
 #tab-center .archive-empty-telemetry i { color: rgba(255, 255, 255, 0.25); }
 #tab-center #archiveHeaderTitle i { color: var(--rc-accent) !important; }
+
+/* =========================================================
+   🌈 แสงสีประจำสนามเคลื่อนไหว (ใช้ทั้งหน้าต่างสนามและหน้า TELEMETRY)
+   แยกแสงซ้าย/ขวาเป็น ::before / ::after ให้ลอยไปมาคนละจังหวะ
+   ใช้ transform อย่างเดียว เครื่องจึงไม่ต้องวาดใหม่ทุกเฟรม
+   ========================================================= */
+.wt-hero {
+  background: #000 !important;
+  isolation: isolate;
+}
+.wt-hero::before,
+.wt-hero::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform, opacity;
+  /* ไล่ให้ขอบบน/ล่างจางเป็นดำ (ค่าคำนวณจากกรอบที่ขยายออก 25%) */
+  -webkit-mask-image: linear-gradient(180deg, transparent 16%, #000 31%, #000 63%, transparent 83%);
+          mask-image: linear-gradient(180deg, transparent 16%, #000 31%, #000 63%, transparent 83%);
+}
+.wt-hero::before {
+  background: radial-gradient(80% 40% at 16.7% 46.7%, color-mix(in srgb, var(--wt-color) 90%, transparent) 0%, transparent 65%);
+  animation: wtAuraA 13s ease-in-out infinite alternate;
+}
+.wt-hero::after {
+  background: radial-gradient(60% 36.7% at 83.3% 43.3%, color-mix(in srgb, var(--wt-color) 60%, transparent) 0%, transparent 70%);
+  animation: wtAuraB 17s ease-in-out infinite alternate;
+}
+@keyframes wtAuraA {
+  0%   { transform: translate(-4%, 2%) scale(1);    opacity: 0.8; }
+  50%  { transform: translate(7%, -5%) scale(1.12); opacity: 1; }
+  100% { transform: translate(2%, 6%) scale(0.95);  opacity: 0.9; }
+}
+@keyframes wtAuraB {
+  0%   { transform: translate(5%, -3%) scale(1.05); opacity: 0.7; }
+  50%  { transform: translate(-8%, 4%) scale(0.92); opacity: 1; }
+  100% { transform: translate(-2%, -6%) scale(1.15); opacity: 0.8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-hero::before, .wt-hero::after { animation: none; }
+}
