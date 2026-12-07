@@ -7052,3 +7052,110 @@ button, a, select, label, [onclick] {
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   padding: 22px 4px 4px;
 }
+
+/* =========================================================
+   📡 TELEMETRY: ทั้งแท็บใช้หัวข้อแบบเดียวกัน + แต้มสีประจำสนาม (--rc-color)
+   ========================================================= */
+#tab-center {
+  --rc-color: #e10600;
+  --rc-accent: color-mix(in srgb, var(--rc-color) 70%, #ffffff);
+}
+#tab-center .rc-sec-title i { color: var(--rc-accent) !important; }
+.rc-sec-title-lg { font-size: 1.15rem; }
+.rc-sec-title::after {
+  content: "";
+  flex: 0 0 22px;
+  height: 2px;
+  margin-left: 10px;
+  border-radius: 2px;
+  background: var(--rc-accent, #e10600);
+  opacity: 0.85;
+}
+.rc-sec-title-lg::after { display: none; }
+.rc-sec-note {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+#tab-center .rc-specs .spec-icon,
+#tab-center .rc-specs .spec-tire-icon { color: var(--rc-accent) !important; }
+#tab-center .f1-telemetry-hud .speed-title i { color: var(--rc-accent) !important; }
+
+/* ปุ่มอัตราต่อรอง: แถวพื้นดำแบบเดียวกับแถวสเปก */
+.rc-odds-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  color: #fff;
+  text-decoration: none;
+}
+.rc-odds-row:hover, .rc-odds-row:active { color: #fff; background: rgba(255, 255, 255, 0.03); }
+.rc-odds-ic {
+  width: 26px;
+  font-size: 1.15rem;
+  text-align: center;
+  color: var(--rc-accent, #e10600);
+}
+.rc-odds-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.rc-odds-title { font-weight: 800; font-size: 1rem; line-height: 1.2; }
+.rc-odds-sub { font-size: 0.78rem; color: rgba(255, 255, 255, 0.55); }
+.rc-odds-cta {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #22c55e;
+}
+
+/* RACE ARCHIVE: ไม่มีกรอบ ต่อเนื่องกับส่วนบน */
+.rc-archive {
+  margin-top: 26px;
+  padding: 0 4px;
+}
+#tab-center .archive-segmented-control {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 0;
+}
+#tab-center .archive-seg-btn,
+#tab-center .archive-seg-btn.active-quali,
+#tab-center .archive-seg-btn.active-race {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 8px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: rgba(255, 255, 255, 0.45);
+}
+#tab-center .archive-seg-btn.active-quali,
+#tab-center .archive-seg-btn.active-race {
+  color: #fff;
+  border-bottom-color: var(--rc-accent);
+}
+#tab-center .archive-seg-btn.active-quali i,
+#tab-center .archive-seg-btn.active-race i {
+  color: var(--rc-accent);
+  filter: none;
+}
+#tab-center .archive-scifi-header { margin-top: 4px; }
+#tab-center .archive-scifi-line {
+  height: 1px;
+  background: linear-gradient(90deg, var(--rc-accent) 0%, transparent 100%) !important;
+  box-shadow: none;
+}
+#tab-center .archive-cinematic-viewer { background: none; box-shadow: none; }
+#tab-center .archive-empty-telemetry {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 34px 10px;
+}
+#tab-center .archive-empty-telemetry i { color: rgba(255, 255, 255, 0.25); }
+#tab-center #archiveHeaderTitle i { color: var(--rc-accent) !important; }

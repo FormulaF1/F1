@@ -451,7 +451,7 @@
     <div id="tab-center" class="tab-pane-custom" style="display: none;">
       <div class="f1-card p-3 mb-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-          <h2 class="section-header-f1 m-0"><i class="fa-solid fa-gauge-high me-2"></i>RACE TELEMETRY</h2>
+          <h2 class="rc-sec-title rc-sec-title-lg m-0"><i class="fa-solid fa-gauge-high me-2"></i>RACE TELEMETRY</h2>
           <div class="d-flex align-items-center justify-content-between gap-1 flex-grow-1">
             <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
             <button type="button" class="rcx-icon-btn" onclick="refreshRaceCenter()" aria-label="รีเฟรช">
@@ -595,17 +595,18 @@
 </div>
 
           <div class="mb-3" id="rcExtLinkArea">
-            <a href="#" target="_blank" id="rcExtLinkBtn" class="btn-odds-menu">
-              <div class="d-flex align-items-center gap-2">
-                <i class="fa-solid fa-chart-line fs-5"></i>
-                <span class="fs-6">อัตราต่อรองการแข่งขัน</span>
-              </div>
-              <span class="badge bg-white text-success px-3 py-2 fw-bold" style="font-size:0.75rem;">เปิดดูราคา <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></span>
+            <a href="#" target="_blank" id="rcExtLinkBtn" class="rc-odds-row">
+              <i class="fa-solid fa-chart-line rc-odds-ic"></i>
+              <span class="rc-odds-text">
+                <span class="rc-odds-title">อัตราต่อรองการแข่งขัน</span>
+                <span class="rc-odds-sub">Race betting odds</span>
+              </span>
+              <span class="rc-odds-cta">เปิดดูราคา <i class="fa-solid fa-chevron-right ms-1"></i></span>
             </a>
           </div>
 
                     <div id="practiceSectionWrapper" class="mb-4" style="display: none;">
-            <h2 class="section-header-f1">PRACTICE SESSIONS</h2>
+            <h2 class="rc-sec-title"><i class="fa-solid fa-car-side me-2"></i>PRACTICE SESSIONS</h2>
             <div class="practice-borderless-container" onclick="previewTrackImageById('thumbPractice')" style="cursor: pointer;">
               <div class="d-flex justify-content-end mb-2">
                 <span class="badge bg-danger text-white px-2 py-1" style="font-size: 0.65rem; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
@@ -621,10 +622,10 @@
   <!-- ==========================================
        ส่วนที่ย้ายมา: RACE ARCHIVE (ผลปีก่อนหน้า) นำมาต่อท้ายในแท็บ TELEMETRY
        ========================================== -->
-  <div class="mt-4 px-3">
+  <div class="rc-archive">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="section-header-f1 m-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>RACE ARCHIVE</h2>
-      <span class="small text-secondary" style="font-size:0.75rem;">ผลฤดูกาลก่อนหน้า</span>
+      <h2 class="rc-sec-title m-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>RACE ARCHIVE</h2>
+      <span class="rc-sec-note">ผลฤดูกาลก่อนหน้า</span>
     </div>
     
     <div class="d-none">
