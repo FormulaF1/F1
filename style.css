@@ -6954,3 +6954,70 @@ button, a, select, label, [onclick] {
   color: rgba(255, 255, 255, 0.5);
 }
 .sch2-stats span { color: var(--sch-color); margin: 0 3px; }
+
+/* =========================================================
+   📡 TELEMETRY: ส่วนหัวข้อมูลสนาม (ใช้ .wt-hero ร่วมกับหน้าต่างสนาม)
+   + ตารางสเปกสนามแบบพื้นดำ
+   ========================================================= */
+.rc-hero {
+  padding: 22px 18px 22px;
+  border-radius: 20px;
+  margin: 0 -4px 22px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.rc-hero .wt-gp { font-size: 2rem; }
+.rc-hero .wt-circuit { font-size: 1.1rem; }
+.rc-hero .wt-hero-body { margin-top: 22px; min-height: 250px; }
+.rc-hero .wt-length { font-size: 2.6rem; }
+.rc-hero .wt-stat-val { font-size: 1.15rem; }
+.rc-hero .wt-track3d { width: 62%; right: -10px; }
+.rc-hero .wt-podium:empty { display: none; }
+
+.rc-sec-title {
+  font-family: 'Rajdhani', sans-serif !important;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 1px;
+  color: #fff;
+  margin: 0 0 14px;
+  text-transform: uppercase;
+}
+.rc-specs { margin-bottom: 8px; }
+.rc-specs .spec-list { gap: 8px; }
+.rc-specs .spec-row,
+.rc-specs .spec-row.tint-red,
+.rc-specs .spec-row.tint-blue,
+.rc-specs .spec-row.tint-gold {
+  background: #0b0c10;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.rc-specs .spec-label {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.8rem;
+}
+.rc-specs .spec-icon,
+.rc-specs .spec-tire-icon {
+  width: 30px !important;
+  height: 30px !important;
+  line-height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.8rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+.rc-specs .spec-tire-icon { padding: 4px; }
+.rc-specs .spec-val { font-size: 0.9rem; color: #fff; }
+.rc-specs .spec-val.text-warning { color: #ffc940 !important; }
+.rc-specs .utc-keynote-box {
+  margin-top: 8px;
+  background: #0b0c10;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-left: 3px solid #ffb703;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.8rem;
+}
