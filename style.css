@@ -6654,3 +6654,35 @@ button, a, select, label, [onclick] {
 .consensus-legend-pct {
   color: rgba(255, 255, 255, 0.6);
 }
+
+/* =========================================================
+   🏆 SCHEDULE: โพเดียม 3 อันดับแรกบนการ์ดสนามที่แข่งจบแล้ว
+   ========================================================= */
+.sch-podium {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: -6px 0 12px;
+}
+.sch-podium:empty {
+  display: none;
+}
+.sch-podium-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sch-podium-mark {
+  width: 34px;
+  height: 10px;
+  flex-shrink: 0;
+}
+.sch-podium-code {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+  line-height: 1;
+}

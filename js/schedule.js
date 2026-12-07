@@ -116,6 +116,93 @@ function matchRaceByNameOrRound(cleanRaceName, roundNum, list, getNameFn) {
   }) || null;
 }
 
+// =========================================================
+// 🏆 โพเดียม 3 อันดับแรกบนการ์ดสนามที่แข่งจบแล้ว (ข้อมูลจริงจาก Jolpica)
+// =========================================================
+const SCHEDULE_PODIUM_CACHE_KEY = 'f1_schedule_podiums_2026_v1';
+let schedulePodiumMap = null;      // { "22": [{ code, color }, ...] }
+let schedulePodiumPromise = null;
+
+function readSchedulePodiumCache() {
+  if (schedulePodiumMap) return schedulePodiumMap;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SCHEDULE_PODIUM_CACHE_KEY) || 'null');
+    if (parsed && parsed.data) schedulePodiumMap = parsed.data;
+  } catch (e) {}
+  return schedulePodiumMap || {};
+}
+
+// ดึงผลอันดับ 1, 2, 3 ของทุกสนาม (3 คำขอเล็กๆ) แล้วจำไว้ 30 นาที
+async function loadSchedulePodiums() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SCHEDULE_PODIUM_CACHE_KEY) || 'null');
+    if (parsed && parsed.data && Date.now() - parsed.timestamp < 30 * 60 * 1000) {
+      schedulePodiumMap = parsed.data;
+      return schedulePodiumMap;
+    }
+  } catch (e) {}
+  if (schedulePodiumPromise) return schedulePodiumPromise;
+
+  schedulePodiumPromise = (async function() {
+    const byPos = await Promise.all([1, 2, 3].map(function(pos) {
+      return fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/2026/results/' + pos + '.json?limit=100')
+        .then(function(json) { return json?.MRData?.RaceTable?.Races || []; })
+        .catch(function() { return null; });
+    }));
+    if (byPos.some(function(list) { return list === null; })) return readSchedulePodiumCache();
+
+    const map = {};
+    byPos.forEach(function(races, idx) {
+      races.forEach(function(race) {
+        const res = (race.Results || [])[0];
+        if (!res) return;
+        const appName = typeof mapErgastDriverToApp === 'function' ? mapErgastDriverToApp(res.Driver) : '';
+        const teamName = typeof mapErgastTeamToApp === 'function' ? mapErgastTeamToApp(res.Constructor?.name, res.Constructor?.constructorId) : '';
+        const color = (appName && DRIVER_INFO[appName] && DRIVER_INFO[appName].color) || (teamName && TEAM_COLORS[teamName]) || '#9ca3af';
+        const code = String(res.Driver?.code || res.Driver?.familyName || '').toUpperCase().slice(0, 3);
+        const key = String(race.round);
+        if (!map[key]) map[key] = [];
+        map[key][idx] = { code: code, color: color };
+      });
+    });
+    schedulePodiumMap = map;
+    try { localStorage.setItem(SCHEDULE_PODIUM_CACHE_KEY, JSON.stringify({ timestamp: Date.now(), data: map })); } catch (e) {}
+    return map;
+  })().finally(function() { schedulePodiumPromise = null; });
+  return schedulePodiumPromise;
+}
+
+// สัญลักษณ์สีทีม: อันดับ 1 = เส้นยาวเรียว, อันดับ 2 = 2 ขีด, อันดับ 3 = 3 ขีด
+function podiumMarkSvg(position, color) {
+  const c = escapeHtml(color);
+  if (position === 1) {
+    return '<svg class="sch-podium-mark" viewBox="0 0 42 12" aria-hidden="true"><path d="M0 9.5 Q18 9 31 1 L42 1 L37 11 L0 11 Z" fill="' + c + '"/></svg>';
+  }
+  let bars = '';
+  for (let i = 0; i < position; i++) {
+    const x = 12 + i * 10;
+    bars += '<path d="M' + (x + 5) + ' 1 L' + (x + 11) + ' 1 L' + (x + 4) + ' 11 L' + (x - 2) + ' 11 Z" fill="' + c + '"/>';
+  }
+  return '<svg class="sch-podium-mark" viewBox="0 0 42 12" aria-hidden="true">' + bars + '</svg>';
+}
+
+function buildSchedulePodiumHtml(roundKey) {
+  const podium = readSchedulePodiumCache()[String(roundKey)];
+  if (!podium || !podium[0]) return '';
+  return podium.map(function(p, idx) {
+    if (!p) return '';
+    return '<span class="sch-podium-item" title="P' + (idx + 1) + '">' + podiumMarkSvg(idx + 1, p.color) +
+      '<span class="sch-podium-code">' + escapeHtml(p.code) + '</span></span>';
+  }).join('');
+}
+
+// เติมโพเดียมลงการ์ดที่วาดไว้แล้ว (หลังโหลดข้อมูลเสร็จ)
+function fillSchedulePodiums() {
+  document.querySelectorAll('#scheduleListContainer .sch-podium[data-round]').forEach(function(el) {
+    el.innerHTML = buildSchedulePodiumHtml(el.getAttribute('data-round'));
+  });
+}
+
 function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
   const container = document.getElementById('scheduleListContainer');
   if (!container || !globalRaces || globalRaces.length === 0) return;
@@ -192,6 +279,7 @@ function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
       }
     }
 
+    const podiumRound = (jolMatch && jolMatch.round) ? String(jolMatch.round) : roundNum;
     const cardTrackImgSrc = (typeof CARD_TRACK_IMAGES !== 'undefined' && CARD_TRACK_IMAGES[race.id]) ? CARD_TRACK_IMAGES[race.id] : '';
     const modalTrackImgSrc = (typeof MODAL_TRACK_IMAGES !== 'undefined' && MODAL_TRACK_IMAGES[race.id]) ? MODAL_TRACK_IMAGES[race.id] : ((race.media && race.media.trackLayoutImg) ? getDriveDirectLink(race.media.trackLayoutImg) : '');
 
@@ -261,6 +349,7 @@ function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
               <h5 class="text-white fw-bold f1-font mb-0" style="font-size: 1.1rem; letter-spacing: 0.5px;">${shortCountryName}</h5>
             </div>
             <div class="text-secondary mb-3" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.2;">${officialName}</div>
+            <div class="sch-podium" data-round="${podiumRound}">${buildSchedulePodiumHtml(podiumRound)}</div>
             <div class="d-flex justify-content-between align-items-end mt-2">
               <div class="bg-white text-dark fw-bold px-2 py-1 rounded" style="font-size: 0.8rem; letter-spacing: 1px;">
                 <i class="fa-solid fa-flag-checkered me-2 text-danger"></i>${dateDisplay}
@@ -287,6 +376,9 @@ async function renderScheduleTab() {
   })();
   renderScheduleCardsDOM(cachedMeetings, cachedJolpica);
 
+  // โหลดผล 3 อันดับแรกของสนามที่แข่งจบแล้วเบื้องหลัง แล้วเติมลงการ์ด
+  loadSchedulePodiums().then(fillSchedulePodiums).catch(function() {});
+
   // ⚡ ขั้นที่ 2: โหลดตารางเต็มฤดูกาลเบื้องหลัง (ถ้าเพิ่งโหลดครั้งแรก) แล้วอัปเดตวัน/เวลาให้คมกริบโดยไม่หน่วงจอ!
   const [freshJolpica, freshMeetings] = await Promise.all([
     loadJolpica2026FullSchedule(),
@@ -305,6 +397,7 @@ async function renderScheduleTab() {
 
   if ((freshJolpica && freshJolpica.length > cachedJolpica.length) || (freshMeetings && freshMeetings.length > cachedMeetings.length)) {
     renderScheduleCardsDOM(freshMeetings || [], freshJolpica || []);
+    fillSchedulePodiums();
   }
 }
 
