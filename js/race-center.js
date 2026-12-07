@@ -102,6 +102,10 @@ function fillRaceCenterHero(raceId, race) {
     }
     ctx = { roundNum: roundNum, podiumRound: roundNum, start: start, end: sunday };
   }
+  // สีประจำสนามใช้แต้มทั้งแท็บ (ไอคอนหัวข้อ เส้นคั่น ปุ่มเลือกโหมด)
+  const tab = document.getElementById('tab-center');
+  const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[mainId]) || {};
+  if (tab) tab.style.setProperty('--rc-color', info.color || '#e10600');
   const name = String((race && race.name) || '').replace(/\s*\(.*?\)\s*/g, '').trim();
   fillCircuitHero('rc', mainId, name, roundNum, ctx, function() {
     const sel = document.getElementById('selCenterRace');
