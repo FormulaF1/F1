@@ -189,7 +189,7 @@ function getLocalDriverByNumber(driverNum) {
 // โหลดคะแนนที่จำไว้ในเครื่องขึ้นมาวาดลงตารางและสไลด์หน้าแรกทันทีใน 0.00 วินาที!
 function hydrateStandingsFromLocalInstant() {
   try {
-    const raw = localStorage.getItem("f1_standings_backup_2026");
+    const raw = localStorage.getItem("f1_standings_backup_" + APP_SEASON);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.drivers) && parsed.drivers.length > 0 && Array.isArray(parsed.constructors) && parsed.constructors.length > 0) {
@@ -219,8 +219,8 @@ async function loadCombinedOfficialStandings(forceRefresh = false) {
     // ⚡ 2. ยิง Jolpica API ทั้ง WDC และ WCC พร้อมกันก่อน (ไม่ติดคิวหน่วง 400ms ของ OpenF1 จึงเสร็จใน ~0.3 วินาที!)
     try {
       const [dData, cData] = await Promise.all([
-        fetchJolpicaCached("https://api.jolpi.ca/ergast/f1/2026/driverStandings.json", forceRefresh).catch(() => null),
-        fetchJolpicaCached("https://api.jolpi.ca/ergast/f1/2026/constructorStandings.json", forceRefresh).catch(() => null)
+        fetchJolpicaCached(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/driverStandings.json`, forceRefresh).catch(() => null),
+        fetchJolpicaCached(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/constructorStandings.json`, forceRefresh).catch(() => null)
       ]);
       const dLists = dData?.MRData?.StandingsTable?.StandingsLists;
       const cLists = cData?.MRData?.StandingsTable?.StandingsLists;
@@ -231,7 +231,7 @@ async function loadCombinedOfficialStandings(forceRefresh = false) {
     // ⚡ 3. หาก Jolpica ไม่มีข้อมูลหรือตอบช้า ดึงจาก OpenF1 แบบยิงขนาน (Promise.all) และใช้เลขรถในเครื่องแทนการดึง /drivers ซ้ำ!
     if (drivers.length === 0 || constructors.length === 0) {
       try {
-        const raceSessions = await fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000);
+        const raceSessions = await fetchOpenF1Cached(`https://api.openf1.org/v1/sessions?year=${APP_SEASON}&session_name=Race`, 900000);
         const now = new Date();
         const finishedRaces = (Array.isArray(raceSessions) ? raceSessions : [])
           .filter(s => s && s.date_start && new Date(s.date_start) <= now)
@@ -290,7 +290,7 @@ async function loadCombinedOfficialStandings(forceRefresh = false) {
     // ⚡ 4. บันทึกพร้อมประทับเวลา (timestamp) ลง localStorage เพื่อให้เปิดเว็บครั้งต่อไปโชว์ทันทีใน 0.00 วินาที!
     if (drivers.length > 0 && constructors.length > 0) {
       try {
-        localStorage.setItem("f1_standings_backup_2026", JSON.stringify({
+        localStorage.setItem("f1_standings_backup_" + APP_SEASON, JSON.stringify({
           timestamp: Date.now(),
           drivers,
           constructors

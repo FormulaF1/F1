@@ -35,7 +35,7 @@ let jolpicaSeasonSchedulePromise = null;
 async function loadJolpica2026FullSchedule() {
   if (jolpicaSeasonScheduleCache) return jolpicaSeasonScheduleCache;
   try {
-    const raw = localStorage.getItem('f1_jolpica_schedule_2026_v1');
+    const raw = localStorage.getItem('f1_jolpica_schedule_' + APP_SEASON + '_v1');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < 86400000) && Array.isArray(parsed.races) && parsed.races.length > 0) {
@@ -51,20 +51,20 @@ async function loadJolpica2026FullSchedule() {
     try {
       const controller = new AbortController();
       const tid = setTimeout(function() { controller.abort(); }, 4500);
-      const resp = await fetch('https://api.jolpi.ca/ergast/f1/2026.json?limit=100', { signal: controller.signal }).finally(function() { clearTimeout(tid); });
+      const resp = await fetch('https://api.jolpi.ca/ergast/f1/' + APP_SEASON + '.json?limit=100', { signal: controller.signal }).finally(function() { clearTimeout(tid); });
       if (!resp.ok) throw new Error('Jolpica Schedule HTTP ' + resp.status);
       const json = await resp.json();
       const races = json?.MRData?.RaceTable?.Races || [];
       if (races.length > 0) {
         jolpicaSeasonScheduleCache = races;
         try {
-          localStorage.setItem('f1_jolpica_schedule_2026_v1', JSON.stringify({ timestamp: Date.now(), races: races }));
+          localStorage.setItem('f1_jolpica_schedule_' + APP_SEASON + '_v1', JSON.stringify({ timestamp: Date.now(), races: races }));
         } catch (e) {}
       }
       return races;
     } catch (e) {
       try {
-        const backup = JSON.parse(localStorage.getItem('f1_jolpica_schedule_2026_v1') || 'null');
+        const backup = JSON.parse(localStorage.getItem('f1_jolpica_schedule_' + APP_SEASON + '_v1') || 'null');
         if (backup && Array.isArray(backup.races)) return backup.races;
       } catch (err) {}
       return [];
@@ -79,7 +79,7 @@ async function loadJolpica2026FullSchedule() {
 // ดึง OpenF1 Meetings แบบจำถาวรลง localStorage (เผื่อตอนถ่ายทอดสด OpenF1 ติด 401 ก็ยังมี meeting_key ในเครื่องพร้อมใช้งาน!)
 function getCachedOpenF1MeetingsSync() {
   try {
-    const raw = localStorage.getItem('openF1_meetings_2026_perm') || sessionStorage.getItem('openF1_meetings_2026');
+    const raw = localStorage.getItem('openF1_meetings_' + APP_SEASON + '_perm') || sessionStorage.getItem('openF1_meetings_' + APP_SEASON);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -119,7 +119,7 @@ function matchRaceByNameOrRound(cleanRaceName, roundNum, list, getNameFn) {
 // =========================================================
 // 🏆 โพเดียม 3 อันดับแรกบนการ์ดสนามที่แข่งจบแล้ว (ข้อมูลจริงจาก Jolpica)
 // =========================================================
-const SCHEDULE_PODIUM_CACHE_KEY = 'f1_schedule_podiums_2026_v1';
+const SCHEDULE_PODIUM_CACHE_KEY = 'f1_schedule_podiums_' + APP_SEASON + '_v1';
 let schedulePodiumMap = null;      // { "22": [{ code, color }, ...] }
 let schedulePodiumPromise = null;
 
@@ -145,7 +145,7 @@ async function loadSchedulePodiums() {
 
   schedulePodiumPromise = (async function() {
     const byPos = await Promise.all([1, 2, 3].map(function(pos) {
-      return fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/2026/results/' + pos + '.json?limit=100')
+      return fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/' + APP_SEASON + '/results/' + pos + '.json?limit=100')
         .then(function(json) { return json?.MRData?.RaceTable?.Races || []; })
         .catch(function() { return null; });
     }));
@@ -321,7 +321,7 @@ function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
 
     const officialName = (apiMatch && apiMatch.meeting_official_name)
       ? apiMatch.meeting_official_name
-      : (jolMatch && jolMatch.raceName ? ('FORMULA 1 ' + jolMatch.raceName.toUpperCase() + ' 2026') : (race.type === 'Sprint' ? 'FORMULA 1 SPRINT WEEKEND 2026' : 'FORMULA 1 GRAND PRIX 2026'));
+      : (jolMatch && jolMatch.raceName ? ('FORMULA 1 ' + jolMatch.raceName.toUpperCase() + ' ' + APP_SEASON) : (race.type === 'Sprint' ? 'FORMULA 1 SPRINT WEEKEND ' + APP_SEASON : 'FORMULA 1 GRAND PRIX ' + APP_SEASON));
 
     const shortCountryName = (apiMatch && apiMatch.meeting_name)
       ? apiMatch.meeting_name.replace(/\s*\(\s*main(?:\s*gp|\s*race)?\s*\)/gi, '').trim()
@@ -459,7 +459,7 @@ async function renderScheduleTab() {
   // ⚡ ขั้นที่ 1: วาดการ์ดปฏิทินทั้ง 23 สนามขึ้นหน้าจอทันทีใน 0.00 วินาที โดยไม่ต้องรอ API!
   const cachedMeetings = getCachedOpenF1MeetingsSync();
   const cachedJolpica = jolpicaSeasonScheduleCache || (function() {
-    try { return JSON.parse(localStorage.getItem('f1_jolpica_schedule_2026_v1') || 'null')?.races || []; } catch (e) { return []; }
+    try { return JSON.parse(localStorage.getItem('f1_jolpica_schedule_' + APP_SEASON + '_v1') || 'null')?.races || []; } catch (e) { return []; }
   })();
   renderScheduleCardsDOM(cachedMeetings, cachedJolpica);
 
@@ -471,11 +471,11 @@ async function renderScheduleTab() {
     loadJolpica2026FullSchedule(),
     cachedMeetings.length > 0
       ? Promise.resolve(cachedMeetings)
-      : fetchOpenF1Cached('https://api.openf1.org/v1/meetings?year=2026', 3600000).then(function(m) {
+      : fetchOpenF1Cached('https://api.openf1.org/v1/meetings?year=' + APP_SEASON, 3600000).then(function(m) {
           if (Array.isArray(m) && m.length > 0) {
             try {
-              sessionStorage.setItem('openF1_meetings_2026', JSON.stringify(m));
-              localStorage.setItem('openF1_meetings_2026_perm', JSON.stringify(m));
+              sessionStorage.setItem('openF1_meetings_' + APP_SEASON, JSON.stringify(m));
+              localStorage.setItem('openF1_meetings_' + APP_SEASON + '_perm', JSON.stringify(m));
             } catch (e) {}
           }
           return m;
@@ -508,7 +508,7 @@ async function openWeekendTimetable(raceId, countryName, officialName, flagCode,
   let sessionsList = [];
 
   // 1. เช็กแคชถาวรของเซสชันสนามนี้ใน localStorage ก่อน (เผื่อจำไว้ตั้งแต่ก่อนถ่ายทอดสด)
-  const localCacheKey = 'f1_wt_sessions_2026_' + (meetingKey || raceId);
+  const localCacheKey = 'f1_wt_sessions_' + APP_SEASON + '_' + (meetingKey || raceId);
   try {
     const saved = JSON.parse(localStorage.getItem(localCacheKey) || 'null');
     if (saved && Array.isArray(saved.data) && saved.data.length > 0) {
@@ -661,7 +661,7 @@ async function loadJolpicaSessionResultsFallback(roundStr, sessionType, targetCo
     if (!raceObj) {
       const controller = new AbortController();
       const tid = setTimeout(function() { controller.abort(); }, 5000);
-      const resp = await fetch(`https://api.jolpi.ca/ergast/f1/2026/${roundStr}/${endpoint}.json?limit=30`, { signal: controller.signal }).finally(function() { clearTimeout(tid); });
+      const resp = await fetch(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/${roundStr}/${endpoint}.json?limit=30`, { signal: controller.signal }).finally(function() { clearTimeout(tid); });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const json = await resp.json();
       const races = json?.MRData?.RaceTable?.Races || [];

@@ -62,7 +62,7 @@ async function loadUnifiedSeason2026Metrics() {
   if (season2026UnifiedPromise) return season2026UnifiedPromise;
 
   try {
-    const cachedRaw = localStorage.getItem('f1_unified_2026_metrics_v5');
+    const cachedRaw = localStorage.getItem('f1_unified_' + APP_SEASON + '_metrics_v5');
     if (cachedRaw) {
       const parsed = JSON.parse(cachedRaw);
       if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < 1800000) && parsed.teams && parsed.drivers) {
@@ -95,7 +95,7 @@ async function loadUnifiedSeason2026Metrics() {
         let offset = 0;
         const limit = 100;
         for (let page = 0; page < 6; page++) {
-          const url = 'https://api.jolpi.ca/ergast/f1/2026/' + endpointType + '.json?limit=' + limit + '&offset=' + offset;
+          const url = 'https://api.jolpi.ca/ergast/f1/' + APP_SEASON + '/' + endpointType + '.json?limit=' + limit + '&offset=' + offset;
           const controller = new AbortController();
           const tid = setTimeout(function() { controller.abort(); }, 4000);
           const resp = await fetch(url, { signal: controller.signal }).finally(function() { clearTimeout(tid); });
@@ -185,7 +185,7 @@ async function loadUnifiedSeason2026Metrics() {
     // ดึงผลทั้งฤดูกาลด้วย Single Bulk Query ของ OpenF1 (?position<=3) แค่ 2 คำขอ ไม่ติด 404/429 100%!
     if (totalWinsCounted === 0) {
       try {
-        const sessions = await fetchOpenF1Cached('https://api.openf1.org/v1/sessions?year=2026', 900000);
+        const sessions = await fetchOpenF1Cached('https://api.openf1.org/v1/sessions?year=' + APP_SEASON, 900000);
         const now = new Date();
         const pastSessions = (Array.isArray(sessions) ? sessions : []).filter(function(s) {
           return s && s.date_start && new Date(s.date_start) <= now && !String(s.session_name || '').toLowerCase().includes('practice');
@@ -258,7 +258,7 @@ async function loadUnifiedSeason2026Metrics() {
     season2026DriverMetricsCache = drivers;
 
     try {
-      localStorage.setItem('f1_unified_2026_metrics_v5', JSON.stringify({
+      localStorage.setItem('f1_unified_' + APP_SEASON + '_metrics_v5', JSON.stringify({
         timestamp: Date.now(),
         teams: teams,
         drivers: drivers
