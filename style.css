@@ -7342,9 +7342,11 @@ button, a, select, label, [onclick] {
 }
 .ar-race-head::before {
   background: radial-gradient(70% 55% at 22% 40%, color-mix(in srgb, var(--tc) 80%, transparent) 0%, transparent 65%);
+  animation: wtAuraA 13s ease-in-out infinite alternate;
 }
 .ar-race-head::after {
   background: radial-gradient(60% 50% at 80% 50%, color-mix(in srgb, var(--tc) 55%, transparent) 0%, transparent 70%);
+  animation: wtAuraB 17s ease-in-out infinite alternate;
 }
 .ar-race-title {
   position: relative;
@@ -7373,6 +7375,9 @@ button, a, select, label, [onclick] {
   max-width: 240px;
 }
 .ar-race-hero img { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .ar-race-head::before, .ar-race-head::after { animation: none; }
+}
 /* ไล่เฉดดำทับครึ่งล่างของรูป ให้กลืนกับพื้นหลัง (ใช้แทน mask เพื่อให้แสดงผลได้แน่นอนบนทุกเครื่อง) */
 .ar-race-fade {
   position: absolute;
@@ -7386,10 +7391,10 @@ button, a, select, label, [onclick] {
 .ar-head-car {
   position: absolute;
   z-index: 1;
-  right: 26px;
-  top: 12px;
-  width: 112px;
-  height: 150px;
+  right: 22px;
+  top: 14px;
+  width: 132px;
+  height: 200px;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent 92%);
           mask-image: linear-gradient(180deg, #000 40%, transparent 98%);
