@@ -17,11 +17,11 @@ function mapErgastTeamToApp(constructorName, constructorId) {
   if (raw.includes('ferrari')) return 'Ferrari';
   if (raw.includes('mclaren')) return 'McLaren';
   if (raw.includes('red bull') || raw === 'red_bull') return 'Red Bull Racing';
-  if (raw.includes('aston')) return 'Aston Martin';
+  if (raw.includes('aston') || raw.includes('racing point') || raw.includes('racing_point') || raw.includes('force india') || raw.includes('force_india')) return 'Aston Martin';
   if (raw.includes('williams')) return 'Williams';
-  if (raw.includes('alpine')) return 'Alpine';
-  if (raw.includes('rb') || raw.includes('racing bulls') || raw.includes('vcarb') || raw.includes('alphatauri')) return 'VCARB';
-  if (raw.includes('audi') || raw.includes('sauber') || raw.includes('kick')) return 'Audi';
+  if (raw.includes('alpine') || raw.includes('renault') || raw.includes('lotus')) return 'Alpine';
+  if (raw.includes('rb') || raw.includes('racing bulls') || raw.includes('vcarb') || raw.includes('alphatauri') || raw.includes('toro')) return 'VCARB';
+  if (raw.includes('audi') || raw.includes('sauber') || raw.includes('kick') || raw.includes('alfa')) return 'Audi';
   if (raw.includes('haas')) return 'Haas';
   if (raw.includes('cadillac') || raw.includes('andretti')) return 'Cadillac';
   return constructorName || '';

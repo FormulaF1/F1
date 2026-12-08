@@ -453,7 +453,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
           <h2 class="rc-sec-title rc-sec-title-lg m-0"><i class="fa-solid fa-gauge-high me-2"></i>RACE TELEMETRY</h2>
           <div class="d-flex align-items-center justify-content-between gap-1 flex-grow-1">
-            <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+            <div class="rcx-link rcx-weekend"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
             <button type="button" class="rcx-icon-btn" onclick="refreshRaceCenter()" aria-label="รีเฟรช">
               <i class="fa-solid fa-rotate"></i>
             </button>
@@ -577,7 +577,10 @@
   <div class="rc-archive">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <h2 class="rc-sec-title m-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>RACE ARCHIVE</h2>
-      <span class="ar-year-pill">2025</span>
+      <span class="ar-year-pill">
+        <span id="archiveYearLabel"></span><i class="fa-solid fa-chevron-down ms-1"></i>
+        <select id="archiveYearSelect" class="ar-year-native" aria-label="เลือกปี" onchange="onArchiveYearChange(this)"></select>
+      </span>
     </div>
     <div class="ar-subtitle" id="archiveSubtitle">ผลการแข่งขันปีที่แล้วของสนามนี้</div>
 

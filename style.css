@@ -7480,3 +7480,16 @@ button, a, select, label, [onclick] {
 .rc-odds-go { font-weight: 700; font-size: 0.88rem; color: #22c55e; white-space: nowrap; }
 
 .rc-podium { margin-top: 18px !important; }
+
+/* ปุ่มเลือกปีของ RACE ARCHIVE (select โปร่งใสทับปุ่ม) */
+.ar-year-pill { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.ar-year-pill i { font-size: 0.55rem; opacity: 0.7; }
+.ar-year-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px; /* กัน iOS ซูมหน้าเมื่อแตะ */
+}
