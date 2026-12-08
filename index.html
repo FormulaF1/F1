@@ -549,50 +549,44 @@
               </div>
           </div>
 
-          <!-- FASTEST SECTORS & SPEED TRAP HUD (Horizontal Lap Flow) -->
-<div class="f1-telemetry-hud mt-4 mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="rc-sec-title mb-0"><i class="fa-solid fa-stopwatch text-danger me-2"></i>LAP TELEMETRY</h6>
-  </div>
-
-  <!-- แถบจำลองรอบวิ่ง (Lap Flow) -->
-  <div class="sector-times-grid lap-flow-style">
-    <div class="sector-box">
-      <div class="sector-title">SECTOR 1</div>
-      <div class="sector-data" id="fastestSec1">
-        <div class="driver-tag" style="--team-color: #888888;">---</div>
+          <!-- LAP TELEMETRY: เวลาเร็วสุดแต่ละเซกเตอร์ + Speed Trap + Ideal Lap (ข้อมูลจาก OpenF1) -->
+          <div class="f1-telemetry-hud lt-hud mt-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="rc-sec-title mb-0"><i class="fa-solid fa-stopwatch me-2"></i>LAP TELEMETRY</h6>
+              <span class="lt-session" id="ltSession">LATEST</span>
+            </div>
+            <div class="lt-bars"><span></span><span></span><span></span></div>
+            <div class="lt-sectors">
+      <div class="lt-sec" id="fastestSec1">
+        <div class="lt-lbl">SECTOR 1</div>
         <div class="sector-time">--.---</div>
+        <div class="driver-tag lt-drv" style="--team-color: #888888;">---</div>
       </div>
-    </div>
-    
-    <div class="sector-box">
-      <div class="sector-title">SECTOR 2</div>
-      <div class="sector-data" id="fastestSec2">
-        <div class="driver-tag" style="--team-color: #888888;">---</div>
+      <div class="lt-sec" id="fastestSec2">
+        <div class="lt-lbl">SECTOR 2</div>
         <div class="sector-time">--.---</div>
+        <div class="driver-tag lt-drv" style="--team-color: #888888;">---</div>
       </div>
-    </div>
-    
-    <div class="sector-box">
-      <div class="sector-title">SECTOR 3</div>
-      <div class="sector-data" id="fastestSec3">
-        <div class="driver-tag" style="--team-color: #888888;">---</div>
+      <div class="lt-sec" id="fastestSec3">
+        <div class="lt-lbl">SECTOR 3</div>
         <div class="sector-time">--.---</div>
+        <div class="driver-tag lt-drv" style="--team-color: #888888;">---</div>
       </div>
-    </div>
-  </div>
-
-  <!-- แถบแสดงความเร็วสูงสุด (Speed Trap) -->
-  <div class="speed-trap-box mt-2 pt-3">
-    <div class="d-flex justify-content-between align-items-center w-100">
-      <div class="speed-title"><i class="fa-solid fa-bolt text-warning me-2"></i>SPEED TRAP</div>
-      <div class="speed-data d-flex align-items-center" id="highestSpeed">
-        <div class="driver-tag me-3" style="--team-color: #888888;">---</div>
-        <div class="speed-val">--- <span class="unit">km/h</span></div>
-      </div>
-    </div>
-  </div>
-</div>
+            </div>
+            <div class="lt-row" id="highestSpeed">
+              <i class="fa-solid fa-bolt lt-ic"></i>
+              <div class="speed-val">--- <span class="unit">km/h</span></div>
+              <div class="driver-tag lt-drv lt-right" style="--team-color: #888888;">---</div>
+              <div class="lt-sub">Speed Trap</div>
+              <div class="lt-gauge"><div id="ltSpeedGauge"></div></div>
+            </div>
+            <div class="lt-row">
+              <i class="fa-solid fa-clock lt-ic"></i>
+              <div class="lt-val" id="ltIdeal">-:--.---</div>
+              <div class="lt-right lt-ideal-by" id="ltIdealBy"></div>
+              <div class="lt-sub">Ideal Lap · 3 เซกเตอร์เร็วสุด</div>
+            </div>
+          </div>
 
           <div class="mb-3" id="rcExtLinkArea">
             <a href="#" target="_blank" id="rcExtLinkBtn" class="rc-odds-row">
@@ -623,11 +617,12 @@
        ส่วนที่ย้ายมา: RACE ARCHIVE (ผลปีก่อนหน้า) นำมาต่อท้ายในแท็บ TELEMETRY
        ========================================== -->
   <div class="rc-archive">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
       <h2 class="rc-sec-title m-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>RACE ARCHIVE</h2>
-      <span class="rc-sec-note">ผลฤดูกาลก่อนหน้า</span>
+      <span class="ar-year-pill">2025</span>
     </div>
-    
+    <div class="ar-subtitle" id="archiveSubtitle">ผลการแข่งขันปีที่แล้วของสนามนี้</div>
+
     <div class="d-none">
       <select id="sel2025Race" onchange="on2025RaceChange()">
         <option value="" disabled selected>--</option>
@@ -638,29 +633,29 @@
       <div class="archive-segmented-control mb-3">
         <button type="button" id="segBtnQuali" class="archive-seg-btn active-quali" onclick="switchArchiveMode('quali2025')">
           <i class="fa-solid fa-stopwatch me-1"></i> QUALIFYING
-          <span class="seg-dot" id="dotQuali2025"></span>
         </button>
         <button type="button" id="segBtnRace" class="archive-seg-btn" onclick="switchArchiveMode('race2025')">
-          <i class="fa-solid fa-flag-checkered me-1"></i> MAIN RACE
-          <span class="seg-dot" id="dotRace2025"></span>
+          <i class="fa-solid fa-flag-checkered me-1"></i> RACE
         </button>
       </div>
 
-      <div class="archive-scifi-header">
-        <span id="archiveHeaderTitle"><i class="fa-solid fa-bolt text-info me-2"></i>QUALIFYING CLASSIFICATION</span>
-        <div class="archive-scifi-line"></div>
-      </div>
+      <!-- ผลปีที่แล้วจาก Jolpica (วาดด้วย JS) -->
+      <div id="archiveDataView"></div>
 
-      <div id="archiveViewerBox" class="archive-cinematic-viewer" onclick="openActiveArchivePreview()">
-        <img id="archiveMainImg" src="" class="archive-fullbleed-img rounded-4 shadow" alt="Archive Result" style="display: none;">
-        <div id="archiveFloatingBadge" class="archive-floating-zoom" style="display: none;">
-          <i class="fa-solid fa-magnifying-glass-plus text-danger me-1"></i> แตะเพื่อขยาย
-        </div>
-        <div id="archiveEmptyState" class="archive-empty-telemetry" style="display: none;">
-          <i class="fa-solid fa-satellite-dish mb-2"></i>
-          <div class="f1-font fw-bold text-white" style="letter-spacing: 1px;">NO TELEMETRY DATA ARCHIVED</div>
-          <div class="small text-secondary mt-1" style="font-size: 0.72rem;">ยังไม่มีภาพบันทึกผลการแข่งขันในโหมดนี้</div>
-        </div>
+      <!-- ภาพผลการแข่งขันที่อัปโหลดไว้ (ถ้ามี) เปิดดูได้จากแถวนี้ -->
+      <a href="javascript:void(0)" id="archiveImageRow" class="rc-odds-row ar-image-row" style="display: none;" onclick="openActiveArchivePreview()">
+        <i class="fa-solid fa-image rc-odds-ic"></i>
+        <span class="rc-odds-text">
+          <span class="rc-odds-title">ดูภาพผลการแข่งขันฉบับเต็ม</span>
+          <span class="rc-odds-sub" id="archiveImageRowSub">Official classification</span>
+        </span>
+        <span class="rc-odds-cta ar-cta">แตะเพื่อขยาย <i class="fa-solid fa-chevron-right ms-1"></i></span>
+      </a>
+
+      <div id="archiveEmptyState" class="archive-empty-telemetry" style="display: none;">
+        <i class="fa-solid fa-satellite-dish mb-2"></i>
+        <div class="f1-font fw-bold text-white" style="letter-spacing: 1px;">NO DATA ARCHIVED</div>
+        <div class="small text-secondary mt-1" style="font-size: 0.72rem;" id="archiveEmptyText">ยังไม่มีผลการแข่งขันปีที่แล้วของสนามนี้</div>
       </div>
     </div>
   </div>
