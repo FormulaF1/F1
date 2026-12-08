@@ -55,6 +55,10 @@
 - ลำดับ `<script>` ใน `index.html` สำคัญ: `data-config.js` → `api-service.js` → `js/core.js` → ไฟล์อื่น
 - เพิ่มไฟล์ JS ใหม่ ต้องเพิ่มทั้งใน `index.html` และรายการ `APP_SHELL_FILES` ใน `service-worker.js`
 
+## ขึ้นฤดูกาลใหม่
+
+เปลี่ยน `APP_SEASON` ใน `data-config.js` แล้วทำตามรายการใน [SEASON_ROLLOVER.md](SEASON_ROLLOVER.md)
+
 ## กติกาลีก
 
 - ผู้เล่นส่งโพยที่มีนักแข่งซ้ำกันใน P1–P4 ได้ (เสียคะแนนส่วนนั้นเอง)

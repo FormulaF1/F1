@@ -106,7 +106,7 @@ async function openBreakdownModal(raceId) {
       if (roundStr) {
         try {
           const ep = isSp ? 'sprint' : 'results';
-          const jResp = await fetch('https://api.jolpi.ca/ergast/f1/2026/' + roundStr + '/' + ep + '.json?limit=30');
+          const jResp = await fetch('https://api.jolpi.ca/ergast/f1/' + APP_SEASON + '/' + roundStr + '/' + ep + '.json?limit=30');
           if (jResp.ok) {
             const jData = await jResp.json();
             const rObj = (jData?.MRData?.RaceTable?.Races || [])[0];

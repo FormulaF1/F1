@@ -145,8 +145,8 @@ function fillRaceCenterHero(raceId, race) {
 // 🗄️ RACE ARCHIVE: ผลปีที่แล้ว (2025) ของสนามเดียวกัน ดึงจาก Jolpica อัตโนมัติ
 // แท็บ RACE = รายชื่อผลแข่งแบบตารางคะแนน, แท็บ QUALIFYING = จำลองตำแหน่งรถตามช่วงห่างเวลา
 // =========================================================
-// ปีเริ่มต้น = ปีก่อนหน้าเสมอ (เช่น ปี 2027 จะดึงผลปี 2026) และเลือกปีอื่นได้จากปุ่มปีมุมขวา
-const ARCHIVE_DEFAULT_YEAR = new Date().getFullYear() - 1;
+// ปีเริ่มต้น = ปีก่อนหน้าฤดูกาลปัจจุบัน (APP_SEASON - 1) เช่น ฤดูกาล 2027 จะดึงผลปี 2026 และเลือกปีอื่นได้จากปุ่มปีมุมขวา
+const ARCHIVE_DEFAULT_YEAR = APP_SEASON - 1;
 const ARCHIVE_OLDEST_YEAR = 2010;
 let ARCHIVE_YEAR = ARCHIVE_DEFAULT_YEAR;
 
@@ -421,17 +421,17 @@ async function loadOpenF1Meetings() {
   const rSel = document.getElementById('selResultsRace');
   if (!rSel) return;
   
-  rSel.innerHTML = '<option value="" disabled selected>-- กำลังโหลดข้อมูลสนาม 2026 --</option>';
+  rSel.innerHTML = '<option value="" disabled selected>-- กำลังโหลดข้อมูลสนาม ' + APP_SEASON + ' --</option>';
   
   try {
         let meetings = null;
-    const cachedMeetings = sessionStorage.getItem('openF1_meetings_2026');
+    const cachedMeetings = sessionStorage.getItem('openF1_meetings_' + APP_SEASON);
     
     if (cachedMeetings) {
       meetings = JSON.parse(cachedMeetings);
     } else {
-      meetings = await fetchOpenF1Cached('https://api.openf1.org/v1/meetings?year=2026', 600000);
-      sessionStorage.setItem('openF1_meetings_2026', JSON.stringify(meetings));
+      meetings = await fetchOpenF1Cached('https://api.openf1.org/v1/meetings?year=' + APP_SEASON, 600000);
+      sessionStorage.setItem('openF1_meetings_' + APP_SEASON, JSON.stringify(meetings));
     }
 
     const now = new Date();
@@ -442,7 +442,7 @@ async function loadOpenF1Meetings() {
     });
     
     if (startedMeetings.length === 0) {
-      rSel.innerHTML = '<option value="" disabled selected>-- ยังไม่มีสนามที่ทำการแข่งขันในปี 2026 --</option>';
+      rSel.innerHTML = '<option value="" disabled selected>-- ยังไม่มีสนามที่ทำการแข่งขันในปี ' + APP_SEASON + ' --</option>';
       return;
     }
 

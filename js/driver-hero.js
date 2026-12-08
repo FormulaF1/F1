@@ -170,7 +170,7 @@ async function loadRecent7RacesHistory() {
     try {
       const ctrl1 = new AbortController();
       const t1 = setTimeout(() => ctrl1.abort(), 4000);
-      const headResp = await fetch("https://api.jolpi.ca/ergast/f1/2026/results.json?limit=1", { signal: ctrl1.signal }).finally(() => clearTimeout(t1));
+      const headResp = await fetch(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=1`, { signal: ctrl1.signal }).finally(() => clearTimeout(t1));
       if (headResp.ok) {
         const headJson = await headResp.json();
         const totalRows = parseInt(headJson?.MRData?.total || "0", 10);
@@ -184,7 +184,7 @@ async function loadRecent7RacesHistory() {
           const pages = await Promise.all(offsets.map(off => {
             const c = new AbortController();
             const tid = setTimeout(() => c.abort(), 4500);
-            return fetch(`https://api.jolpi.ca/ergast/f1/2026/results.json?limit=100&offset=${off}`, { signal: c.signal })
+            return fetch(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=100&offset=${off}`, { signal: c.signal })
               .then(r => r.ok ? r.json() : null)
               .catch(() => null)
               .finally(() => clearTimeout(tid));
@@ -258,8 +258,8 @@ async function loadRecent7RacesHistory() {
     if (labels.length === 0) {
       try {
         const [meetings, sessions] = await Promise.all([
-          fetchOpenF1Cached("https://api.openf1.org/v1/meetings?year=2026", 1800000).catch(() => []),
-          fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000)
+          fetchOpenF1Cached(`https://api.openf1.org/v1/meetings?year=${APP_SEASON}`, 1800000).catch(() => []),
+          fetchOpenF1Cached(`https://api.openf1.org/v1/sessions?year=${APP_SEASON}&session_name=Race`, 900000)
         ]);
 
         const meetingMap = {};

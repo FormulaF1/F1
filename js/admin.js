@@ -866,7 +866,7 @@ async function exportAdminPredictionsImage() {
 
     ctx.fillStyle = "#94a3b8";
     ctx.textAlign = "right";
-    ctx.fillText("F1 PREDICTOR 2026 • OFFICIAL PARC FERMÉ SHEET", totalW - padX - 20, footerY + 23);
+    ctx.fillText("F1 PREDICTOR " + APP_SEASON + " • OFFICIAL PARC FERMÉ SHEET", totalW - padX - 20, footerY + 23);
     ctx.restore();
 
     // 6. แสดงภาพตัวอย่างและดาวน์โหลด PNG

@@ -82,6 +82,9 @@ function updateRadioButtonVisibility() {
 }
 
 window.onload = function() {
+  // ป้ายปีบนหน้าจอทั้งหมดใช้ APP_SEASON จาก data-config.js
+  document.querySelectorAll('[data-season]').forEach(function(el) { el.textContent = String(APP_SEASON); });
+  document.title = '🏁 F1 PREDICTION LEAGUE ' + APP_SEASON;
   adminModalInstance = new bootstrap.Modal(document.getElementById('adminModal')); 
   statsModalInstance = new bootstrap.Modal(document.getElementById('statsModal')); 
   breakdownModalInstance = new bootstrap.Modal(document.getElementById('breakdownModal')); 
