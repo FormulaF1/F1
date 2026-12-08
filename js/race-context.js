@@ -342,6 +342,22 @@ function updatePredictCover(raceId) {
   wrap.style.display = src ? 'block' : 'none'; // ไม่มีภาพปก = ซ่อนกรอบ (เหมือนเดิม)
 }
 
+// ชื่อสนามแบบสั้นตาม CIRCUIT_INFO เช่น "Azerbaijan GP" (ใช้กับเมนูหน้า TELEMETRY ที่ไม่แยก Sprint)
+function getRaceGpLabel(r) {
+  const mainId = String((r && r.id) || '').replace(/-SPRINT$/i, '-MAIN');
+  const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[mainId]) || null;
+  return (info && info.gp) || getRaceShortName(r);
+}
+
+function buildWeekendOptionsHtml(selectedId) {
+  const races = (Array.isArray(globalRaces) ? globalRaces : []).filter(function(r) { return r.id.includes('-MAIN') || r.type === 'Main'; });
+  if (races.length === 0) return '<option value="">ยังไม่มีสนามในระบบ</option>';
+  return races.map(function(r) {
+    const label = getRaceFlagEmoji(r) + ' ' + getRaceGpLabel(r);
+    return '<option value="' + escapeHtml(r.id) + '"' + (r.id === selectedId ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+  }).join('');
+}
+
 function updateRaceContextChips() {
   const r = getRaceById(currentRaceContextId);
   const sprintTag = (r && isSprintRace(r)) ? '<span class="rcx-sprint">SPRINT</span>' : '';
@@ -352,13 +368,29 @@ function updateRaceContextChips() {
       '<span class="rcx-link-name">' + escapeHtml(getRaceShortName(r)) + '</span>' + sprintTag +
       '<i class="fa-solid fa-chevron-down rcx-caret"></i>'
     : '<span class="rcx-link-name">เลือกสนาม</span><i class="fa-solid fa-chevron-down rcx-caret"></i>';
-  document.querySelectorAll('.rcx-link-face').forEach(function(el) { el.innerHTML = linkHtml; });
+  document.querySelectorAll('.rcx-link:not(.rcx-weekend) .rcx-link-face').forEach(function(el) { el.innerHTML = linkHtml; });
 
   // เมนูเลือกสนามของเครื่อง (select โปร่งใสที่ทับปุ่มอยู่)
   const optsHtml = buildRaceContextOptionsHtml();
-  document.querySelectorAll('select.rcx-native').forEach(function(sel) {
+  document.querySelectorAll('.rcx-link:not(.rcx-weekend) select.rcx-native').forEach(function(sel) {
     sel.innerHTML = optsHtml;
     if (currentRaceContextId) sel.value = currentRaceContextId;
+  });
+
+  // หน้า TELEMETRY: เลือกเป็นสุดสัปดาห์ (ชื่อแบบ "Azerbaijan GP") ไม่แยก Sprint
+  const mainId = preferWeekendMain(currentRaceContextId);
+  const mainRace = getRaceById(mainId) || r;
+  const weekendFace = mainRace
+    ? buildFlagImgHtml(mainRace, 'rcx-link-flag') +
+      '<span class="rcx-link-name">' + escapeHtml(getRaceGpLabel(mainRace)) + '</span>' +
+      '<i class="fa-solid fa-chevron-down rcx-caret"></i>'
+    : linkHtml;
+  const weekendOpts = buildWeekendOptionsHtml(mainId);
+  document.querySelectorAll('.rcx-link.rcx-weekend').forEach(function(box) {
+    const face = box.querySelector('.rcx-link-face');
+    const sel = box.querySelector('select.rcx-native');
+    if (face) face.innerHTML = weekendFace;
+    if (sel) { sel.innerHTML = weekendOpts; if (mainId) sel.value = mainId; }
   });
 }
 

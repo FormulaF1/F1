@@ -145,7 +145,32 @@ function fillRaceCenterHero(raceId, race) {
 // 🗄️ RACE ARCHIVE: ผลปีที่แล้ว (2025) ของสนามเดียวกัน ดึงจาก Jolpica อัตโนมัติ
 // แท็บ RACE = รายชื่อผลแข่งแบบตารางคะแนน, แท็บ QUALIFYING = จำลองตำแหน่งรถตามช่วงห่างเวลา
 // =========================================================
-const ARCHIVE_YEAR = 2025;
+// ปีเริ่มต้น = ปีก่อนหน้าเสมอ (เช่น ปี 2027 จะดึงผลปี 2026) และเลือกปีอื่นได้จากปุ่มปีมุมขวา
+const ARCHIVE_DEFAULT_YEAR = new Date().getFullYear() - 1;
+const ARCHIVE_OLDEST_YEAR = 2010;
+let ARCHIVE_YEAR = ARCHIVE_DEFAULT_YEAR;
+
+function initArchiveYearPicker() {
+  const sel = document.getElementById('archiveYearSelect');
+  if (!sel || sel.options.length > 0) return;
+  let html = '';
+  for (let y = ARCHIVE_DEFAULT_YEAR; y >= ARCHIVE_OLDEST_YEAR; y--) html += '<option value="' + y + '">' + y + '</option>';
+  sel.innerHTML = html;
+  sel.value = String(ARCHIVE_YEAR);
+  const label = document.getElementById('archiveYearLabel');
+  if (label) label.textContent = String(ARCHIVE_YEAR);
+}
+
+function onArchiveYearChange(sel) {
+  triggerHaptic();
+  sel.blur();
+  const y = parseInt(sel.value, 10);
+  if (!y || y === ARCHIVE_YEAR) return;
+  ARCHIVE_YEAR = y;
+  const label = document.getElementById('archiveYearLabel');
+  if (label) label.textContent = String(y);
+  on2025RaceChange();
+}
 let archiveRequestToken = 0;
 let currentArchiveData = null;   // { gpName, raceName, results:[], quali:[] }
 let archiveShowAll = false;
@@ -157,13 +182,13 @@ function archiveRoundForRace(raceId) {
   return { mainId: mainId, round: idx >= 0 ? String(idx + 1) : String(parseInt((mainId.match(/R(\d+)/i) || [])[1] || '', 10) || '') };
 }
 
-async function loadArchiveSeasonSchedule() {
-  const key = 'f1_jolpica_schedule_' + ARCHIVE_YEAR;
+async function loadArchiveSeasonSchedule(year) {
+  const key = 'f1_jolpica_schedule_' + year;
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
     if (saved && Array.isArray(saved.races) && saved.races.length > 0) return saved.races;
   } catch (e) {}
-  const json = await fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/' + ARCHIVE_YEAR + '.json?limit=100');
+  const json = await fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/' + year + '.json?limit=100');
   const races = json?.MRData?.RaceTable?.Races || [];
   if (races.length > 0) { try { localStorage.setItem(key, JSON.stringify({ races: races })); } catch (e) {} }
   return races;
@@ -171,27 +196,29 @@ async function loadArchiveSeasonSchedule() {
 
 // หาสนามเดียวกันของปีที่แล้วจาก circuitId (ถ้าเป็นสนามใหม่ เช่น Madrid จะไม่มีข้อมูล)
 async function loadArchiveData(round) {
+  const year = ARCHIVE_YEAR;
   const sched26 = typeof loadJolpica2026FullSchedule === 'function' ? await loadJolpica2026FullSchedule() : [];
   const r26 = (sched26 || []).find(function(r) { return String(r.round) === String(round); });
   const circuitId = r26?.Circuit?.circuitId;
   if (!circuitId) return null;
 
-  const cacheKey = 'f1_archive_' + ARCHIVE_YEAR + '_' + circuitId;
+  const cacheKey = 'f1_archive_' + year + '_' + circuitId;
   try {
     const saved = JSON.parse(localStorage.getItem(cacheKey) || 'null');
     if (saved && (saved.results.length > 0 || saved.quali.length > 0)) return saved;
   } catch (e) {}
 
-  const sched25 = await loadArchiveSeasonSchedule();
+  const sched25 = await loadArchiveSeasonSchedule(year);
   const r25 = sched25.find(function(r) { return r?.Circuit?.circuitId === circuitId; });
   if (!r25) return { none: true };
 
-  const base = 'https://api.jolpi.ca/ergast/f1/' + ARCHIVE_YEAR + '/' + r25.round + '/';
+  const base = 'https://api.jolpi.ca/ergast/f1/' + year + '/' + r25.round + '/';
   const [resJson, qJson] = await Promise.all([
     fetchJolpicaCached(base + 'results.json?limit=30').catch(function() { return null; }),
     fetchJolpicaCached(base + 'qualifying.json?limit=30').catch(function() { return null; })
   ]);
   const data = {
+    year: year,
     raceName: r25.raceName,
     results: resJson?.MRData?.RaceTable?.Races?.[0]?.Results || [],
     quali: qJson?.MRData?.RaceTable?.Races?.[0]?.QualifyingResults || []
@@ -248,7 +275,7 @@ function renderArchiveList(data, mode) {
   } else if (lead.heroImg) {
     visual = '<div class="ar-race-hero"><img src="' + lead.heroImg + '" alt="" decoding="async"></div>';
   }
-  const gpTitle = escapeHtml((data.gpName || data.raceName) + ' ' + ARCHIVE_YEAR);
+  const gpTitle = escapeHtml((data.gpName || data.raceName) + ' ' + (data.year || ARCHIVE_YEAR));
   const shown = archiveShowAll ? rows : rows.slice(0, 10);
 
   const qBest = function(q) { return parseLapTimeSec(q.Q3) || parseLapTimeSec(q.Q2) || parseLapTimeSec(q.Q1); };
@@ -297,7 +324,8 @@ function renderArchiveView() {
   if (!view) return;
 
   const m = currentArchiveMedia || {};
-  const hasImg = !!(m[currentArchiveMode] && String(m[currentArchiveMode]).trim() !== '');
+  // รูปผลการแข่งขันที่อัปโหลดไว้ในชีตเป็นของปี 2025 เท่านั้น
+  const hasImg = ARCHIVE_YEAR === 2025 && !!(m[currentArchiveMode] && String(m[currentArchiveMode]).trim() !== '');
   if (imgRow) imgRow.style.display = hasImg ? '' : 'none';
   const imgSub = document.getElementById('archiveImageRowSub');
   if (imgSub) imgSub.textContent = currentArchiveMode === 'quali2025' ? 'Qualifying classification' : 'Official race classification';
@@ -313,7 +341,7 @@ function renderArchiveView() {
   if (emptyState) {
     emptyState.style.display = (!html && !hasImg) ? 'block' : 'none';
     const txt = document.getElementById('archiveEmptyText');
-    if (txt) txt.textContent = (data && data.none) ? 'สนามนี้ไม่ได้จัดแข่งในปี ' + ARCHIVE_YEAR : 'ยังโหลดผลการแข่งขันปีที่แล้วไม่ได้ ลองรีเฟรชอีกครั้ง';
+    if (txt) txt.textContent = (data && data.none) ? 'สนามนี้ไม่ได้จัดแข่งในปี ' + ARCHIVE_YEAR : 'ยังโหลดผลการแข่งขันปี ' + ARCHIVE_YEAR + ' ไม่ได้ ลองรีเฟรชอีกครั้ง';
   }
 }
 
@@ -329,7 +357,9 @@ function on2025RaceChange() {
   const ar = archiveRoundForRace(raceId);
   const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[ar.mainId]) || {};
   const sub = document.getElementById('archiveSubtitle');
-  if (sub) sub.textContent = (info.gp ? info.gp + ' ' + ARCHIVE_YEAR + ' · ' : '') + 'ผลการแข่งขันปีที่แล้วของสนามนี้';
+  initArchiveYearPicker();
+  if (sub) sub.textContent = (info.gp ? info.gp + ' ' + ARCHIVE_YEAR + ' · ' : '') +
+    (ARCHIVE_YEAR === ARCHIVE_DEFAULT_YEAR ? 'ผลการแข่งขันปีที่แล้วของสนามนี้' : 'ผลการแข่งขันปี ' + ARCHIVE_YEAR + ' ของสนามนี้');
 
   const token = ++archiveRequestToken;
   currentArchiveData = 'loading';
