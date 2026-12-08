@@ -172,10 +172,6 @@ const TEAM_CARS = {
   "Cadillac": "assets/teams/cars/cadilac.webp"
 };
 
-// รูปรถมุมมองจากด้านบน (หัวรถชี้ลง พื้นหลังโปร่งใส) ใช้ในส่วนหัวแท็บ QUALIFYING ของ RACE ARCHIVE
-// ถ้ายังไม่มีรูปของทีมไหน แอปจะวาดรถสีทีมให้อัตโนมัติ — เพิ่มรูปได้ เช่น "Mercedes": "assets/teams/cars-top/mercedes.webp"
-const TEAM_CARS_TOP = {};
-
 const DEFAULT_DRIVER_IMG = "https://cdn-icons-png.flaticon.com/512/1995/1995470.png";
 
 const STANDINGS_TEAM_LOGOS = {

@@ -235,51 +235,16 @@ function archiveRaceValue(r, i) {
   return { val: 'DNF', lbl: 'STATUS' };
 }
 
-// รถ F1 มุมมองจากด้านบน (หัวรถชี้ลง) สีตามทีม ใช้แทนรูปจริงจนกว่าจะมีรูปใน TEAM_CARS_TOP
-function archiveTopCarSvg(color) {
-  const c = color || '#888';
-  return '<svg viewBox="0 0 200 460" aria-hidden="true">' +
-    '<defs>' +
-      '<linearGradient id="arBody" x1="0" x2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/><stop offset=".5" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity=".55"/></linearGradient>' +
-      '<linearGradient id="arTyre" x1="0" x2="1"><stop offset="0" stop-color="#0a0a0a"/><stop offset=".5" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>' +
-    '</defs>' +
-    // ปีกหลัง
-    '<rect x="38" y="8" width="124" height="30" rx="4" fill="#151515"/>' +
-    '<rect x="44" y="12" width="112" height="10" rx="2" fill="' + c + '"/>' +
-    '<rect x="44" y="25" width="112" height="8" rx="2" fill="#2b2b2b"/>' +
-    '<rect x="36" y="6" width="6" height="40" rx="2" fill="#0d0d0d"/><rect x="158" y="6" width="6" height="40" rx="2" fill="#0d0d0d"/>' +
-    // ยางหลัง + ช่วงล่าง
-    '<path d="M58 78 L88 90 M58 110 L88 100 M142 78 L112 90 M142 110 L112 100" stroke="#1d1d1d" stroke-width="4"/>' +
-    '<rect x="18" y="50" width="42" height="86" rx="12" fill="url(#arTyre)"/><rect x="140" y="50" width="42" height="86" rx="12" fill="url(#arTyre)"/>' +
-    '<path d="M22 62h34M22 74h34M22 86h34M22 98h34M22 110h34M22 122h34M144 62h34M144 74h34M144 86h34M144 98h34M144 110h34M144 122h34" stroke="#3a3a3a" stroke-width="1.2"/>' +
-    // ตัวถัง (ฝาครอบเครื่อง → ไซด์พอด → ห้องคนขับ → จมูก)
-    '<path d="M86 40 H114 L120 120 Q150 150 152 200 L150 262 Q146 286 126 296 L118 300 L112 392 Q108 420 100 432 Q92 420 88 392 L82 300 L74 296 Q54 286 50 262 L48 200 Q50 150 80 120 Z" fill="url(#arBody)"/>' +
-    '<path d="M100 42 V250" stroke="rgba(255,255,255,.35)" stroke-width="2"/>' +
-    '<path d="M60 200 Q62 160 84 140 M140 200 Q138 160 116 140" stroke="rgba(0,0,0,.35)" stroke-width="3" fill="none"/>' +
-    '<path d="M56 250 Q70 270 86 274 M144 250 Q130 270 114 274" stroke="rgba(0,0,0,.4)" stroke-width="3" fill="none"/>' +
-    // ช่องอากาศ + ห้องคนขับ + halo
-    '<ellipse cx="100" cy="214" rx="9" ry="12" fill="#0b0b0b"/>' +
-    '<path d="M84 238 Q100 228 116 238 L114 286 Q100 296 86 286 Z" fill="#0c0c0c"/>' +
-    '<circle cx="100" cy="254" r="9" fill="' + c + '" stroke="#000" stroke-width="2"/>' +
-    '<path d="M82 236 Q100 222 118 236 M100 226 V292" stroke="#1a1a1a" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-    // ยางหน้า + ปีกหน้า
-    '<path d="M60 350 L90 340 M60 372 L90 362 M140 350 L110 340 M140 372 L110 362" stroke="#1d1d1d" stroke-width="4"/>' +
-    '<rect x="22" y="320" width="38" height="78" rx="11" fill="url(#arTyre)"/><rect x="140" y="320" width="38" height="78" rx="11" fill="url(#arTyre)"/>' +
-    '<path d="M30 420 Q100 404 170 420 L170 440 Q100 428 30 440 Z" fill="' + c + '"/>' +
-    '<rect x="26" y="414" width="8" height="34" rx="2" fill="#0d0d0d"/><rect x="166" y="414" width="8" height="34" rx="2" fill="#0d0d0d"/>' +
-  '</svg>';
-}
-
 function renderArchiveList(data, mode) {
   const isQuali = mode === 'quali2025';
   const rows = isQuali ? (data.quali || []) : (data.results || []);
   if (rows.length === 0) return '';
   const lead = archiveDriverMeta(rows[0]);
-  // QUALIFYING: รถมุมบนครึ่งคัน (รูปจาก TEAM_CARS_TOP ถ้ามี ไม่งั้นวาดเป็น SVG สีทีม) · RACE: รูปผู้ชนะ
-  const topImg = (typeof TEAM_CARS_TOP !== 'undefined' && TEAM_CARS_TOP[lead.team]) || '';
+  // QUALIFYING: รถมุมบนของทีมคนได้โพล (TOP_DOWN_CARS หัวรถชี้ขึ้น) แสดงครึ่งคัน · RACE: รูปผู้ชนะ
+  const topImg = (typeof TOP_DOWN_CARS !== 'undefined' && TOP_DOWN_CARS[lead.team]) || '';
   let visual = '';
   if (isQuali) {
-    visual = '<div class="ar-head-car">' + (topImg ? '<img src="' + topImg + '" alt="" decoding="async">' : archiveTopCarSvg(lead.color)) + '</div>';
+    if (topImg) visual = '<div class="ar-head-car"><img src="' + topImg + '" alt="" decoding="async"></div>';
   } else if (lead.heroImg) {
     visual = '<div class="ar-race-hero"><img src="' + lead.heroImg + '" alt="" decoding="async"></div>';
   }
