@@ -495,58 +495,25 @@
             <img id="rcTrack3d" class="wt-track3d" src="" alt="" decoding="async">
           </div>
 
-          <!-- ผลการแข่งขัน 3 อันดับแรก (แสดงเฉพาะสนามที่แข่งจบแล้ว) -->
-          <div class="sch-podium wt-podium" id="rcPodium"></div>
+          <!-- ยาง Pirelli, แชมป์ 3 ปีย้อนหลัง, อัตราต่อรอง (ต่อจาก Elevation) -->
+          <div class="rc-extra">
+            <div class="rc-tyres-wrap" id="rcTyresRow">
+              <div class="wt-stat-lbl rc-extra-lbl">Pirelli Tyre Compounds</div>
+              <div class="rc-tyres" id="rcTires"></div>
+            </div>
+            <div class="wt-stat" id="rcWinnersRow">
+              <svg class="wt-stat-ic" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6"/><path d="M12 14v3.5M8.5 20.5h7M9.5 20.5l.6-3h3.8l.6 3"/></svg>
+              <div><div class="wt-stat-val" id="rcPrevWinners">-</div><div class="wt-stat-lbl">Previous Winners (Last 3 Years)</div></div>
+            </div>
+            <a href="#" target="_blank" id="rcExtLinkBtn" class="wt-stat rc-odds-stat">
+              <svg class="wt-stat-ic" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M5 16l4.5-5 3.5 3 6-7"/><path d="M15 7h4v4"/></svg>
+              <div class="flex-grow-1"><div class="wt-stat-val">Race Odds</div><div class="wt-stat-lbl">Live betting odds</div></div>
+              <span class="rc-odds-go">View <i class="fa-solid fa-chevron-right ms-1"></i></span>
+            </a>
           </div>
 
-          <div class="rc-specs">
-            <h6 class="rc-sec-title"><i class="fa-solid fa-microchip text-danger me-2"></i>CIRCUIT TELEMETRY &amp; SPECS</h6>
-              <div class="spec-list">
-                <div class="spec-row tint-red">
-                  <div class="spec-label">
-                    <i class="fa-solid fa-road text-danger spec-icon"></i>
-                    <span>ประเภทแทร็ก</span>
-                  </div>
-                  <div class="spec-val" id="rcTrackType">-</div>
-                </div>
-
-                <div class="spec-row">
-                  <div class="spec-label">
-                    <img src="assets/ui/tire.webp" class="spec-tire-icon" alt="Tire">
-                    <span>ยาง PIRELLI</span>
-                  </div>
-                  <div class="spec-val" id="rcTires">-</div>
-                </div>
-
-                <div class="spec-row tint-blue">
-                  <div class="spec-label">
-                    <i class="fa-solid fa-triangle-exclamation text-info spec-icon"></i>
-                    <span>โอกาสเกิด Safety Car</span>
-                  </div>
-                  <div class="spec-val" id="rcSafetyCar">-</div>
-                </div>
-
-                <div class="spec-row">
-                  <div class="spec-label">
-                    <i class="fa-solid fa-cloud-sun text-success spec-icon"></i>
-                    <span>พยากรณ์อากาศ</span>
-                  </div>
-                  <div class="spec-val weather-icon-animated" id="rcWeather">-</div>
-                </div>
-
-                <div class="spec-row tint-gold">
-                  <div class="spec-label">
-                    <i class="fa-solid fa-trophy text-warning spec-icon"></i>
-                    <span>แชมป์ 3 ปีย้อนหลัง</span>
-                  </div>
-                  <div class="spec-val text-warning" id="rcPrevWinners">-</div>
-                </div>
-              </div>
-
-              <div class="utc-keynote-box">
-                <i class="fa-solid fa-lightbulb text-warning me-2"></i>
-                <span id="rcKeyNote">-</span>
-              </div>
+          <!-- ผลการแข่งขัน 3 อันดับแรก (แสดงเฉพาะสนามที่แข่งจบแล้ว) -->
+          <div class="sch-podium wt-podium" id="rcPodium"></div>
           </div>
 
           <!-- LAP TELEMETRY: เวลาเร็วสุดแต่ละเซกเตอร์ + Speed Trap + Ideal Lap (ข้อมูลจาก OpenF1) -->
@@ -588,16 +555,6 @@
             </div>
           </div>
 
-          <div class="mb-3" id="rcExtLinkArea">
-            <a href="#" target="_blank" id="rcExtLinkBtn" class="rc-odds-row">
-              <i class="fa-solid fa-chart-line rc-odds-ic"></i>
-              <span class="rc-odds-text">
-                <span class="rc-odds-title">อัตราต่อรองการแข่งขัน</span>
-                <span class="rc-odds-sub">Race betting odds</span>
-              </span>
-              <span class="rc-odds-cta">เปิดดูราคา <i class="fa-solid fa-chevron-right ms-1"></i></span>
-            </a>
-          </div>
 
                     <div id="practiceSectionWrapper" class="mb-4" style="display: none;">
             <h2 class="rc-sec-title"><i class="fa-solid fa-car-side me-2"></i>PRACTICE SESSIONS</h2>
