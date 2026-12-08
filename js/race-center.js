@@ -113,73 +113,267 @@ function fillRaceCenterHero(raceId, race) {
   });
 }
 
+// =========================================================
+// 🗄️ RACE ARCHIVE: ผลปีที่แล้ว (2025) ของสนามเดียวกัน ดึงจาก Jolpica อัตโนมัติ
+// แท็บ RACE = รายชื่อผลแข่งแบบตารางคะแนน, แท็บ QUALIFYING = จำลองตำแหน่งรถตามช่วงห่างเวลา
+// =========================================================
+const ARCHIVE_YEAR = 2025;
+let archiveRequestToken = 0;
+let currentArchiveData = null;   // { gpName, raceName, results:[], quali:[] }
+let archiveShowAllRace = false;
+
+function archiveRoundForRace(raceId) {
+  const mainId = String(raceId || '').replace(/-SPRINT$/i, '-MAIN');
+  const mainRaces = (globalRaces || []).filter(function(r) { return r.id.includes('-MAIN') || r.type === 'Main'; });
+  const idx = mainRaces.findIndex(function(r) { return r.id === mainId; });
+  return { mainId: mainId, round: idx >= 0 ? String(idx + 1) : String(parseInt((mainId.match(/R(\d+)/i) || [])[1] || '', 10) || '') };
+}
+
+async function loadArchiveSeasonSchedule() {
+  const key = 'f1_jolpica_schedule_' + ARCHIVE_YEAR;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (saved && Array.isArray(saved.races) && saved.races.length > 0) return saved.races;
+  } catch (e) {}
+  const json = await fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/' + ARCHIVE_YEAR + '.json?limit=100');
+  const races = json?.MRData?.RaceTable?.Races || [];
+  if (races.length > 0) { try { localStorage.setItem(key, JSON.stringify({ races: races })); } catch (e) {} }
+  return races;
+}
+
+// หาสนามเดียวกันของปีที่แล้วจาก circuitId (ถ้าเป็นสนามใหม่ เช่น Madrid จะไม่มีข้อมูล)
+async function loadArchiveData(round) {
+  const sched26 = typeof loadJolpica2026FullSchedule === 'function' ? await loadJolpica2026FullSchedule() : [];
+  const r26 = (sched26 || []).find(function(r) { return String(r.round) === String(round); });
+  const circuitId = r26?.Circuit?.circuitId;
+  if (!circuitId) return null;
+
+  const cacheKey = 'f1_archive_' + ARCHIVE_YEAR + '_' + circuitId;
+  try {
+    const saved = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (saved && (saved.results.length > 0 || saved.quali.length > 0)) return saved;
+  } catch (e) {}
+
+  const sched25 = await loadArchiveSeasonSchedule();
+  const r25 = sched25.find(function(r) { return r?.Circuit?.circuitId === circuitId; });
+  if (!r25) return { none: true };
+
+  const base = 'https://api.jolpi.ca/ergast/f1/' + ARCHIVE_YEAR + '/' + r25.round + '/';
+  const [resJson, qJson] = await Promise.all([
+    fetchJolpicaCached(base + 'results.json?limit=30').catch(function() { return null; }),
+    fetchJolpicaCached(base + 'qualifying.json?limit=30').catch(function() { return null; })
+  ]);
+  const data = {
+    raceName: r25.raceName,
+    results: resJson?.MRData?.RaceTable?.Races?.[0]?.Results || [],
+    quali: qJson?.MRData?.RaceTable?.Races?.[0]?.QualifyingResults || []
+  };
+  if (data.results.length > 0 && data.quali.length > 0) {
+    try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (e) {}
+  }
+  return data;
+}
+
+function archiveDriverMeta(entry) {
+  const team = typeof mapErgastTeamToApp === 'function' ? mapErgastTeamToApp(entry.Constructor?.name, entry.Constructor?.constructorId) : (entry.Constructor?.name || '');
+  const appName = typeof mapErgastDriverToApp === 'function' ? mapErgastDriverToApp(entry.Driver) : '';
+  const info = (typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[appName]) || null;
+  return {
+    code: entry.Driver?.code || String(entry.Driver?.familyName || '').slice(0, 3).toUpperCase(),
+    fullName: ((entry.Driver?.givenName || '') + ' ' + (entry.Driver?.familyName || '')).trim(),
+    team: team,
+    teamLabel: entry.Constructor?.name || team,
+    color: (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[team]) || '#888888',
+    logo: (typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[team]) || '',
+    heroImg: info ? (info.heroImg || info.img || '') : ''
+  };
+}
+
+function parseLapTimeSec(t) {
+  if (!t) return null;
+  const parts = String(t).split(':');
+  const sec = parts.length === 2 ? (parseFloat(parts[0]) * 60 + parseFloat(parts[1])) : parseFloat(parts[0]);
+  return isNaN(sec) ? null : sec;
+}
+
+// ---------- แท็บ RACE ----------
+function renderArchiveRace(data) {
+  const rows = data.results || [];
+  if (rows.length === 0) return '';
+  const winner = archiveDriverMeta(rows[0]);
+  const gpTitle = escapeHtml((data.gpName || data.raceName) + ' ' + ARCHIVE_YEAR);
+  const shown = archiveShowAllRace ? rows : rows.slice(0, 10);
+
+  const statusText = function(r) {
+    if (r.Time && r.Time.time) return r.Time.time;
+    const st = String(r.status || '');
+    if (/^\+\d+ Laps?$/i.test(st) || /^Lapped$/i.test(st)) return st === 'Lapped' ? '+1 Lap' : st;
+    if (/disqualified/i.test(st)) return 'DSQ';
+    if (/did not start|withdrew/i.test(st)) return 'DNS';
+    return 'DNF';
+  };
+
+  let html = '<div class="ar-race" style="--tc:' + winner.color + ';">' +
+    '<div class="ar-race-head">' +
+      '<div class="ar-race-title">' + gpTitle + '</div>' +
+      (winner.heroImg ? '<img class="ar-race-hero" src="' + winner.heroImg + '" alt="" decoding="async">' : '') +
+    '</div><div class="ar-rows">';
+  shown.forEach(function(r, i) {
+    const d = archiveDriverMeta(r);
+    const val = statusText(r);
+    const lbl = i === 0 ? 'TIME' : (r.Time && r.Time.time ? 'GAP' : (/Lap/.test(val) ? 'LAPPED' : 'STATUS'));
+    html += '<div class="ar-row">' +
+      '<span class="ar-pos">' + String(r.position || i + 1).padStart(2, '0') + '</span>' +
+      '<span class="ar-name"><b>' + escapeHtml(d.fullName) + '</b><span style="color:' + d.color + ';">' + escapeHtml(d.teamLabel) + '</span></span>' +
+      '<span class="ar-val"><b>' + escapeHtml(val) + '</b><small>' + lbl + '</small></span>' +
+    '</div>';
+  });
+  html += '</div>';
+  if (rows.length > 10) {
+    html += '<button type="button" class="ar-more" onclick="toggleArchiveRaceAll()">' +
+      (archiveShowAllRace ? 'แสดงเฉพาะ 10 อันดับแรก <i class="fa-solid fa-chevron-up ms-1"></i>' : 'แสดงทั้งหมด ' + rows.length + ' คัน <i class="fa-solid fa-chevron-down ms-1"></i>') +
+      '</button>';
+  }
+  return html + '</div>';
+}
+
+function toggleArchiveRaceAll() {
+  triggerHaptic();
+  archiveShowAllRace = !archiveShowAllRace;
+  renderArchiveView();
+}
+
+// ---------- แท็บ QUALIFYING: จำลองตำแหน่งรถบนแทร็กตามช่วงห่างเวลา ----------
+function archiveCarSvg(color) {
+  return '<svg class="ar-car" viewBox="0 0 24 56" aria-hidden="true">' +
+    '<rect x="1" y="2" width="22" height="5" rx="1.5" fill="' + color + '"/>' +
+    '<rect x="2" y="9" width="5" height="9" rx="2" fill="#111"/><rect x="17" y="9" width="5" height="9" rx="2" fill="#111"/>' +
+    '<path d="M10.5 3h3l1 14h3.5l1.5 9-1.5 14h-3l-.5 6h-5l-.5-6h-3L5.5 26 7 17h3.5z" fill="' + color + '"/>' +
+    '<ellipse cx="12" cy="25" rx="2.4" ry="3.2" fill="#0b0b0b"/>' +
+    '<rect x="1.5" y="36" width="5.5" height="10" rx="2" fill="#111"/><rect x="17" y="36" width="5.5" height="10" rx="2" fill="#111"/>' +
+    '<rect x="3" y="48" width="18" height="6" rx="1.5" fill="' + color + '"/>' +
+    '<rect x="3" y="48" width="18" height="2" fill="rgba(0,0,0,.35)"/>' +
+  '</svg>';
+}
+
+function renderArchiveQuali(data) {
+  const all = data.quali || [];
+  if (all.length === 0) return '';
+  const best = function(q) { return parseLapTimeSec(q.Q3) || parseLapTimeSec(q.Q2) || parseLapTimeSec(q.Q1); };
+  const top = all.slice(0, 10).map(function(q) { return { q: q, t: best(q), d: archiveDriverMeta(q) }; }).filter(function(x) { return x.t; });
+  if (top.length === 0) return '';
+  const pole = top[0].t;
+
+  // ตำแหน่งแนวตั้ง: ห่างจากโพลตามเวลาจริง แต่บังคับระยะขั้นต่ำไม่ให้ป้ายชื่อทับกัน แล้วย่อให้พอดีกรอบ
+  const H = 600, POLE_Y = 430, TOP_Y = 46, AVAIL = POLE_Y - TOP_Y;
+  const maxGap = Math.max(0.05, top[top.length - 1].t - pole);
+  const scale = AVAIL / maxGap;
+  const off = [];
+  top.forEach(function(x, i) {
+    let v = (x.t - pole) * scale;
+    if (i > 0) v = Math.max(v, off[i - 1] + 26);
+    if (i > 1) v = Math.max(v, off[i - 2] + 62);
+    off.push(v);
+  });
+  const k = off[off.length - 1] > AVAIL ? AVAIL / off[off.length - 1] : 1;
+
+  let cars = '';
+  top.forEach(function(x, i) {
+    const y = POLE_Y - off[i] * k;
+    const right = i % 2 === 0; // โพลอยู่เลนขวา สลับซ้าย-ขวาแบบกริดสตาร์ท
+    const gapTxt = i === 0 ? x.q.Q3 || x.q.Q2 || x.q.Q1 : '+' + (x.t - pole).toFixed(3);
+    cars += '<div class="ar-qcar ' + (right ? 'is-right' : 'is-left') + '" style="top:' + y.toFixed(1) + 'px;">' +
+      archiveCarSvg(x.d.color) +
+      '<div class="ar-qtag">' +
+        '<div class="ar-qtag-top"><span class="ar-qlogo" style="--lc:' + x.d.color + ';">' +
+          (x.d.logo ? '<img src="' + x.d.logo + '" alt="">' : '') + '</span><b>' + escapeHtml(x.d.code) + '</b></div>' +
+        '<div class="ar-qgap">' + escapeHtml(gapTxt) + '</div>' +
+      '</div>' +
+    '</div>';
+  });
+
+  const list = all.slice(0, 20).map(function(q, i) {
+    const d = archiveDriverMeta(q);
+    const t = best(q);
+    return '<div class="ar-row ar-row-sm"><span class="ar-pos">' + String(q.position || i + 1).padStart(2, '0') + '</span>' +
+      '<span class="ar-name"><b>' + escapeHtml(d.fullName) + '</b><span style="color:' + d.color + ';">' + escapeHtml(d.teamLabel) + '</span></span>' +
+      '<span class="ar-val"><b>' + escapeHtml(i === 0 ? (q.Q3 || q.Q2 || q.Q1 || '-') : (t ? '+' + (t - pole).toFixed(3) : '-')) + '</b><small>' + (q.Q3 ? 'Q3' : (q.Q2 ? 'Q2' : 'Q1')) + '</small></span></div>';
+  }).join('');
+
+  return '<div class="ar-quali">' +
+    '<div class="ar-track" style="height:' + H + 'px;">' +
+      '<div class="ar-grid-line" style="top:' + (POLE_Y + 40) + 'px;"></div>' +
+      cars +
+      '<div class="ar-qtitle"><b>QUALIFYING GAPS</b><span>' + escapeHtml(String(data.raceName || '').toUpperCase() + ' ' + ARCHIVE_YEAR) + '</span></div>' +
+    '</div>' +
+    '<details class="ar-qlist"><summary>อันดับควอลิฟายทั้งหมด <i class="fa-solid fa-chevron-down ms-1"></i></summary>' + list + '</details>' +
+  '</div>';
+}
+
+function renderArchiveView() {
+  const view = document.getElementById('archiveDataView');
+  const emptyState = document.getElementById('archiveEmptyState');
+  const imgRow = document.getElementById('archiveImageRow');
+  if (!view) return;
+
+  const m = currentArchiveMedia || {};
+  const hasImg = !!(m[currentArchiveMode] && String(m[currentArchiveMode]).trim() !== '');
+  if (imgRow) imgRow.style.display = hasImg ? '' : 'none';
+  const imgSub = document.getElementById('archiveImageRowSub');
+  if (imgSub) imgSub.textContent = currentArchiveMode === 'quali2025' ? 'Qualifying classification' : 'Official race classification';
+
+  if (currentArchiveData === 'loading') {
+    view.innerHTML = '<div class="ar-loading"><i class="fa-solid fa-spinner fa-spin me-2"></i>กำลังโหลดผลปี ' + ARCHIVE_YEAR + '...</div>';
+    if (emptyState) emptyState.style.display = 'none';
+    return;
+  }
+  const data = currentArchiveData && typeof currentArchiveData === 'object' ? currentArchiveData : null;
+  const html = data ? (currentArchiveMode === 'quali2025' ? renderArchiveQuali(data) : renderArchiveRace(data)) : '';
+  view.innerHTML = html;
+  if (emptyState) {
+    emptyState.style.display = (!html && !hasImg) ? 'block' : 'none';
+    const txt = document.getElementById('archiveEmptyText');
+    if (txt) txt.textContent = (data && data.none) ? 'สนามนี้ไม่ได้จัดแข่งในปี ' + ARCHIVE_YEAR : 'ยังโหลดผลการแข่งขันปีที่แล้วไม่ได้ ลองรีเฟรชอีกครั้ง';
+  }
+}
+
 function on2025RaceChange() {
-  const raceId = document.getElementById('sel2025Race').value; 
-  const currentRace = globalRaces.find(function(r) { return r.id === raceId; }); 
+  const raceId = document.getElementById('sel2025Race').value;
+  const currentRace = globalRaces.find(function(r) { return r.id === raceId; });
   const container = document.getElementById('content2025');
   if (!currentRace) { container.style.display = 'none'; return; }
-  container.style.display = 'block'; 
+  container.style.display = 'block';
   currentArchiveMedia = currentRace.media || null;
-  const m = currentArchiveMedia || {};
+  archiveShowAllRace = false;
 
-  const dotQuali = document.getElementById('dotQuali2025');
-  const dotRace = document.getElementById('dotRace2025');
-  const hasQuali = !!(m.quali2025 && m.quali2025.trim() !== "");
-  const hasRace = !!(m.race2025 && m.race2025.trim() !== "");
+  const ar = archiveRoundForRace(raceId);
+  const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[ar.mainId]) || {};
+  const sub = document.getElementById('archiveSubtitle');
+  if (sub) sub.textContent = (info.gp ? info.gp + ' ' + ARCHIVE_YEAR + ' · ' : '') + 'ผลการแข่งขันปีที่แล้วของสนามนี้';
 
-  if (dotQuali) dotQuali.className = hasQuali ? 'seg-dot ready' : 'seg-dot';
-  if (dotRace) dotRace.className = hasRace ? 'seg-dot ready' : 'seg-dot';
-
-  if (currentArchiveMode === 'quali2025' && !hasQuali && hasRace) {
-    currentArchiveMode = 'race2025';
-  } else if (currentArchiveMode === 'race2025' && !hasRace && hasQuali) {
-    currentArchiveMode = 'quali2025';
-  }
-
+  const token = ++archiveRequestToken;
+  currentArchiveData = 'loading';
   switchArchiveMode(currentArchiveMode, true);
+  loadArchiveData(ar.round).then(function(data) {
+    if (token !== archiveRequestToken) return;
+    currentArchiveData = data ? Object.assign({ gpName: info.gp }, data) : null;
+    renderArchiveView();
+  }).catch(function(e) {
+    if (token !== archiveRequestToken) return;
+    console.warn('Archive load failed:', e && e.message);
+    currentArchiveData = null;
+    renderArchiveView();
+  });
 }
 
 function switchArchiveMode(mode, skipHaptic) {
   if (!skipHaptic) triggerHaptic();
   currentArchiveMode = mode;
-
   const btnQuali = document.getElementById('segBtnQuali');
   const btnRace = document.getElementById('segBtnRace');
-  const headerTitle = document.getElementById('archiveHeaderTitle');
-  const mainImg = document.getElementById('archiveMainImg');
-  const badge = document.getElementById('archiveFloatingBadge');
-  const emptyState = document.getElementById('archiveEmptyState');
-
-  if (mode === 'quali2025') {
-    if (btnQuali) btnQuali.className = 'archive-seg-btn active-quali';
-    if (btnRace) btnRace.className = 'archive-seg-btn';
-    if (headerTitle) headerTitle.innerHTML = '<i class="fa-solid fa-stopwatch text-info me-2"></i>QUALIFYING CLASSIFICATION';
-  } else {
-    if (btnQuali) btnQuali.className = 'archive-seg-btn';
-    if (btnRace) btnRace.className = 'archive-seg-btn active-race';
-    if (headerTitle) headerTitle.innerHTML = '<i class="fa-solid fa-flag-checkered text-warning me-2"></i>OFFICIAL RACE CLASSIFICATION';
-  }
-
-    const m = currentArchiveMedia || {};
-  const imgUrl = m[mode];
-
-  if (imgUrl && imgUrl.trim() !== "") {
-    if (mainImg) {
-      mainImg.style.opacity = '0.3';
-      mainImg.src = getDriveDirectLink(imgUrl);
-      mainImg.style.display = 'block';
-      setTimeout(function() { mainImg.style.opacity = '1'; }, 50);
-    }
-    if (badge) badge.style.display = 'block';
-    if (emptyState) emptyState.style.display = 'none';
-  } else {
-    if (mainImg) {
-      mainImg.src = '';
-      mainImg.style.display = 'none';
-    }
-    if (badge) badge.style.display = 'none';
-    if (emptyState) emptyState.style.display = 'block';
-  }
+  if (btnQuali) btnQuali.className = 'archive-seg-btn' + (mode === 'quali2025' ? ' active-quali' : '');
+  if (btnRace) btnRace.className = 'archive-seg-btn' + (mode === 'race2025' ? ' active-race' : '');
+  renderArchiveView();
 }
 
 function openActiveArchivePreview() {

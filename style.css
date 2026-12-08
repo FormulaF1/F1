@@ -7202,3 +7202,304 @@ button, a, select, label, [onclick] {
 @media (prefers-reduced-motion: reduce) {
   .wt-hero::before, .wt-hero::after { animation: none; }
 }
+
+/* =========================================================
+   ⏱️ LAP TELEMETRY v2: แถบม่วง 3 เซกเตอร์ + Speed Trap + Ideal Lap
+   ========================================================= */
+.lt-session {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+  white-space: nowrap;
+}
+.lt-session::before { content: "●"; margin-right: 5px; font-size: 0.55rem; vertical-align: 1px; }
+.lt-bars { display: flex; gap: 4px; margin-bottom: 2px; }
+.lt-bars span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #a855f7;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.55);
+}
+.lt-sectors { display: flex; }
+.lt-sec { flex: 1; min-width: 0; padding: 12px 0 14px; }
+.lt-sec + .lt-sec { padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.07); }
+.lt-lbl {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.45);
+}
+.lt-sec .sector-time {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #d8b4fe;
+  margin: 4px 0 6px;
+  line-height: 1.1;
+}
+.lt-drv,
+.lt-ideal-by span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #fff;
+  background: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.lt-drv::before,
+.lt-ideal-by span::before {
+  content: "";
+  width: 3px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--team-color, #888);
+}
+.lt-row {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  column-gap: 16px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.lt-ic { grid-row: 1 / 4; font-size: 1.1rem; text-align: center; color: var(--rc-accent, #e10600); }
+.lt-row .speed-val,
+.lt-val {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.lt-row .speed-val .unit { font-size: 0.7rem; font-weight: 600; opacity: 0.7; margin-left: 2px; }
+.lt-right { grid-row: 1 / 3; grid-column: 3; justify-self: end; }
+.lt-ideal-by { display: flex; gap: 10px; }
+.lt-ideal-by span { font-size: 0.68rem; }
+.lt-sub { grid-column: 2; font-size: 0.78rem; color: rgba(255, 255, 255, 0.55); }
+.lt-gauge {
+  grid-column: 2 / 4;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  margin-top: 8px;
+  overflow: hidden;
+}
+.lt-gauge div {
+  height: 100%;
+  width: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--rc-color, #e10600), var(--rc-accent, #ff4d4d));
+  transition: width 0.8s ease;
+}
+#tab-center .lt-hud { padding-bottom: 0; }
+
+/* =========================================================
+   🗄️ RACE ARCHIVE v2: ผลปีที่แล้วจาก Jolpica
+   ========================================================= */
+.ar-year-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.75);
+}
+.ar-subtitle { font-size: 0.75rem; color: rgba(255, 255, 255, 0.45); margin-bottom: 12px; }
+#tab-center .seg-dot { display: none; }
+.ar-loading { padding: 40px 0; text-align: center; font-size: 0.8rem; color: rgba(255, 255, 255, 0.5); }
+
+/* RACE: แบบตารางคะแนน มีสีทีมผู้ชนะ + ภาพผู้ชนะ */
+.ar-race { margin: 0 -20px; }
+.ar-race-head {
+  position: relative;
+  height: 250px;
+  padding: 22px 20px 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 60%, #000) 0%, color-mix(in srgb, var(--tc) 22%, #000) 55%, #000 100%);
+  overflow: hidden;
+}
+.ar-race-title {
+  position: relative;
+  z-index: 2;
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 1.55rem;
+  line-height: 1.1;
+  color: #fff;
+  max-width: 62%;
+}
+.ar-race-hero {
+  position: absolute;
+  right: 0;
+  top: 22px;
+  width: 54%;
+  max-width: 230px;
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 96%);
+          mask-image: linear-gradient(180deg, #000 45%, transparent 96%);
+}
+.ar-rows { position: relative; z-index: 2; margin-top: -96px; }
+.ar-rows .ar-row:first-child { text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
+.ar-row {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ar-pos {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #fff;
+}
+.ar-name { display: flex; flex-direction: column; min-width: 0; }
+.ar-name b {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 1.12rem;
+  color: #fff;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ar-name span { font-size: 0.8rem; font-weight: 600; margin-top: 2px; }
+.ar-val { display: flex; flex-direction: column; align-items: flex-end; }
+.ar-val b {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 1.02rem;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.ar-val small { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.6); }
+.ar-more {
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  background: none;
+  border: 0;
+  color: var(--rc-accent, #e10600);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* QUALIFYING: จำลองรถบนแทร็กตามช่วงห่างเวลา */
+.ar-quali { margin: 0 -20px; }
+.ar-track {
+  position: relative;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(180deg, #e10600 0 18px, #f2f2f2 18px 36px) left / 10px 100% no-repeat,
+    repeating-linear-gradient(180deg, #e10600 0 18px, #f2f2f2 18px 36px) right / 10px 100% no-repeat,
+    linear-gradient(90deg, transparent 10px, rgba(255,255,255,.85) 10px 13px, transparent 13px calc(100% - 13px), rgba(255,255,255,.85) calc(100% - 13px) calc(100% - 10px), transparent calc(100% - 10px)),
+    radial-gradient(120% 80% at 50% 40%, #4a4d52 0%, #34373b 70%, #2b2d31 100%);
+}
+.ar-track::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 120px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85));
+  pointer-events: none;
+}
+.ar-grid-line {
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  height: 0;
+  border-top: 3px solid rgba(255, 255, 255, 0.85);
+}
+.ar-qcar {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(-50%);
+}
+.ar-qcar.is-right { left: 60%; }
+.ar-qcar.is-left { right: 60%; flex-direction: row-reverse; }
+.ar-car {
+  width: 22px;
+  height: 52px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.55));
+}
+.ar-qtag { display: flex; flex-direction: column; }
+.ar-qcar.is-left .ar-qtag { align-items: flex-end; }
+.ar-qtag-top {
+  display: flex;
+  align-items: center;
+  background: rgba(10, 10, 12, 0.92);
+}
+.ar-qlogo {
+  width: 26px;
+  height: 24px;
+  background: #15151a !important;
+  border-left: 3px solid var(--lc, #888);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ar-qlogo img { width: 18px; height: 18px; object-fit: contain; }
+.ar-qtag-top b {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #fff;
+  padding: 0 7px;
+  letter-spacing: 0.5px;
+}
+.ar-qgap {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(10, 10, 12, 0.8);
+  padding: 1px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.ar-qtitle {
+  position: absolute;
+  z-index: 3;
+  left: 0; right: 0; bottom: 14px;
+  text-align: center;
+  color: #fff;
+}
+.ar-qtitle b {
+  display: block;
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 1.9rem;
+  letter-spacing: 3px;
+  line-height: 1;
+}
+.ar-qtitle span { font-size: 0.65rem; font-weight: 700; letter-spacing: 2px; opacity: 0.85; }
+.ar-qlist summary {
+  list-style: none;
+  padding: 14px 20px;
+  color: var(--rc-accent, #e10600);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.ar-qlist summary::-webkit-details-marker { display: none; }
+.ar-row-sm { padding: 11px 20px; }
+.ar-row-sm .ar-name b { font-size: 0.98rem; }
+.ar-image-row { margin-top: 4px; }
+.ar-cta { color: var(--rc-accent, #e10600) !important; }

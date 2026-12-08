@@ -844,10 +844,20 @@ function openDriverHeroCustom(rowEl, fullName, points, championshipPos) {
 
 async function loadTelemetryHUD(sessionKey = "latest") {
   try {
-    const [drivers, laps] = await Promise.all([
+    const [drivers, laps, sessions] = await Promise.all([
       fetchOpenF1Cached(`https://api.openf1.org/v1/drivers?session_key=${sessionKey}`),
-      fetchOpenF1Cached(`https://api.openf1.org/v1/laps?session_key=${sessionKey}`)
+      fetchOpenF1Cached(`https://api.openf1.org/v1/laps?session_key=${sessionKey}`),
+      fetchOpenF1Cached(`https://api.openf1.org/v1/sessions?session_key=${sessionKey}`).catch(() => [])
     ]);
+
+    // ป้ายบอกที่มาของข้อมูล เช่น "FP3 · LATEST"
+    const sessionEl = document.getElementById("ltSession");
+    if (sessionEl) {
+      const ses = Array.isArray(sessions) ? sessions[0] : null;
+      const nm = String(ses?.session_name || "");
+      const short = ({ "Practice 1": "FP1", "Practice 2": "FP2", "Practice 3": "FP3", "Qualifying": "QUALI", "Sprint Qualifying": "SPRINT QUALI", "Sprint Shootout": "SPRINT QUALI", "Sprint": "SPRINT", "Race": "RACE" })[nm] || nm.toUpperCase();
+      sessionEl.textContent = short ? (short + (sessionKey === "latest" ? " · LATEST" : "")) : "LATEST";
+    }
 
     if (!Array.isArray(drivers) || !Array.isArray(laps)) return;
 
@@ -892,7 +902,7 @@ async function loadTelemetryHUD(sessionKey = "latest") {
 
       const valEl = parentEl.querySelector(isSpeed ? ".speed-val" : ".sector-time");
       if (valEl) {
-        if (isSpeed) valEl.innerHTML = `${Math.round(data.speed)} <span class="unit">km/h</span>`;
+        if (isSpeed) valEl.innerHTML = `${Number(data.speed).toFixed(1)} <span class="unit">km/h</span>`;
         else valEl.innerText = data.time.toFixed(3);
       }
     };
@@ -902,6 +912,26 @@ async function loadTelemetryHUD(sessionKey = "latest") {
     updateUI("fastestSec3", bestS3);
     updateUI("highestSpeed", bestSpeed, true);
 
+    // แถบเกจความเร็ว (สเกล 250–360 km/h)
+    const gauge = document.getElementById("ltSpeedGauge");
+    if (gauge && bestSpeed.speed > 0) {
+      gauge.style.width = Math.max(8, Math.min(100, (bestSpeed.speed - 250) / 110 * 100)) + "%";
+    }
+
+    // Ideal Lap = รวมเวลาเร็วที่สุดของทั้ง 3 เซกเตอร์ (อาจมาจากคนละคัน)
+    const idealEl = document.getElementById("ltIdeal");
+    const idealByEl = document.getElementById("ltIdealBy");
+    if (idealEl && isFinite(bestS1.time) && isFinite(bestS2.time) && isFinite(bestS3.time)) {
+      const total = bestS1.time + bestS2.time + bestS3.time;
+      const mins = Math.floor(total / 60);
+      idealEl.textContent = mins + ":" + (total - mins * 60).toFixed(3).padStart(6, "0");
+      if (idealByEl) {
+        idealByEl.innerHTML = [bestS1, bestS2, bestS3].map(b => {
+          const d = driverMap[b.driverNum] || { name: "---", color: "#888888" };
+          return `<span style="--team-color:${d.color}">${typeof escapeHtml === "function" ? escapeHtml(d.name) : d.name}</span>`;
+        }).join("");
+      }
+    }
   } catch (error) {
     console.error("❌ Telemetry HUD Error:", error);
   }
