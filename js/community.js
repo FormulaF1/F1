@@ -195,7 +195,24 @@ function cmRenderEncrypted(isSprint) {
   if (flNote) flNote.textContent = '';
 }
 
+// ระหว่างเปิดรับ/ยังไม่เปิด: แสดงภาพรถบนโค้ง + NO PICKS, ซ่อนกริด ช่อง FL และ PADDOCK PASSES
+function cmShowOpenArt(on) {
+  const art = cmEl('cmOpenArt');
+  if (art) art.style.display = on ? '' : 'none';
+  const grid = cmEl('cmGrid');
+  if (grid) grid.style.display = on ? 'none' : '';
+  const passWrap = cmEl('cmPassWrap');
+  if (passWrap) passWrap.style.display = on ? 'none' : '';
+  if (on) {
+    const flWrap = cmEl('cmFlWrap');
+    if (flWrap) flWrap.style.display = 'none';
+    const note = cmEl('cmPicksNote');
+    if (note) note.textContent = 'ซ่อนไว้จนปิดรับ';
+  }
+}
+
 function cmRenderPicks(predictions, actual, isSprint) {
+  cmShowOpenArt(false);
   const grid = cmEl('cmGrid');
   if (grid) {
     grid.innerHTML = CM_POSITIONS.map(function(k) {
@@ -281,23 +298,6 @@ function cmTicketHtml(p, index, isCalculated) {
     '</div><div class="ticket-stub">' + stubContent + '</div></div>';
 }
 
-// ตอนยังเปิดรับ: แสดงแค่ชื่อคนที่ส่งแล้ว (ต้องใช้ Code.gs ที่ส่งรายชื่อ submitted มาด้วย)
-function cmSubmittedHtml(names, msg) {
-  if (!Array.isArray(names)) {
-    return '<div class="locked-ticket-card"><div class="rubber-stamp-locked"><i class="fa-solid fa-lock me-2"></i>LOCKED</div>' +
-      '<div class="text-white fw-bold mb-1" style="font-family:\'Rajdhani\',sans-serif; font-size:1.05rem; letter-spacing:0.5px;">PADDOCK PARC FERMÉ</div>' +
-      '<div class="small text-secondary">' + escapeHtml(msg || 'ข้อมูลถูกซ่อนไว้จนกว่าจะหมดเวลา') + '</div></div>';
-  }
-  if (!names.length) return '<div class="text-center text-secondary small py-4">ยังไม่มีใครส่งโพยสนามนี้</div>';
-  return names.map(function(n, i) {
-    return '<div class="pred-ticket cm-sealed"><div class="ticket-main">' +
-        '<div class="ticket-player-header"><div class="ticket-player-name"><i class="fa-solid fa-id-badge text-danger me-2"></i>' + escapeHtml(n) + '</div>' +
-        '<span class="ticket-pass-tag">PASS #' + String(i + 1).padStart(2, '0') + '</span></div>' +
-        '<div class="cm-sealed-row"><i></i><i></i><i></i><i></i></div>' +
-      '</div><div class="ticket-stub"><div class="ticket-pending-stamp">SEALED</div><div class="ticket-pts-lbl mt-1">SUBMITTED ✓</div></div></div>';
-  }).join('');
-}
-
 // ---------- โหลดทั้งหน้า ----------
 function loadCommunityPredictions() {
   const raceId = (cmEl('selCommRace') || {}).value;
@@ -319,13 +319,14 @@ function loadCommunityPredictions() {
   } else {
     cmStartCountdown(null);
   }
-  cmRenderEncrypted(isSprint);
+  const isOpenPhase = meta.key === 'open' || meta.key === 'upcoming';
+  cmShowOpenArt(isOpenPhase);
+  if (!isOpenPhase) cmRenderEncrypted(isSprint);
   const passNote = cmEl('cmPassNote');
   if (passNote) passNote.textContent = '';
   box.innerHTML = '<div class="text-center text-secondary py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>กำลังดึงตั๋วโพยเพื่อน...</div>';
 
   if (meta.key === 'upcoming') {
-    box.innerHTML = '<div class="text-center text-secondary small py-4">สนามนี้ยังไม่เปิดรับคำทาย</div>';
     cmSetPassCount(0);
     return;
   }
@@ -335,10 +336,10 @@ function loadCommunityPredictions() {
     const predictions = (res && (res.data || res.predictions)) || [];
 
     if (!res || !res.locked) {
+      // ยังเปิดรับ: แสดงแค่จำนวนคนส่งโพย (ต้องใช้ Code.gs ที่ส่งรายชื่อ submitted มาด้วย)
       const names = res && Array.isArray(res.submitted) ? res.submitted : null;
       cmSetPassCount(names ? names.length : null);
-      if (passNote) passNote.textContent = names ? names.length + ' คนส่งแล้ว' : '';
-      box.innerHTML = cmSubmittedHtml(names, res && res.msg);
+      cmShowOpenArt(true);
       return;
     }
 
