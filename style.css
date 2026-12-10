@@ -7763,9 +7763,12 @@ button, a, select, label, [onclick] {
 .pd-slot.filled .pd-frame::after { border-color: var(--team-color, #fff); }
 .pd-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
 .pd-car {
-  height: 212px;
+  /* วางกึ่งกลางระหว่างขอบกรอบบนและล่าง */
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  height: 196px;
   width: auto;
-  margin-top: 10px;
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
 }
 .pd-await {
@@ -7773,8 +7776,9 @@ button, a, select, label, [onclick] {
   font-size: 0.56rem;
   letter-spacing: 1.5px;
   color: rgba(255, 255, 255, 0.7);
-  margin-top: auto;
-  padding-bottom: 6px;
+  position: absolute;
+  left: 0; right: 0; bottom: 7px;
+  text-align: center;
   white-space: nowrap;
 }
 .pd-filled {
@@ -7821,13 +7825,13 @@ button, a, select, label, [onclick] {
   -webkit-tap-highlight-color: transparent;
 }
 .pd-fl-empty { position: absolute; inset: 0; }
-/* เส้นความเร็วพุ่งออกจากยางหลัง: เริ่มใต้ยางหลัง (รถวางทับ) กว้างเท่าระยะยางซ้าย-ขวา
+/* เส้นความเร็วพุ่งออกจากยางหลัง 5 เส้น: เริ่มใต้ยางหลัง (รถวางทับ) กว้างเท่าระยะยางซ้าย-ขวา ไม่ล้นขอบยาง
    สีไล่จากเทาเข้มที่ยาง → สีประจำทีมสว่างสุดที่ปลายขวา (ตามภาพตัวอย่าง) */
 .pd-fl-trail {
   position: absolute;
-  left: 222px; right: 0;
+  left: 198px; right: 0;
   top: 50%;
-  height: 87px;
+  height: 72px;
   transform: translateY(-50%);
   background: linear-gradient(90deg,
     rgba(70, 70, 70, 0.9) 0%,
@@ -7835,19 +7839,20 @@ button, a, select, label, [onclick] {
     color-mix(in srgb, var(--trail-color, #27f4d2) 75%, #222) 55%,
     var(--trail-color, #27f4d2) 85%,
     color-mix(in srgb, var(--trail-color, #27f4d2) 80%, #fff) 100%);
-  -webkit-mask-image: linear-gradient(180deg, #000 0 9px, transparent 9px 16px);
-          mask-image: linear-gradient(180deg, #000 0 9px, transparent 9px 16px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0 8px, transparent 8px 16px);
+          mask-image: linear-gradient(180deg, #000 0 8px, transparent 8px 16px);
   -webkit-mask-size: 100% 16px;
           mask-size: 100% 16px;
   -webkit-mask-repeat: repeat-y;
           mask-repeat: repeat-y;
 }
-/* รถยาว 240px หมุนให้หัวชี้ซ้าย: จุดกลางอยู่ที่ 150px → หัวรถห่างขอบจอ 30px */
+/* รถยาว 210px หมุนให้หัวชี้ซ้าย: จุดกลางอยู่ที่ 135px → หัวรถห่างขอบจอ 30px
+   (ยางหลังอยู่ราว 198–220px, ระยะยางซ้าย–ขวา ~72px = 5 เส้น x 8px + ช่องว่าง 4 x 8px) */
 .pd-fl-car {
   position: absolute;
-  left: 150px;
+  left: 135px;
   top: 50%;
-  height: 240px;
+  height: 210px;
   width: auto;
   transform: translate(-50%, -50%) rotate(-90deg);
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
