@@ -196,9 +196,11 @@ function cmRenderEncrypted(isSprint) {
 }
 
 // ระหว่างเปิดรับ/ยังไม่เปิด: แสดงภาพรถบนโค้ง + NO PICKS, ซ่อนกริด ช่อง FL และ PADDOCK PASSES
-function cmShowOpenArt(on) {
+function cmShowOpenArt(on, msg) {
   const art = cmEl('cmOpenArt');
   if (art) art.style.display = on ? '' : 'none';
+  const sub = cmEl('cmOpenMsg');
+  if (sub && on) sub.textContent = msg || 'โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล';
   const grid = cmEl('cmGrid');
   if (grid) grid.style.display = on ? 'none' : '';
   const passWrap = cmEl('cmPassWrap');
@@ -320,7 +322,7 @@ function loadCommunityPredictions() {
     cmStartCountdown(null);
   }
   const isOpenPhase = meta.key === 'open' || meta.key === 'upcoming';
-  cmShowOpenArt(isOpenPhase);
+  cmShowOpenArt(isOpenPhase, meta.key === 'upcoming' ? 'สนามนี้ยังไม่เปิดรับคำทาย' : '');
   if (!isOpenPhase) cmRenderEncrypted(isSprint);
   const passNote = cmEl('cmPassNote');
   if (passNote) passNote.textContent = '';
@@ -348,8 +350,8 @@ function loadCommunityPredictions() {
     if (passNote) passNote.textContent = isCalculated ? 'คะแนนสนามนี้' : 'เรียงตามลำดับการส่ง';
 
     if (!predictions.length) {
-      cmRenderPicks([], null, isSprint);
-      box.innerHTML = '<div class="text-center text-secondary small py-4">ยังไม่มีผู้ทายผลในสนามนี้</div>';
+      // ไม่มีใครทายสนามนี้: ใช้ภาพเดียวกับตอนเปิดรับคำทาย
+      cmShowOpenArt(true, 'ไม่มีผู้ทายผลในสนามนี้');
       return;
     }
 
