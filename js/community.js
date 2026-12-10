@@ -135,16 +135,6 @@ function cmActualHtml(pick, actual) {
   return '<div class="cm-act ' + (ok ? 'ok' : 'no') + '">ผลจริง: ' + escapeHtml(getShortDriverName(actual).toUpperCase()) + ' ' + (ok ? '✓' : '✗') + '</div>';
 }
 
-function cmEncryptedSlotHtml(label, team) {
-  const src = (typeof TOP_DOWN_CARS !== 'undefined' && TOP_DOWN_CARS[team]) || '';
-  return '<div class="pd-slot cm-slot"><div class="pd-slot-lbl">' + label + '</div>' +
-    '<div class="pd-frame"><div class="pd-empty cm-enc">' +
-      (src ? '<img class="pd-car" src="' + src + '" alt="">' : '') +
-      '<i class="fa-solid fa-lock cm-lock"></i>' +
-      '<div class="pd-await">ENCRYPTED<span class="blink-cursor">_</span></div>' +
-    '</div></div></div>';
-}
-
 function cmPickSlotHtml(label, stats, actual) {
   const top = stats[0];
   if (!top) {
@@ -173,34 +163,39 @@ function previewCommunityDriver(name) {
   if (typeof openDriverHero === 'function') openDriverHero(name);
 }
 
-function cmRenderEncrypted(isSprint) {
-  const grid = cmEl('cmGrid');
+// ระหว่างรอโหลดโพย: รถสุ่มทีมหันหัวลง + เส้นความเร็วพุ่งขึ้นจากยางหลัง
+function cmShowLoading(on) {
+  const ld = cmEl('cmLoading');
+  if (!ld) return;
+  ld.style.display = on ? '' : 'none';
+  if (!on) return;
   const teams = pdShuffle(pdCarTeams());
-  if (grid) {
-    grid.innerHTML = CM_POSITIONS.map(function(k, i) { return cmEncryptedSlotHtml(k.toUpperCase(), teams[i % teams.length]); }).join('');
-  }
-  const flWrap = cmEl('cmFlWrap');
-  if (flWrap) flWrap.style.display = isSprint ? 'none' : '';
-  const fl = cmEl('cmFl');
-  if (fl && !isSprint) {
-    const team = teams[4 % teams.length];
-    fl.style.setProperty('--trail-color', pdTeamColor(team));
-    fl.innerHTML = '<div class="pd-fl-empty"><div class="pd-fl-trail cm-enc-trail"></div>' +
-      '<img class="pd-fl-car cm-enc-car" src="' + (TOP_DOWN_CARS[team] || '') + '" alt="">' +
-      '<div class="pd-await">ENCRYPTED<span class="blink-cursor">_</span></div></div>';
-  }
+  const team = teams[0];
+  const car = cmEl('cmLoadCar');
+  if (car && team) { car.src = TOP_DOWN_CARS[team]; car.alt = team; }
+  ld.style.setProperty('--trail-color', pdTeamColor(team));
+  ['cmGrid', 'cmFlWrap', 'cmOpenArt', 'cmPassWrap'].forEach(function(id) { const el = cmEl(id); if (el) el.style.display = 'none'; });
   const note = cmEl('cmPicksNote');
-  if (note) note.textContent = 'ซ่อนไว้จนปิดรับ';
-  const flNote = cmEl('cmFlNote');
-  if (flNote) flNote.textContent = '';
+  if (note) note.textContent = 'กำลังโหลด...';
 }
 
-// ระหว่างเปิดรับ/ยังไม่เปิด: แสดงภาพรถบนโค้ง + NO PICKS, ซ่อนกริด ช่อง FL และ PADDOCK PASSES
-function cmShowOpenArt(on, msg) {
+// ระหว่างเปิดรับ/ยังไม่เปิด/ไม่มีคนทาย: ภาพรถบนโค้ง + (ชิปชื่อคนที่ส่งแล้ว หรือ NO PICKS)
+// names: array = รายชื่อคนส่งโพยแล้ว (คำทายยังซ่อนอยู่) / null = ไม่มีรายชื่อ ให้แสดง NO PICKS + msg
+function cmShowOpenArt(on, msg, names) {
+  if (on) cmShowLoading(false);
   const art = cmEl('cmOpenArt');
   if (art) art.style.display = on ? '' : 'none';
-  const sub = cmEl('cmOpenMsg');
-  if (sub && on) sub.textContent = msg || 'โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล';
+  const noteBox = cmEl('cmOpenNote');
+  if (noteBox && on) {
+    if (Array.isArray(names) && names.length) {
+      noteBox.innerHTML = '<div class="cm-chips">' + names.map(function(n) {
+        return '<span class="cm-chip"><i class="fa-solid fa-lock"></i>' + escapeHtml(n) + '</span>';
+      }).join('') + '</div><small>ส่งโพยแล้ว ' + names.length + ' คน · คำทายจะเปิดเมื่อหมดเวลาทายผล</small>';
+    } else {
+      const text = Array.isArray(names) ? 'ยังไม่มีใครส่งโพยสนามนี้' : (msg || 'โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล');
+      noteBox.innerHTML = 'NO PICKS<span class="blink-cursor">_</span><small>' + escapeHtml(text) + '</small>';
+    }
+  }
   const grid = cmEl('cmGrid');
   if (grid) grid.style.display = on ? 'none' : '';
   const passWrap = cmEl('cmPassWrap');
@@ -214,6 +209,7 @@ function cmShowOpenArt(on, msg) {
 }
 
 function cmRenderPicks(predictions, actual, isSprint) {
+  cmShowLoading(false);
   cmShowOpenArt(false);
   const grid = cmEl('cmGrid');
   if (grid) {
@@ -323,7 +319,7 @@ function loadCommunityPredictions() {
   }
   const isOpenPhase = meta.key === 'open' || meta.key === 'upcoming';
   cmShowOpenArt(isOpenPhase, meta.key === 'upcoming' ? 'สนามนี้ยังไม่เปิดรับคำทาย' : '');
-  if (!isOpenPhase) cmRenderEncrypted(isSprint);
+  if (!isOpenPhase) cmShowLoading(true);
   const passNote = cmEl('cmPassNote');
   if (passNote) passNote.textContent = '';
   box.innerHTML = '<div class="text-center text-secondary py-4"><i class="fa-solid fa-spinner fa-spin me-2"></i>กำลังดึงตั๋วโพยเพื่อน...</div>';
@@ -341,7 +337,7 @@ function loadCommunityPredictions() {
       // ยังเปิดรับ: แสดงแค่จำนวนคนส่งโพย (ต้องใช้ Code.gs ที่ส่งรายชื่อ submitted มาด้วย)
       const names = res && Array.isArray(res.submitted) ? res.submitted : null;
       cmSetPassCount(names ? names.length : null);
-      cmShowOpenArt(true);
+      cmShowOpenArt(true, '', names);
       return;
     }
 
@@ -366,6 +362,9 @@ function loadCommunityPredictions() {
   }).catch(function(err) {
     if (token !== cmLoadToken) return;
     console.error('Community Error:', err);
+    cmShowLoading(false);
+    const pw = cmEl('cmPassWrap');
+    if (pw) pw.style.display = '';
     box.innerHTML = '<div class="text-center text-danger small py-4">เกิดข้อผิดพลาดในการโหลดข้อมูล<br><span style="font-size:0.7rem; color:#888;">(กรุณารีเฟรช)</span></div>';
   });
 }
