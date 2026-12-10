@@ -177,7 +177,6 @@ function buildPredNoticeHtml(raceId) {
 function lockPredictForm(lock, raceId) {
   const form = document.getElementById('predForm');
   const notice = document.getElementById('predRaceNotice');
-  const results = document.getElementById('pdResults');
   const countdown = document.getElementById('countdownBox');
   const savedTime = document.getElementById('pdSavedTime');
 
@@ -198,11 +197,9 @@ function lockPredictForm(lock, raceId) {
         countdown.innerHTML = '<div class="pd-cd-msg"><i class="fa-solid fa-lock me-1"></i>' + (key === 'done' ? 'ปิดรับคำทายแล้ว · ประกาศผลแล้ว' : 'PARC FERMÉ · ปิดรับคำทายแล้ว') + '</div>';
       }
       if (notice) notice.style.display = 'none';
-      if (typeof renderPredictResults === 'function') renderPredictResults(mainId);
     } else {
       if (typeof pdSetStatus === 'function') pdSetStatus(r ? 'upcoming' : '');
       if (countdown) countdown.style.display = 'none';
-      if (results) { results.style.display = 'none'; results.innerHTML = ''; }
       if (notice) {
         notice.innerHTML = buildPredNoticeHtml(raceId);
         notice.style.display = 'block';
@@ -212,7 +209,6 @@ function lockPredictForm(lock, raceId) {
     predLockedByContext = false;
     if (form) form.style.display = '';
     if (notice) notice.style.display = 'none';
-    if (results) { results.style.display = 'none'; results.innerHTML = ''; }
   }
 }
 
