@@ -7727,10 +7727,10 @@ button, a, select, label, [onclick] {
   grid-template-columns: 1fr 1fr;
   column-gap: 12px;
   row-gap: 6px;
-  padding-bottom: 48px;
+  padding-bottom: 56px;
 }
 .pd-slot { position: relative; padding: 4px 0 0 34px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
-.pd-slot:nth-child(even) { transform: translateY(48px); }
+.pd-slot:nth-child(even) { transform: translateY(56px); }
 .pd-slot:active .pd-frame { transform: scale(0.98); }
 .pd-slot-lbl {
   position: absolute;
@@ -7742,8 +7742,8 @@ button, a, select, label, [onclick] {
 }
 .pd-frame {
   position: relative;
-  height: 200px;
-  max-width: 132px;
+  height: 262px;
+  max-width: 150px;
   transition: transform 0.15s ease;
 }
 /* มุมกรอบแบบวงเล็บบน / ล่าง */
@@ -7763,9 +7763,9 @@ button, a, select, label, [onclick] {
 .pd-slot.filled .pd-frame::after { border-color: var(--team-color, #fff); }
 .pd-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
 .pd-car {
-  height: 146px;
+  height: 212px;
   width: auto;
-  margin-top: 12px;
+  margin-top: 10px;
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
 }
 .pd-await {
@@ -7787,7 +7787,7 @@ button, a, select, label, [onclick] {
   position: absolute;
   left: 50%;
   bottom: 44px;
-  height: 150px;
+  height: 210px;
   width: auto;
   transform: translateX(-50%);
   object-fit: contain;
@@ -7814,7 +7814,7 @@ button, a, select, label, [onclick] {
 /* Fastest Lap: รถหันซ้าย + เส้นความเร็วสีทีม */
 .pd-fl {
   position: relative;
-  height: 128px;
+  height: 150px;
   margin: 0 -16px;
   cursor: pointer;
   overflow: hidden;
@@ -7824,9 +7824,9 @@ button, a, select, label, [onclick] {
 /* เส้นความเร็วท้ายรถ: ไล่เฉดจากสีทีมเข้ม → สีทีมสว่าง → จางหาย */
 .pd-fl-trail {
   position: absolute;
-  left: 206px; right: 0;
+  left: 262px; right: 0;
   top: 50%;
-  height: 58px;
+  height: 74px;
   transform: translateY(-50%);
   background: linear-gradient(90deg,
     var(--trail-color, #27f4d2) 0%,
@@ -7836,12 +7836,12 @@ button, a, select, label, [onclick] {
   -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 13px);
           mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 13px);
 }
-/* รถยาว 180px หมุนให้หัวชี้ซ้าย: จุดกลางอยู่ที่ 130px → หัวรถห่างขอบจอ 40px */
+/* รถยาว 240px หมุนให้หัวชี้ซ้าย: จุดกลางอยู่ที่ 150px → หัวรถห่างขอบจอ 30px */
 .pd-fl-car {
   position: absolute;
-  left: 130px;
+  left: 150px;
   top: 50%;
-  height: 180px;
+  height: 240px;
   width: auto;
   transform: translate(-50%, -50%) rotate(-90deg);
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
@@ -7862,23 +7862,8 @@ button, a, select, label, [onclick] {
 .pd-fl-filled .pd-logo { top: auto; right: auto; left: 16px; bottom: 14px; width: 30px; height: 30px; }
 .pd-fl-filled .pd-photo { left: auto; right: 8px; bottom: 0; height: 124px; transform: none; }
 
-/* ปุ่มส่งตรึงไว้ล่างจอ (เหนือแถบเมนู) ไม่เลื่อนตามหน้า */
-.pd-submit-bar {
-  position: fixed;
-  left: 16px; right: 16px;
-  bottom: calc(env(safe-area-inset-bottom, 6px) + 84px);
-  z-index: 1040;
-  max-width: 568px;
-  margin: 0 auto;
-}
-.pd-submit-bar #btnPred { margin-bottom: 0 !important; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); }
-/* ตอนฟอร์มเปิดอยู่ เว้นที่ท้ายหน้าเพิ่มเท่าความสูงปุ่ม ไม่ให้ปุ่มบังบรรทัดท้ายหน้า (ปุ่มล็อกแอดมิน) */
-body:has(#tab-pred[style*="block"] #predForm:not([style*="none"])) { padding-bottom: calc(176px + env(safe-area-inset-bottom, 6px)) !important; }
-/* หน้าแท็บนี้ใช้ fade อย่างเดียว: transform ของ animation จะทำให้ position: fixed ผิดที่ */
-#tab-pred.tab-pane-custom { animation-name: pdFadeIn; }
-/* ปุ่ม Team Radio ลอยขึ้นไปเหนือปุ่มส่ง ไม่ทับกัน */
-body:has(#tab-pred[style*="block"] #predForm:not([style*="none"])) .team-radio-fab { bottom: calc(env(safe-area-inset-bottom, 6px) + 148px) !important; }
-@keyframes pdFadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* ปุ่มส่งอยู่ท้ายฟอร์มตามปกติ ไม่ลอยทับเนื้อหา */
+.pd-submit-bar { margin-top: 18px; }
 
 /* หน้าเลือกนักแข่ง: ช่องค้นหา + หัวทีม */
 .pd-search-wrap {
