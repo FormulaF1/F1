@@ -615,10 +615,18 @@
             <div class="pd-fl cm-fl" id="cmFl"></div>
           </div>
 
-          <!-- PADDOCK PASSES: ตั๋วโพยของทุกคน -->
-          <div class="pd-sec cm-sec"><span>PADDOCK PASSES</span><em id="cmPassNote"></em></div>
-          <div id="commContent">
-            <div class="text-secondary text-center small py-4">แตะเลือกสนามเพื่อตรวจสอบคำทายของกลุ่ม</div>
+          <!-- ระหว่างเปิดรับคำทาย: ภาพรถบนโค้ง + NO PICKS แทนการ์ดตัวเต็ง -->
+          <div class="cm-open-art" id="cmOpenArt" style="display: none;">
+            <img src="assets/ui/paddock-open.webp" alt="" loading="lazy">
+            <div class="cm-open-note">NO PICKS<span class="blink-cursor">_</span><small>โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล</small></div>
+          </div>
+
+          <!-- PADDOCK PASSES: ตั๋วโพยของทุกคน (ซ่อนระหว่างเปิดรับคำทาย) -->
+          <div id="cmPassWrap">
+            <div class="pd-sec cm-sec"><span>PADDOCK PASSES</span><em id="cmPassNote"></em></div>
+            <div id="commContent">
+              <div class="text-secondary text-center small py-4">แตะเลือกสนามเพื่อตรวจสอบคำทายของกลุ่ม</div>
+            </div>
           </div>
         </div>
 
