@@ -414,7 +414,7 @@ function openTeamHero(teamName, cardEl, isSwiping) {
       '</div>';
   }
 
-  fillTeamH2H(teamName, teamDrivers, logoSrc, tColor);
+  fillTeamH2H(teamName, teamDrivers, logoSrc, posStr, ptsStr);
 
   // โหลดสถิติ Wins, Podiums, Poles, DNFs สดจาก OpenF1 API
   const setMetricsUI = function(mObj) {
@@ -451,12 +451,13 @@ function openTeamHero(teamName, cardEl, isSwiping) {
   }
 }
 
-// ===== HEAD TO HEAD: รูปรถมุมหน้า + ผลของนักแข่ง 2 คนในสนามล่าสุด (Jolpica) =====
-function fillTeamH2H(teamName, teamDrivers, logoSrc, tColor) {
+// ===== HEAD TO HEAD: รูปรถมุมหน้า + คะแนนสะสมและอันดับปัจจุบันของนักแข่ง 2 คนและทีม =====
+function fillTeamH2H(teamName, teamDrivers, logoSrc, teamPos, teamPts) {
   const box = document.getElementById('thH2H');
   if (!box) return;
   const $ = function(id) { return document.getElementById(id); };
   const pair = [teamDrivers[0] || '', teamDrivers[1] || ''];
+  const pad2 = function(v) { return String(v).padStart(2, '0'); };
 
   const car = $('thH2HCar');
   const carSrc = (typeof FRONT_CARS !== 'undefined' && FRONT_CARS[teamName]) ? FRONT_CARS[teamName] : '';
@@ -464,60 +465,33 @@ function fillTeamH2H(teamName, teamDrivers, logoSrc, tColor) {
   const logo = $('thH2HLogo');
   if (logo) { logo.style.display = logoSrc ? '' : 'none'; logo.src = logoSrc || ''; }
 
-  ['L', 'R'].forEach(function(side, i) {
-    const name = pair[i];
-    $('thH2HNum' + side).textContent = (name && typeof DRIVER_NUMBERS !== 'undefined' && DRIVER_NUMBERS[name]) ? DRIVER_NUMBERS[name] : '--';
-    $('thH2HPts' + side).textContent = '--';
-    $('thH2HPos' + side).textContent = '-';
-    const col = $('thH2HCol' + side);
-    if (col) {
-      col.onclick = name ? function() { openDriverFromTeamModal(name); } : null;
-      col.style.cursor = name ? 'pointer' : '';
-    }
-  });
-  $('thH2HTeamPts').textContent = '--';
-  $('thH2HTeamPos').textContent = '--';
-  $('thH2HRace').textContent = '\u00a0';
+  $('thH2HTeamPts').textContent = (teamPts !== '' && teamPts != null) ? pad2(teamPts) : '--';
+  $('thH2HTeamPos').textContent = teamPos ? pad2(teamPos) : '--';
 
-  const pad2 = function(v) { return String(v).padStart(2, '0'); };
-  fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/' + APP_SEASON + '/last/results.json').then(function(data) {
-    if (currentViewingTeamName !== teamName) return;
-    const race = data && data.MRData && data.MRData.RaceTable && data.MRData.RaceTable.Races && data.MRData.RaceTable.Races[0];
-    const results = (race && race.Results) || [];
-    if (!results.length) { $('thH2HRace').textContent = 'No race results yet'; return; }
-
-    // คะแนนรวมของแต่ละทีมในสนามนี้ เพื่อหาอันดับทีม
-    const teamPts = {};
-    const teamBest = {};
-    results.forEach(function(r) {
-      const t = mapErgastTeamToApp(r.Constructor && r.Constructor.name, r.Constructor && r.Constructor.constructorId);
-      if (!t) return;
-      teamPts[t] = (teamPts[t] || 0) + (Number(r.points) || 0);
-      const p = parseInt(r.position, 10) || 99;
-      teamBest[t] = Math.min(teamBest[t] || 99, p);
-    });
-    const order = Object.keys(teamPts).sort(function(a, b) {
-      return (teamPts[b] - teamPts[a]) || (teamBest[a] - teamBest[b]);
-    });
-
+  const fillDrivers = function() {
     ['L', 'R'].forEach(function(side, i) {
       const name = pair[i];
-      const r = name ? results.find(function(x) { return mapErgastDriverToApp(x.Driver) === name; }) : null;
-      if (!r) return;
-      $('thH2HPts' + side).textContent = pad2(Number(r.points) || 0);
-      const pt = String(r.positionText || '');
-      const st = String(r.status || '');
-      $('thH2HPos' + side).textContent = /^\d+$/.test(pt) ? 'P' + pt : (/disqual/i.test(st) || pt === 'D' ? 'DSQ' : (pt === 'W' || /did not start|withdrew/i.test(st) ? 'DNS' : 'DNF'));
+      const st = (name && window.f1DriverStandingsMap) ? window.f1DriverStandingsMap[name] : null;
+      $('thH2HNum' + side).textContent = (name && typeof DRIVER_NUMBERS !== 'undefined' && DRIVER_NUMBERS[name]) ? DRIVER_NUMBERS[name] : '--';
+      const ptsTxt = (st && st.points != null) ? pad2(st.points) : '--';
+      $('thH2HPts' + side).textContent = ptsTxt;
+      $('thH2HPts' + side).classList.toggle('long', ptsTxt.length >= 3);
+      $('thH2HPos' + side).textContent = (st && st.position) ? 'P' + st.position : '-';
+      const col = $('thH2HCol' + side);
+      if (col) {
+        col.onclick = name ? function() { openDriverFromTeamModal(name); } : null;
+        col.style.cursor = name ? 'pointer' : '';
+      }
     });
+  };
+  fillDrivers();
 
-    if (teamPts[teamName] != null) {
-      $('thH2HTeamPts').textContent = pad2(teamPts[teamName]);
-      $('thH2HTeamPos').textContent = pad2(order.indexOf(teamName) + 1);
-    }
-    $('thH2HRace').textContent = 'Last Race · ' + (race.raceName || '');
-  }).catch(function() {
-    if (currentViewingTeamName === teamName) $('thH2HRace').textContent = 'Race data unavailable';
-  });
+  // ถ้าตารางคะแนนนักขับยังโหลดไม่เสร็จ ให้ดึงแล้วเติมตัวเลขทีหลัง
+  if ((!window.f1DriverStandingsMap || !Object.keys(window.f1DriverStandingsMap).length) && typeof fetchF1Standings === 'function') {
+    fetchF1Standings().then(function() {
+      if (currentViewingTeamName === teamName) fillDrivers();
+    }).catch(function() {});
+  }
 }
 
 function scrollTeamModalToSpecs() {
