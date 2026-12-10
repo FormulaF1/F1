@@ -570,29 +570,27 @@
          5. Community Tab
          ========================================== -->
     <div id="tab-community" class="tab-pane-custom" style="display: none;">
-      <div class="f1-card p-3">
-        
-        <!-- 📰 LATEST PADDOCK NEWS (ย้ายขึ้นมาไว้บนสุด) -->
-        <div class="mb-4">
-          <h6 class="section-header-f1" style="font-size: 0.95rem; border-left-color: #e10600;">
-            <i class="fa-regular fa-newspaper me-2"></i>LATEST PADDOCK NEWS
-          </h6>
-          
-          <div class="news-scroll-container" id="newsScrollContainer">
-            <!-- ⏳ เอฟเฟกต์ระหว่างรอโหลดข่าว -->
-            <div class="text-secondary small py-5 text-center w-100" style="font-family: 'Rajdhani', sans-serif; letter-spacing: 1px;">
-              <i class="fa-solid fa-spinner fa-spin me-2"></i>FETCHING TELEMETRY NEWS...
-            </div>
-          </div>
+      <div class="pd-page cm-page" id="cmPage">
+        <div class="pd-aura" aria-hidden="true"></div>
+
+        <!-- หัวข้อ + เลือกสนาม -->
+        <div class="pd-head">
+          <h2 class="rc-sec-title rc-sec-title-lg pd-title">COMMUNITY</h2>
+          <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
         </div>
 
-        <!-- เส้นคั่นแบ่งสัดส่วนเนื้อหาให้ดูเป็นระเบียบ -->
-        <hr style="border-color: rgba(255,255,255,0.1); margin-bottom: 20px;">
-
-        <!-- 🏎️ RACE GRID & CONSENSUS (ย้ายลงมาไว้ด้านล่าง) -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <h2 class="section-header-f1 m-0"><i class="fa-solid fa-users-viewfinder me-2"></i>RACE GRID & CONSENSUS</h2>
-          <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+        <!-- ส่วนหัวสนาม + จำนวนคนส่งโพย -->
+        <div class="pd-hero cm-hero" id="cmHero">
+          <div class="pd-round-row">
+            <div class="wt-round" id="cmRound"></div>
+            <span class="pd-status" id="cmStatus"></span>
+          </div>
+          <div class="wt-gp" id="cmGpName"></div>
+          <div class="wt-circuit" id="cmCircuitName"></div>
+          <div class="wt-dates" id="cmDates"></div>
+          <img class="pd-track3d" id="cmTrack3d" alt="">
+          <div class="cm-passes"><b id="cmPassCount">--</b><span>PADDOCK<br>PASSES</span></div>
+          <div class="pd-countdown" id="cmCountdown" style="display: none;"></div>
         </div>
 
         <div class="d-none">
@@ -601,66 +599,36 @@
           </select>
         </div>
 
-        <!-- 🎯 กล่องกราฟ CONSENSUS TELEMETRY (ซ่อนไว้เป็นค่าเริ่มต้น) -->
-        <div id="consensusContainer" style="display: none;" class="consensus-card position-relative p-3 mb-3">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <span class="text-info" style="font-family: 'Share Tech Mono', monospace; font-size: 0.9rem;">
-              <i class="fa-solid fa-bolt"></i> CONSENSUS TELEMETRY
-            </span>
-            <span id="totalVotersBadge" class="badge" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">0 PADDOCK PASSES</span>
-          </div>
-
-          <!-- วงแหวน Consensus สไตล์เดียวกับ Season Progress Ring: แบ่งช่วงตามสัดส่วนโหวต P1 -->
-          <div class="bb-season-progress-block consensus-ring-block">
-            <div class="bb-ring-container">
-              <svg class="bb-ring-svg" viewBox="0 0 180 180">
-                <!-- ขีดสเกลรอบนอก -->
-                <circle cx="90" cy="90" r="82" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5" stroke-dasharray="1.5 7.08"/>
-                <!-- รางพื้นหลังวงแหวน -->
-                <circle cx="90" cy="90" r="64" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="17"/>
-                <!-- ช่วงสีของนักแข่งแต่ละคน (วาดด้วย JS) -->
-                <g id="consensusRingArcs" transform="rotate(-90 90 90)"></g>
-                <!-- วงกลมตรงกลาง (สีตามทีมของตัวเต็ง) -->
-                <circle id="consensusRingCore" cx="90" cy="90" r="46" fill="#172585"/>
-              </svg>
-              <div class="bb-ring-center-txt">
-                <span id="consensusTopPct">0</span><span class="bb-ring-pct-sign">%</span>
-              </div>
-            </div>
-
-            <div class="bb-season-stats-list">
-              <div class="bb-season-stat-item">
-                <div class="bb-season-stat-val consensus-stat-val" id="consensusTopP1Val">--</div>
-                <div class="bb-season-stat-lbl" id="consensusTopP1Lbl">P1 Favourite</div>
-              </div>
-              <div class="bb-season-stat-item">
-                <div class="bb-season-stat-val consensus-stat-val" id="consensusFlVal">--</div>
-                <div class="bb-season-stat-lbl" id="consensusFlLbl">Fastest Lap Pick</div>
-              </div>
-              <div class="bb-season-stat-item border-0 pb-0">
-                <div class="bb-season-stat-val" id="consensusPassesVal">0</div>
-                <div class="bb-season-stat-lbl">Paddock Passes</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- รายชื่อนักแข่งที่ถูกโหวต P1 ทั้งหมด (สีตรงกับวงแหวน) -->
-          <div id="consensusLegend" class="consensus-legend"></div>
-
-          <!-- แผ่นล็อกข้อมูล Parc Fermé -->
-          <div id="parcFermeLock" class="parc-ferme-overlay" style="display: none;">
-            <i class="fa-solid fa-lock mb-2 lock-icon"></i>
-            <div class="lock-title">DATA ENCRYPTED</div>
-            <div class="lock-desc">Revealed after Parc Fermé</div>
-          </div>
-        </div>
-        <!-- 🎯 จบกล่องกราฟ -->
-
-        <!-- รายการโพยของเพื่อนๆ จะถูกโหลดมาใส่ใน div นี้ -->
-        <div id="commContent">
-          <div class="text-secondary text-center small py-4">แตะเลือกสนามเพื่อตรวจสอบคำทายและสถิติของกลุ่ม</div>
+        <!-- แท็บ PADDOCK / NEWS -->
+        <div class="pd-tabs" id="cmTabs">
+          <button type="button" class="pd-tab on" data-pane="paddock" onclick="switchCommTab('paddock')">PADDOCK</button>
+          <button type="button" class="pd-tab" data-pane="news" onclick="switchCommTab('news')">NEWS</button>
         </div>
 
+        <div id="cmPanePaddock">
+          <!-- THE PADDOCK PICKS: ตัวเต็งของกลุ่มในแต่ละตำแหน่ง -->
+          <div class="pd-sec cm-sec"><span>THE PADDOCK PICKS</span><em id="cmPicksNote"></em></div>
+          <div class="pd-grid cm-grid" id="cmGrid"></div>
+
+          <div id="cmFlWrap">
+            <div class="pd-sec cm-sec"><span><i class="fa-solid fa-bolt"></i> FASTEST LAP</span><em id="cmFlNote"></em></div>
+            <div class="pd-fl cm-fl" id="cmFl"></div>
+          </div>
+
+          <!-- PADDOCK PASSES: ตั๋วโพยของทุกคน -->
+          <div class="pd-sec cm-sec"><span>PADDOCK PASSES</span><em id="cmPassNote"></em></div>
+          <div id="commContent">
+            <div class="text-secondary text-center small py-4">แตะเลือกสนามเพื่อตรวจสอบคำทายของกลุ่ม</div>
+          </div>
+        </div>
+
+        <div id="cmPaneNews" style="display: none;">
+          <div class="cm-news" id="newsScrollContainer">
+            <div class="text-secondary small py-5 text-center w-100" style="font-family: 'Rajdhani', sans-serif; letter-spacing: 1px;">
+              <i class="fa-solid fa-spinner fa-spin me-2"></i>FETCHING PADDOCK NEWS...
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
