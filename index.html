@@ -618,7 +618,13 @@
           <!-- ระหว่างเปิดรับคำทาย: ภาพรถบนโค้ง + NO PICKS แทนการ์ดตัวเต็ง -->
           <div class="cm-open-art" id="cmOpenArt" style="display: none;">
             <img src="assets/ui/paddock-open.webp" alt="" loading="lazy">
-            <div class="cm-open-note">NO PICKS<span class="blink-cursor">_</span><small id="cmOpenMsg">โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล</small></div>
+            <div class="cm-open-note" id="cmOpenNote">NO PICKS<span class="blink-cursor">_</span><small>โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล</small></div>
+          </div>
+
+          <!-- ระหว่างรอโหลดโพย: รถสุ่มทีมหันหัวลง + เส้นความเร็วจากยางหลัง -->
+          <div class="cm-loading" id="cmLoading" style="display: none;">
+            <div class="cm-load-trail"></div>
+            <img class="cm-load-car" id="cmLoadCar" src="" alt="">
           </div>
 
           <!-- PADDOCK PASSES: ตั๋วโพยของทุกคน (ซ่อนระหว่างเปิดรับคำทาย) -->
