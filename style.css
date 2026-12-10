@@ -7821,20 +7821,26 @@ button, a, select, label, [onclick] {
   -webkit-tap-highlight-color: transparent;
 }
 .pd-fl-empty { position: absolute; inset: 0; }
-/* เส้นความเร็วท้ายรถ: ไล่เฉดจากสีทีมเข้ม → สีทีมสว่าง → จางหาย */
+/* เส้นความเร็วพุ่งออกจากยางหลัง: เริ่มใต้ยางหลัง (รถวางทับ) กว้างเท่าระยะยางซ้าย-ขวา
+   สีไล่จากเทาเข้มที่ยาง → สีประจำทีมสว่างสุดที่ปลายขวา (ตามภาพตัวอย่าง) */
 .pd-fl-trail {
   position: absolute;
-  left: 262px; right: 0;
+  left: 222px; right: 0;
   top: 50%;
-  height: 74px;
+  height: 87px;
   transform: translateY(-50%);
   background: linear-gradient(90deg,
-    var(--trail-color, #27f4d2) 0%,
-    color-mix(in srgb, var(--trail-color, #27f4d2) 60%, #fff) 30%,
-    color-mix(in srgb, var(--trail-color, #27f4d2) 70%, transparent) 60%,
-    transparent 100%);
-  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 13px);
-          mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 13px);
+    rgba(70, 70, 70, 0.9) 0%,
+    color-mix(in srgb, var(--trail-color, #27f4d2) 35%, #555) 22%,
+    color-mix(in srgb, var(--trail-color, #27f4d2) 75%, #222) 55%,
+    var(--trail-color, #27f4d2) 85%,
+    color-mix(in srgb, var(--trail-color, #27f4d2) 80%, #fff) 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0 9px, transparent 9px 16px);
+          mask-image: linear-gradient(180deg, #000 0 9px, transparent 9px 16px);
+  -webkit-mask-size: 100% 16px;
+          mask-size: 100% 16px;
+  -webkit-mask-repeat: repeat-y;
+          mask-repeat: repeat-y;
 }
 /* รถยาว 240px หมุนให้หัวชี้ซ้าย: จุดกลางอยู่ที่ 150px → หัวรถห่างขอบจอ 30px */
 .pd-fl-car {

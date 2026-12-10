@@ -36,7 +36,11 @@ function initHeroHybridShowcaseUI() {
     styleEl.id = 'hybridShowcaseInlineStyles';
     styleEl.textContent =
       '.hero-driver-switch-anim { animation: heroFadeSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1); }\n' +
-      '@keyframes heroFadeSlide { from { opacity: 0.35; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }';
+      '@keyframes heroFadeSlide { from { opacity: 0.35; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }\n' +
+      '.hero-slide-next { animation: heroSlideNext 0.32s cubic-bezier(0.22, 1, 0.36, 1); }\n' +
+      '.hero-slide-prev { animation: heroSlidePrev 0.32s cubic-bezier(0.22, 1, 0.36, 1); }\n' +
+      '@keyframes heroSlideNext { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }\n' +
+      '@keyframes heroSlidePrev { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: translateX(0); } }';
     document.head.appendChild(styleEl);
   }
 
@@ -94,12 +98,15 @@ function navigateHeroDriver(direction) {
   const nextIdx = (currentIdx + direction + orderedList.length) % orderedList.length;
   const nextDriverName = orderedList[nextIdx];
 
-  const imgEl = document.getElementById('heroDriverImg');
-  if (imgEl) {
-    imgEl.classList.remove('hero-driver-switch-anim');
-    void imgEl.offsetWidth;
-    imgEl.classList.add('hero-driver-switch-anim');
-  }
+  // การ์ดสไลด์เข้ามาจากทิศที่เลื่อนไป (รูป + ชื่อ + ทีม)
+  const slideCls = direction < 0 ? 'hero-slide-prev' : 'hero-slide-next';
+  ['heroDriverImg', 'heroDriverFirstName', 'heroDriverLastName', 'heroTeamName'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hero-driver-switch-anim', 'hero-slide-next', 'hero-slide-prev');
+    void el.offsetWidth;
+    el.classList.add(slideCls);
+  });
 
   if (isHeroInPredictMode) {
     previewDriverBeforeSelect(nextDriverName, true);
@@ -660,8 +667,9 @@ function previewDriverBeforeSelect(fullName, isSwiping) {
       const remainingSlot = confirmSelectDriver(currentHeroDriver, false);
 
       if (remainingSlot) {
-        // ยังมีช่องถัดไปว่างอยู่ -> โชว์ Feedback สีเขียวสั้นๆ 0.35 วิ แล้วเปลี่ยนปุ่มเป็นช่องถัดไปทันทีโดยไม่ปิดหน้าการ์ด!
+        // ยังมีช่องถัดไปว่างอยู่ -> สไลด์ไปการ์ดนักแข่งคนถัดไปทันที แล้วโชว์ Feedback สีเขียวสั้นๆ บนปุ่ม
         const nextLabel = slotLabels[remainingSlot] || '';
+        navigateHeroDriver(1);
         btn.classList.remove('btn-warning');
         btn.classList.add('btn-success');
         btn.innerHTML = '<i class="fa-solid fa-lock me-2"></i>LOCKED ' + pickedSlotLabel + '! → NEXT: ' + nextLabel;
