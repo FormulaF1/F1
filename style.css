@@ -7495,7 +7495,7 @@ button, a, select, label, [onclick] {
 }
 
 /* ===== TEAM HEAD TO HEAD: รูปรถมุมหน้า + ผลสนามล่าสุด ===== */
-.th-h2h { margin: 4px -22px 18px; }
+.th-h2h { margin: 4px -22px 22px; }
 .th-h2h-stage {
   position: relative; height: 250px; overflow: hidden; isolation: isolate;
   font-family: 'Inter', sans-serif;
@@ -7545,9 +7545,6 @@ button, a, select, label, [onclick] {
 .th-h2h-team span { font-size: .72rem; font-weight: 600; margin-right: 6px; }
 .th-h2h-team img {
   height: 26px; width: auto; max-width: 60px; object-fit: contain; align-self: center;
-  filter: brightness(0) invert(1); margin: 0 8px 0 2px;
+  margin: 0 8px 0 2px;
 }
-.th-h2h-race {
-  text-align: center; font-family: 'Inter', sans-serif; font-size: .68rem; font-weight: 600;
-  letter-spacing: 1.2px; text-transform: uppercase; color: rgba(255, 255, 255, .5); margin-top: 8px;
-}
+.th-h2h-pts.long { font-size: 1.6rem; margin-top: 4px; }
