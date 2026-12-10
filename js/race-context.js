@@ -137,13 +137,14 @@ function findPredictOptionValue(raceId) {
 function applyRaceContextToPredict(force) {
   const sel = document.getElementById('selRace');
   if (!sel) return;
+  // ส่วนหัวสนามแสดงทุกสถานะ (เปิดรับ / ปิดรับ / ยังไม่เปิด)
+  if (typeof fillPredictHero === 'function') fillPredictHero(preferWeekendMain(currentRaceContextId));
   const optVal = findPredictOptionValue(currentRaceContextId);
 
   if (!optVal) {
     raceCtxApplied.pred = null;
     sel.value = '';
     lockPredictForm(true, currentRaceContextId);
-    updatePredictCover(currentRaceContextId);
     return;
   }
 
@@ -172,36 +173,46 @@ function buildPredNoticeHtml(raceId) {
          '<div class="rcx-notice-msg">' + msg + '</div>' + jumpBtn;
 }
 
+// สนามที่ไม่ได้เปิดรับ: ซ่อนฟอร์ม แล้วแสดงสรุปผล (ปิดรับแล้ว) หรือกล่องแจ้ง (ยังไม่เปิด)
 function lockPredictForm(lock, raceId) {
   const form = document.getElementById('predForm');
   const notice = document.getElementById('predRaceNotice');
-  const btn = document.getElementById('btnPred');
+  const results = document.getElementById('pdResults');
+  const countdown = document.getElementById('countdownBox');
+  const savedTime = document.getElementById('pdSavedTime');
 
   if (lock) {
     predLockedByContext = true;
     if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
-    ['countdownBox', 'savedPredAlert', 'sprintComboWrapper'].forEach(function(id) {
-      const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
-    });
-    if (form) form.classList.add('pred-locked');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-lock me-2"></i>สนามนี้ไม่เปิดรับคำทาย';
+    if (form) form.style.display = 'none';
+    if (savedTime) savedTime.style.display = 'none';
+
+    const mainId = preferWeekendMain(raceId);
+    const r = getRaceById(mainId) || getRaceById(raceId);
+    const key = r ? getRaceStatusMeta(r).key : 'none';
+    if (key === 'done' || key === 'locked') {
+      if (typeof pdSetStatus === 'function') pdSetStatus('closed');
+      if (countdown) {
+        countdown.className = 'pd-countdown status-closed';
+        countdown.style.display = '';
+        countdown.innerHTML = '<div class="pd-cd-msg"><i class="fa-solid fa-lock me-1"></i>' + (key === 'done' ? 'ปิดรับคำทายแล้ว · ประกาศผลแล้ว' : 'PARC FERMÉ · ปิดรับคำทายแล้ว') + '</div>';
+      }
+      if (notice) notice.style.display = 'none';
+      if (typeof renderPredictResults === 'function') renderPredictResults(mainId);
+    } else {
+      if (typeof pdSetStatus === 'function') pdSetStatus(r ? 'upcoming' : '');
+      if (countdown) countdown.style.display = 'none';
+      if (results) { results.style.display = 'none'; results.innerHTML = ''; }
+      if (notice) {
+        notice.innerHTML = buildPredNoticeHtml(raceId);
+        notice.style.display = 'block';
+      }
     }
-    if (notice) {
-      notice.innerHTML = buildPredNoticeHtml(raceId);
-      notice.style.display = 'block';
-    }
-  } else if (predLockedByContext) {
-    // ปลดล็อกเฉพาะเมื่อเราเป็นคนล็อกเอง (ไม่ไปทับสถานะ Parc Fermé ของ countdown)
+  } else {
     predLockedByContext = false;
-    if (form) form.classList.remove('pred-locked');
+    if (form) form.style.display = '';
     if (notice) notice.style.display = 'none';
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>SUBMIT PREDICTION';
-    }
+    if (results) { results.style.display = 'none'; results.innerHTML = ''; }
   }
 }
 
@@ -330,16 +341,6 @@ function buildRaceContextOptionsHtml() {
 function buildFlagImgHtml(r, cls) {
   const flag = getRaceFlagCode(r);
   return flag ? '<img src="https://flagcdn.com/w80/' + flag + '.png" class="' + cls + '" alt="">' : '';
-}
-
-function updatePredictCover(raceId) {
-  const wrap = document.getElementById('trackImageWrapper');
-  const img = document.getElementById('trackImagePreview');
-  if (!wrap || !img) return;
-  const r = getRaceById(preferWeekendMain(raceId)) || getRaceById(raceId);
-  const src = (r && r.media && r.media.trackImg) ? getDriveDirectLink(r.media.trackImg) : '';
-  if (src) img.src = src; else img.removeAttribute('src');
-  wrap.style.display = src ? 'block' : 'none'; // ไม่มีภาพปก = ซ่อนกรอบ (เหมือนเดิม)
 }
 
 // ชื่อสนามแบบสั้นตาม CIRCUIT_INFO เช่น "Azerbaijan GP" (ใช้กับเมนูหน้า TELEMETRY ที่ไม่แยก Sprint)
