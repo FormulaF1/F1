@@ -49,12 +49,13 @@ const APP_SEASON = 2027;
 | `TEAM_COLORS`, `TEAM_LOGOS`, `STANDINGS_TEAM_LOGOS` | สีและโลโก้ทีม |
 | `TEAM_CARS` | รูปรถด้านข้าง (`assets/teams/cars/`) |
 | `TOP_DOWN_CARS` | รูปรถมุมบน หัวชี้ขึ้น (`assets/cars-topdown/`) |
+| `FRONT_CARS` | รูปรถมุมหน้า พื้นโปร่งใส ใช้ใน HEAD TO HEAD หน้าทีม (`assets/cars-front/`) |
 
 ทีมเปลี่ยนชื่อ: ตรวจฟังก์ชัน `mapErgastTeamToApp` ใน `js/team-hero.js` ว่าจับชื่อทีมจาก Jolpica เป็นชื่อในแอปได้ถูก
 
 ## 5. ปล่อยเวอร์ชันใหม่
 
-- เพิ่มเลขเวอร์ชัน cache ใน `service-worker.js` (เช่น `-v34` → `-v35`) ให้มือถือที่ติดตั้งแอปโหลดของใหม่
+- เพิ่มเลขเวอร์ชัน cache ใน `service-worker.js` (เช่น `-v35` → `-v36`) ให้มือถือที่ติดตั้งแอปโหลดของใหม่
 - เปิดแอปตรวจหน้า SCHEDULE, PREDICT, TELEMETRY และ STANDINGS
 
 ## หมายเหตุ

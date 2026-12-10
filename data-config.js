@@ -245,6 +245,23 @@ const TOP_DOWN_CARS = {
   "Cadillac": "assets/cars-topdown/cadillac.webp"
 };
 
+// รูปรถมุมด้านหน้า (พื้นโปร่งใส) ใช้ในส่วน HEAD TO HEAD หน้าข้อมูลทีม
+const FRONT_CARS = {
+  "Ferrari": "assets/cars-front/ferrari.webp",
+  "Red Bull Racing": "assets/cars-front/redbull.webp",
+  "McLaren": "assets/cars-front/mclaren.webp",
+  "Mercedes": "assets/cars-front/mercedes.webp",
+  "Aston Martin": "assets/cars-front/astonmartin.webp",
+  "Alpine": "assets/cars-front/alpine.webp",
+  "Williams": "assets/cars-front/williams.webp",
+  "VCARB": "assets/cars-front/vcarb.webp",
+  "Audi": "assets/cars-front/audi.webp",
+  "Sauber": "assets/cars-front/audi.webp",
+  "Haas": "assets/cars-front/haas.webp",
+  "Cadilac": "assets/cars-front/cadillac.webp",
+  "Cadillac": "assets/cars-front/cadillac.webp"
+};
+
 // เบอร์รถประจำตัวนักแข่งฤดูกาล 2026 (สำหรับโชว์คู่เบอร์รถบนสไลด์ทีมสไตล์ BoxBox)
 const DRIVER_NUMBERS = {
   "Kimi Antonelli": "12",

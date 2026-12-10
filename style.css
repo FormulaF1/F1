@@ -7493,3 +7493,61 @@ button, a, select, label, [onclick] {
   cursor: pointer;
   font-size: 16px; /* กัน iOS ซูมหน้าเมื่อแตะ */
 }
+
+/* ===== TEAM HEAD TO HEAD: รูปรถมุมหน้า + ผลสนามล่าสุด ===== */
+.th-h2h { margin: 4px -22px 18px; }
+.th-h2h-stage {
+  position: relative; height: 250px; overflow: hidden; isolation: isolate;
+  font-family: 'Inter', sans-serif;
+}
+.th-h2h-glow {
+  position: absolute; inset: 0; z-index: -2;
+  background:
+    radial-gradient(34% 46% at 74% 34%, color-mix(in srgb, var(--th-color, #ff8000) 70%, transparent), transparent 72%),
+    radial-gradient(32% 42% at 28% 62%, color-mix(in srgb, var(--th-color, #ff8000) 45%, transparent), transparent 72%);
+  filter: blur(6px);
+}
+.th-h2h-runway {
+  position: absolute; left: 14%; right: 14%; top: 6%; bottom: 0; z-index: -1;
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, #1c1c1c 0%, #3a3a3a 55%, #4a4a4a 100%);
+}
+.th-h2h-chev {
+  position: absolute; top: 24%; width: 13px; height: 52px;
+  color: var(--th-color, #ff8000); opacity: .9;
+}
+.th-h2h-chev svg { width: 100%; height: 100%; display: block; }
+.th-h2h-chev.l { left: 2px; }
+.th-h2h-chev.r { right: 2px; transform: scaleX(-1); }
+.th-h2h-car {
+  position: absolute; left: 50%; top: 8px; width: 60%; transform: translateX(-50%);
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .7));
+}
+.th-h2h-col {
+  position: absolute; top: 34px; width: 18%; text-align: center; line-height: 1;
+}
+.th-h2h-col.l { left: 14px; }
+.th-h2h-col.r { right: 14px; }
+.th-h2h-num {
+  font-size: 2.15rem; font-weight: 800; letter-spacing: -.04em;
+  color: var(--th-color, #ff8000); margin-bottom: 18px;
+}
+.th-h2h-pts { font-size: 1.95rem; font-weight: 800; letter-spacing: -.04em; color: #fff; }
+.th-h2h-unit { font-size: .72rem; font-weight: 600; color: #fff; margin-top: 4px; }
+.th-h2h-pos {
+  font-size: 1rem; font-weight: 800; color: var(--th-color, #ff8000); margin-top: 10px;
+}
+.th-h2h-team {
+  position: absolute; left: 0; right: 0; bottom: 14px;
+  display: flex; align-items: baseline; justify-content: center; gap: 6px; color: #fff;
+}
+.th-h2h-team b { font-size: 1.6rem; font-weight: 800; letter-spacing: -.04em; }
+.th-h2h-team span { font-size: .72rem; font-weight: 600; margin-right: 6px; }
+.th-h2h-team img {
+  height: 26px; width: auto; max-width: 60px; object-fit: contain; align-self: center;
+  filter: brightness(0) invert(1); margin: 0 8px 0 2px;
+}
+.th-h2h-race {
+  text-align: center; font-family: 'Inter', sans-serif; font-size: .68rem; font-weight: 600;
+  letter-spacing: 1.2px; text-transform: uppercase; color: rgba(255, 255, 255, .5); margin-top: 8px;
+}
