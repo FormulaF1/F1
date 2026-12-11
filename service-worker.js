@@ -2,9 +2,9 @@
 // 🏎️ F1 PREDICTOR 2026 - SERVICE WORKER (PWA ENGINE v5)
 // ====================================================================
 
-const APP_CACHE_NAME = 'f1-app-shell-v45';
-const IMG_CACHE_NAME = 'f1-media-cache-v45';
-const CDN_CACHE_NAME = 'f1-cdn-assets-v45';
+const APP_CACHE_NAME = 'f1-app-shell-v47';
+const IMG_CACHE_NAME = 'f1-media-cache-v47';
+const CDN_CACHE_NAME = 'f1-cdn-assets-v47';
 const ACTIVE_CACHES = [APP_CACHE_NAME, IMG_CACHE_NAME, CDN_CACHE_NAME];
 const MAX_IMAGE_CACHE_ITEMS = 120;
 
@@ -28,7 +28,10 @@ const APP_SHELL_FILES = [
   './js/schedule.js',
   './js/team-hero.js',
   './js/admin.js',
-  './manifest.json'
+  './js/pwa.js',
+  './manifest.json',
+  './assets/icons/icon-192.png',
+  './assets/icons/apple-touch-icon.png'
 ];
 
 // โดเมน API ข้อมูลสดที่ห้ามแคชเด็ดขาด (ต้องดึงข้อมูลจริงเสมอ)
