@@ -8034,7 +8034,7 @@ button, a, select, label, [onclick] {
 @keyframes cmTrailRun { from { top: 100%; } to { top: -60px; } }
 
 /* ====================================================================
-   📲 PWA: แบนเนอร์ติดตั้งแอป + วิธีติดตั้ง + ปุ่มเพิ่มลงปฏิทิน
+   📲 PWA: แบนเนอร์ติดตั้งแอป + วิธีติดตั้ง
    ==================================================================== */
 .ins-banner {
   display: flex; align-items: center; gap: 10px;
@@ -8086,14 +8086,3 @@ button, a, select, label, [onclick] {
   width: 100%; border: 0; border-radius: 12px; padding: 12px;
   background: #e10600; color: #fff; font-weight: 700; font-family: inherit;
 }
-.cal-add-btn {
-  display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); text-align: left;
-  padding: 12px 14px; border-radius: 14px; font-family: inherit;
-  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); color: #fff;
-}
-.cal-add-btn > .fa-bell { color: #e10600; font-size: 1.2rem; }
-.cal-add-txt { flex: 1; min-width: 0; line-height: 1.3; }
-.cal-add-txt b { display: block; font-size: .9rem; }
-.cal-add-txt small { display: block; color: rgba(255,255,255,.6); font-size: .72rem; }
-.cal-add-go { color: rgba(255,255,255,.4); font-size: .8rem; }
-.cal-add-btn:active { transform: scale(.98); }
