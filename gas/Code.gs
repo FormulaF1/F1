@@ -133,6 +133,115 @@ function safeParse(str) {
   if (!str) return null;
   try { return JSON.parse(str); } catch (e) { return null; }
 }
+
+// =========================================================
+// 🏁 SCORING ENGINE
+// ฤดูกาล 2027 ขึ้นไป = Gap System (ทายใกล้ได้คะแนน) / ฤดูกาลก่อนหน้า = ระบบเดิม (เป๊ะ 2, FL 1)
+// ดูฤดูกาลจากปีของเวลาปิดรับคำทาย (คอลัมน์ D ชีต Races)
+// =========================================================
+const GAP_SCORING_FROM_SEASON = 2027;
+const GAP_RULES = {
+  main:   { gap: [4, 2, 1], grandSlam: 5, fl: 2 }, // เป๊ะ 4 / คลาด 1 อันดับ 2 / คลาด 2 อันดับ 1
+  sprint: { gap: [2, 1],    grandSlam: 2, fl: 0 }  // เป๊ะ 2 / คลาด 1 อันดับ 1
+};
+
+function raceSeasonOf_(deadlineVal) {
+  const d = deadlineVal instanceof Date ? deadlineVal : (deadlineVal ? new Date(deadlineVal) : null);
+  return (d && !isNaN(d.getTime())) ? d.getFullYear() : new Date().getFullYear();
+}
+
+function usesGapScoring_(deadlineVal) {
+  return raceSeasonOf_(deadlineVal) >= GAP_SCORING_FROM_SEASON;
+}
+
+// ชีต Races ต้องมีอย่างน้อย 13 คอลัมน์ (L-M เก็บผล P5-P6 สำหรับ Gap System)
+function ensureRaceColumns_(sheet) {
+  if (sheet && sheet.getMaxColumns() < 13) sheet.insertColumnsAfter(sheet.getMaxColumns(), 13 - sheet.getMaxColumns());
+}
+
+// กุญแจเทียบชื่อนักแข่ง = นามสกุล (กันชื่อจาก API ไม่ตรงกับในแอป เช่น "Andrea Kimi Antonelli" กับ "Kimi Antonelli")
+function driverKey_(name) {
+  const parts = normalizeDriverStr(name).split(/\s+/).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : "";
+}
+
+// ผลจริงจากแถวชีต Races (G-J = P1-P4, K = FL, L-M = P5-P6) เป็นกุญแจนามสกุล
+function actualsFromRaceRow_(r) {
+  return {
+    p1: driverKey_(r[6]), p2: driverKey_(r[7]),
+    p3: driverKey_(r[8]), p4: driverKey_(r[9]),
+    fl: driverKey_(r[10]),
+    p5: driverKey_(r[11]), p6: driverKey_(r[12])
+  };
+}
+
+// เปลี่ยนชื่อจาก API ให้ตรงกับชื่อที่ผู้เล่นใช้ทายในชีต (เทียบด้วยนามสกุล)
+function toPickName_(name, pickNameByKey) {
+  const k = driverKey_(name);
+  return (k && pickNameByKey[k]) ? pickNameByKey[k] : (name || "");
+}
+
+// picks = [P1, P2, P3, P4] ตามที่ผู้เล่นทาย, actual = ผลจริงที่ normalize แล้ว
+function scorePrediction_(picks, fl, actual, isSprint, gapMode) {
+  const norm = picks.map(driverKey_);
+  const flN = driverKey_(fl);
+  const actualTop = [actual.p1, actual.p2, actual.p3, actual.p4];
+  let exact = 0;
+  norm.forEach((d, i) => { if (d && d === actualTop[i]) exact++; });
+
+  if (!gapMode) {
+    let legacy = exact * SCORING_CONFIG.EXACT_POS_POINTS;
+    if (!isSprint && actual.fl && flN === actual.fl) legacy += SCORING_CONFIG.FASTEST_LAP_POINTS;
+    return { score: legacy, exact: exact };
+  }
+
+  const rules = isSprint ? GAP_RULES.sprint : GAP_RULES.main;
+  const posOf = {};
+  [actual.p1, actual.p2, actual.p3, actual.p4, actual.p5, actual.p6].forEach((d, i) => {
+    if (d && !posOf[d]) posOf[d] = i + 1;
+  });
+  // นักแข่งซ้ำหลายช่อง: นับเฉพาะช่องที่ได้คะแนนมากที่สุดช่องเดียว
+  const bestByDriver = {};
+  norm.forEach((d, i) => {
+    if (!d || !posOf[d]) return;
+    const pts = rules.gap[Math.abs(posOf[d] - (i + 1))] || 0;
+    bestByDriver[d] = Math.max(bestByDriver[d] || 0, pts);
+  });
+  let score = Object.keys(bestByDriver).reduce((s, k) => s + bestByDriver[k], 0);
+  if (exact === 4) score += rules.grandSlam;
+  if (!isSprint && rules.fl && actual.fl && flN === actual.fl) score += rules.fl;
+  return { score: score, exact: exact };
+}
+
+// ชนะประจำสนาม: คนที่ได้คะแนนสูงสุดของสนาม (มากกว่า 0) ได้ 1 ครั้ง ถ้าเท่ากันได้ทุกคน
+function weeklyWinsFrom_(scoresByRace) {
+  const wins = {};
+  Object.keys(scoresByRace).forEach(rid => {
+    const m = scoresByRace[rid];
+    const vals = Object.keys(m).map(k => m[k]);
+    if (!vals.length) return;
+    const top = Math.max.apply(null, vals);
+    if (!(top > 0)) return;
+    Object.keys(m).forEach(p => { if (m[p] === top) wins[p] = (wins[p] || 0) + 1; });
+  });
+  return wins;
+}
+
+// เรียงอันดับ: คะแนนรวม → ถูกเป๊ะบ่อยกว่า → ชนะประจำสนามบ่อยกว่า → ถ้ายังเท่ากันให้อันดับร่วม
+function rankPlayers_(names, totals, exactHits, weeklyWins) {
+  const key = n => [totals[n] || 0, exactHits[n] || 0, weeklyWins[n] || 0];
+  const sorted = names.slice().sort((a, b) => {
+    const ka = key(a), kb = key(b);
+    for (let i = 0; i < 3; i++) if (kb[i] !== ka[i]) return kb[i] - ka[i];
+    return a.localeCompare(b);
+  });
+  const ranks = {};
+  sorted.forEach((n, i) => {
+    const prev = sorted[i - 1];
+    ranks[n] = (prev && key(prev).join() === key(n).join()) ? ranks[prev] : i + 1;
+  });
+  return { sorted: sorted, ranks: ranks };
+}
 // =========================================================
 // 🔐 PARC FERMÉ SEALED ENVELOPE (เข้ารหัสชื่อนักแข่งใน Google Sheets จนกว่าจะหมดเวลา)
 // =========================================================
@@ -493,7 +602,8 @@ function getInitDataFromSheets() {
   let lastCalculatedRaceId = null;
 
   if (rSheet && rSheet.getLastRow() > 1) {
-    const rData = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, 11).getValues();
+    ensureRaceColumns_(rSheet);
+    const rData = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, 13).getValues();
     rData.forEach(r => {
       const rId = String(r[0] || "").trim();
       if (!rId) return;
@@ -502,12 +612,7 @@ function getInitDataFromSheets() {
 
       if (rStatus === 'CALCULATED') {
         lastCalculatedRaceId = rId;
-        raceActuals[rId] = {
-          p1: normalizeDriverStr(r[6]),
-          p2: normalizeDriverStr(r[7]),
-          p3: normalizeDriverStr(r[8]),
-          p4: normalizeDriverStr(r[9])
-        };
+        raceActuals[rId] = actualsFromRaceRow_(r);
       }
       raceOrder.push({ id: rId, name: rName });
 
@@ -534,6 +639,9 @@ function getInitDataFromSheets() {
         resP3: String(r[8] || ""),
         resP4: String(r[9] || ""),
         resFL: String(r[10] || ""),
+        resP5: String(r[11] || ""),
+        resP6: String(r[12] || ""),
+        scoring: usesGapScoring_(r[3]) ? "gap" : "classic",
         trackInfo: trackInfoMap[rId] || trackInfoMap[fallbackMainId] || null,
         media: mediaMap[rId] || mediaMap[fallbackMainId] || null
       });
@@ -545,6 +653,7 @@ function getInitDataFromSheets() {
   const playerExactHits = {};
   const lastRaceScores = {};
   const raceScoresHistory = {};
+  const scoresByRace = {};
 
   players.forEach(p => {
     raceScoresHistory[p] = {};
@@ -571,22 +680,21 @@ function getInitDataFromSheets() {
 
         const act = raceActuals[raceId];
         if (act) {
-          if (normalizeDriverStr(p[3]) === act.p1) playerExactHits[pName] = (playerExactHits[pName] || 0) + 1;
-          if (normalizeDriverStr(p[4]) === act.p2) playerExactHits[pName] = (playerExactHits[pName] || 0) + 1;
-          if (normalizeDriverStr(p[5]) === act.p3) playerExactHits[pName] = (playerExactHits[pName] || 0) + 1;
-          if (normalizeDriverStr(p[6]) === act.p4) playerExactHits[pName] = (playerExactHits[pName] || 0) + 1;
+          scoresByRace[raceId] = scoresByRace[raceId] || {};
+          scoresByRace[raceId][pName] = (scoresByRace[raceId][pName] || 0) + scoreVal;
+          [act.p1, act.p2, act.p3, act.p4].forEach((ad, k) => {
+            if (ad && driverKey_(p[3 + k]) === ad) playerExactHits[pName] = (playerExactHits[pName] || 0) + 1;
+          });
         }
       }
     });
   }
 
-  const sortedPlayers = Object.keys(playerTotalScores).sort((a, b) => {
-    if (playerTotalScores[b] !== playerTotalScores[a]) return playerTotalScores[b] - playerTotalScores[a];
-    return (playerExactHits[b] || 0) - (playerExactHits[a] || 0);
-  });
+  const ranking = rankPlayers_(Object.keys(playerTotalScores), playerTotalScores, playerExactHits, weeklyWinsFrom_(scoresByRace));
+  const sortedPlayers = ranking.sorted;
 
-  const leaderboard = sortedPlayers.map((name, index) => [
-    index + 1,
+  const leaderboard = sortedPlayers.map(name => [
+    ranking.ranks[name],
     name,
     playerTotalScores[name] || 0,
     lastRaceScores[name] !== undefined ? lastRaceScores[name] : 0,
@@ -884,7 +992,10 @@ function getRaceBreakdown(raceId, playerName) {
       p2: String(r[7] || ""),
       p3: String(r[8] || ""),
       p4: String(r[9] || ""),
-      fl: String(r[10] || "")
+      fl: String(r[10] || ""),
+      p5: String(r[11] || ""),
+      p6: String(r[12] || ""),
+      scoring: usesGapScoring_(r[3]) ? "gap" : "classic"
     };
   }
 
@@ -934,11 +1045,11 @@ function getPlayerStats(playerName) {
       raceActuals[String(r[0]).trim()] = {
         name: r[1],
         status: String(r[4] || "").trim(),
-        p1: normalizeDriverStr(r[6]),
-        p2: normalizeDriverStr(r[7]),
-        p3: normalizeDriverStr(r[8]),
-        p4: normalizeDriverStr(r[9]),
-        fl: normalizeDriverStr(r[10])
+        p1: driverKey_(r[6]),
+        p2: driverKey_(r[7]),
+        p3: driverKey_(r[8]),
+        p4: driverKey_(r[9]),
+        fl: driverKey_(r[10])
       };
     });
   }
@@ -951,11 +1062,11 @@ function getPlayerStats(playerName) {
         const score = r[8] !== "" ? r[8] : "-";
         const actual = raceActuals[raceId];
         if (actual && actual.status === "CALCULATED" && actual.p1) {
-          if (normalizeDriverStr(r[3]) === actual.p1) exactHits++;
-          if (normalizeDriverStr(r[4]) === actual.p2) exactHits++;
-          if (normalizeDriverStr(r[5]) === actual.p3) exactHits++;
-          if (normalizeDriverStr(r[6]) === actual.p4) exactHits++;
-          if (actual.fl && normalizeDriverStr(r[7]) === actual.fl) flHits++;
+          if (driverKey_(r[3]) === actual.p1) exactHits++;
+          if (driverKey_(r[4]) === actual.p2) exactHits++;
+          if (driverKey_(r[5]) === actual.p3) exactHits++;
+          if (driverKey_(r[6]) === actual.p4) exactHits++;
+          if (actual.fl && driverKey_(r[7]) === actual.fl) flHits++;
         }
         history.push({ race: actual ? actual.name : raceId, score: score });
       }
@@ -1089,6 +1200,11 @@ function adminSaveTrackMediaLinks(pin, data) {
 
 function adminFetchOfficialResults(pin, raceId) {
   { const pinErr = adminPinError_(pin); if (pinErr) return { success: false, msg: pinErr }; }
+  return fetchOfficialResults_(raceId);
+}
+
+// ดึงผลทางการจาก Jolpica (P1-P6 + Fastest Lap) ใช้ทั้งปุ่มแอดมินและระบบอัตโนมัติ
+function fetchOfficialResults_(raceId) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const raceSheet = ss.getSheetByName("Races");
   const rData = raceSheet.getDataRange().getValues();
@@ -1136,6 +1252,10 @@ function adminFetchOfficialResults(pin, raceId) {
     const p2 = formatDriver(resultsList[1]);
     const p3 = formatDriver(resultsList[2]);
     const p4 = formatDriver(resultsList[3]);
+    // P5-P6 ใช้คิดคะแนน "คลาด 1-2 อันดับ" (นับเฉพาะคนที่ได้รับการจัดอันดับ ไม่นับคนออกจากการแข่ง)
+    const classified = (item) => item && /^\d+$/.test(String(item.positionText || item.position || ""));
+    const p5 = classified(resultsList[4]) ? formatDriver(resultsList[4]) : "";
+    const p6 = classified(resultsList[5]) ? formatDriver(resultsList[5]) : "";
     let fl = "";
 
     if (!isSprint) {
@@ -1146,7 +1266,7 @@ function adminFetchOfficialResults(pin, raceId) {
     return {
       success: true,
       msg: `ดึงผลแข่งของ ${raceItem.raceName} สำเร็จ!`,
-      data: { raceId: raceId, type: targetRace.type, p1, p2, p3, p4, fl, url: raceItem.url || "" }
+      data: { raceId: raceId, type: targetRace.type, p1, p2, p3, p4, p5, p6, fl, url: raceItem.url || "" }
     };
   } catch (err) {
     return { success: false, msg: "Error: " + err.toString() };
@@ -1208,6 +1328,11 @@ function adminSyncOfficialSchedule(pin, seasonYear) {
 
 function saveResultAndCalculate(pin, resultData) {
   { const pinErr = adminPinError_(pin); if (pinErr) return { success: false, msg: pinErr }; }
+  return calculateRace_(resultData);
+}
+
+// บันทึกผลจริง + ตัดคะแนนทั้งลีก (ใช้ทั้งตอนแอดมินกดเอง และตอนระบบอัตโนมัติ)
+function calculateRace_(resultData) {
   if (!resultData || !resultData.raceId) return { success: false, msg: "ข้อมูลผลการแข่งขันไม่ครบถ้วน" };
 
   const lock = LockService.getScriptLock();
@@ -1222,55 +1347,57 @@ function saveResultAndCalculate(pin, resultData) {
     const predSheet = ss.getSheetByName("Predictions");
     const leaderSheet = ss.getSheetByName("Leaderboard");
 
-    const rData = raceSheet.getDataRange().getValues();
-    let raceRow = -1;
+    ensureRaceColumns_(raceSheet);
+    const rData = raceSheet.getRange(1, 1, raceSheet.getLastRow(), 13).getValues();
+    if (!String(rData[0][11] || "").trim()) raceSheet.getRange(1, 12, 1, 2).setValues([["Result P5", "Result P6"]]);
+
+    const targetId = String(resultData.raceId).trim();
+    let raceRow = -1, raceDeadline = null;
     const actualsMap = {};
-
-        for (let i = 1; i < rData.length; i++) {
+    for (let i = 1; i < rData.length; i++) {
       const rId = String(rData[i][0] || "").trim();
-      if (rId === String(resultData.raceId).trim()) raceRow = i + 1;
-      if (String(rData[i][4] || "").trim() === 'CALCULATED') {
-        actualsMap[rId] = {
-          p1: normalizeDriverStr(rData[i][6]),
-          p2: normalizeDriverStr(rData[i][7]),
-          p3: normalizeDriverStr(rData[i][8]),
-          p4: normalizeDriverStr(rData[i][9])
-        };
-      }
+      if (rId === targetId) { raceRow = i + 1; raceDeadline = rData[i][3]; }
+      if (String(rData[i][4] || "").trim() === 'CALCULATED') actualsMap[rId] = actualsFromRaceRow_(rData[i]);
     }
-
-
     if (raceRow === -1) return { success: false, msg: "ไม่พบสนามที่ต้องการตัดผล" };
 
     const isSprint = String(resultData.type || "").toLowerCase() === 'sprint';
+    const gapMode = usesGapScoring_(raceDeadline);
+
+    const numPredRows = (predSheet && predSheet.getLastRow() > 1) ? predSheet.getLastRow() - 1 : 0;
+    const pData = numPredRows ? predSheet.getRange(2, 1, numPredRows, 9).getValues() : [];
+    const pickNameByKey = {};
+    pData.forEach(row => [3, 4, 5, 6, 7].forEach(c => {
+      const v = String(row[c] || "").trim();
+      if (v && v.indexOf("🔒") !== 0 && !pickNameByKey[driverKey_(v)]) pickNameByKey[driverKey_(v)] = v;
+    }));
+    ["p1", "p2", "p3", "p4", "p5", "p6", "fl"].forEach(k => { resultData[k] = toPickName_(resultData[k], pickNameByKey); });
+
     raceSheet.getRange(raceRow, 5).setValue("CALCULATED");
     raceSheet.getRange(raceRow, 6).setValue(resultData.link || "");
-    raceSheet.getRange(raceRow, 7, 1, 5).setValues([[
+    raceSheet.getRange(raceRow, 7, 1, 7).setValues([[
       resultData.p1,
       resultData.p2,
       resultData.p3,
       resultData.p4,
-      isSprint ? "" : (resultData.fl || "")
+      isSprint ? "" : (resultData.fl || ""),
+      resultData.p5 || "",
+      resultData.p6 || ""
     ]]);
 
     const currentActuals = {
-      p1: normalizeDriverStr(resultData.p1),
-      p2: normalizeDriverStr(resultData.p2),
-      p3: normalizeDriverStr(resultData.p3),
-      p4: normalizeDriverStr(resultData.p4),
-      fl: normalizeDriverStr(resultData.fl)
+      p1: driverKey_(resultData.p1), p2: driverKey_(resultData.p2),
+      p3: driverKey_(resultData.p3), p4: driverKey_(resultData.p4),
+      fl: isSprint ? "" : driverKey_(resultData.fl),
+      p5: driverKey_(resultData.p5), p6: driverKey_(resultData.p6)
     };
-    actualsMap[String(resultData.raceId).trim()] = {
-      p1: currentActuals.p1,
-      p2: currentActuals.p2,
-      p3: currentActuals.p3,
-      p4: currentActuals.p4
-    };
+    actualsMap[targetId] = currentActuals;
 
     const playerScores = {};
     const playerTeams = {};
     const playerExactHits = {};
     const canonicalNameMap = {};
+    const scoresByRace = {};
 
     if (pSheet && pSheet.getLastRow() > 1) {
       const pValues = pSheet.getRange(2, 2, pSheet.getLastRow() - 1, 3).getValues();
@@ -1285,27 +1412,19 @@ function saveResultAndCalculate(pin, resultData) {
       });
     }
 
-    if (predSheet && predSheet.getLastRow() > 1) {
-      const numRows = predSheet.getLastRow() - 1;
-      const pData = predSheet.getRange(2, 1, numRows, 9).getValues();
+    if (numPredRows) {
       const scoreColumnValues = [];
 
       for (let i = 0; i < pData.length; i++) {
         const rowRaceId = String(pData[i][2] || "").trim();
         let rowScore = pData[i][8];
 
-        if (rowRaceId === String(resultData.raceId).trim()) {
-          let calcScore = 0;
-          if (normalizeDriverStr(pData[i][3]) === currentActuals.p1) calcScore += SCORING_CONFIG.EXACT_POS_POINTS;
-          if (normalizeDriverStr(pData[i][4]) === currentActuals.p2) calcScore += SCORING_CONFIG.EXACT_POS_POINTS;
-          if (normalizeDriverStr(pData[i][5]) === currentActuals.p3) calcScore += SCORING_CONFIG.EXACT_POS_POINTS;
-          if (normalizeDriverStr(pData[i][6]) === currentActuals.p4) calcScore += SCORING_CONFIG.EXACT_POS_POINTS;
-          if (!isSprint && currentActuals.fl && normalizeDriverStr(pData[i][7]) === currentActuals.fl) {
-            calcScore += SCORING_CONFIG.FASTEST_LAP_POINTS;
-          }
-          rowScore = calcScore;
+        if (rowRaceId === targetId) {
+          rowScore = scorePrediction_(
+            [pData[i][3], pData[i][4], pData[i][5], pData[i][6]], pData[i][7],
+            currentActuals, isSprint, gapMode
+          ).score;
         }
-
         scoreColumnValues.push([rowScore]);
 
         const rawPlayer = String(pData[i][1] || "").trim();
@@ -1314,38 +1433,32 @@ function saveResultAndCalculate(pin, resultData) {
           playerScores[player] = (playerScores[player] || 0) + Number(rowScore);
           const act = actualsMap[rowRaceId];
           if (act) {
-            if (normalizeDriverStr(pData[i][3]) === act.p1) playerExactHits[player] = (playerExactHits[player] || 0) + 1;
-            if (normalizeDriverStr(pData[i][4]) === act.p2) playerExactHits[player] = (playerExactHits[player] || 0) + 1;
-            if (normalizeDriverStr(pData[i][5]) === act.p3) playerExactHits[player] = (playerExactHits[player] || 0) + 1;
-            if (normalizeDriverStr(pData[i][6]) === act.p4) playerExactHits[player] = (playerExactHits[player] || 0) + 1;
+            scoresByRace[rowRaceId] = scoresByRace[rowRaceId] || {};
+            scoresByRace[rowRaceId][player] = (scoresByRace[rowRaceId][player] || 0) + Number(rowScore);
+            [act.p1, act.p2, act.p3, act.p4].forEach((ad, k) => {
+              if (ad && driverKey_(pData[i][3 + k]) === ad) playerExactHits[player] = (playerExactHits[player] || 0) + 1;
+            });
           }
         }
       }
 
-      predSheet.getRange(2, 9, numRows, 1).setValues(scoreColumnValues);
+      predSheet.getRange(2, 9, numPredRows, 1).setValues(scoreColumnValues);
     }
 
-    const sortedList = Object.keys(playerScores)
-      .map(name => ({
-        name: name,
-        score: playerScores[name],
-        hits: playerExactHits[name] || 0,
-        team: playerTeams[name] || "Ferrari"
-      }))
-      .sort((a, b) => (b.score !== a.score) ? (b.score - a.score) : (b.hits - a.hits));
+    const ranking = rankPlayers_(Object.keys(playerScores), playerScores, playerExactHits, weeklyWinsFrom_(scoresByRace));
 
     if (leaderSheet) {
       if (leaderSheet.getLastRow() > 1) {
         leaderSheet.getRange(2, 1, leaderSheet.getLastRow() - 1, 4).clearContent();
       }
-      if (sortedList.length > 0) {
-        const finalRows = sortedList.map((item, idx) => [idx + 1, item.name, item.score, item.team]);
+      if (ranking.sorted.length > 0) {
+        const finalRows = ranking.sorted.map(name => [ranking.ranks[name], name, playerScores[name], playerTeams[name] || "Ferrari"]);
         leaderSheet.getRange(2, 1, finalRows.length, 4).setValues(finalRows);
       }
     }
 
     clearF1ServerCache();
-    return { success: true, msg: "บันทึกผล สำรองข้อมูล และตัดคะแนนเรียบร้อย!" };
+    return { success: true, msg: "บันทึกผล สำรองข้อมูล และตัดคะแนนเรียบร้อย!" + (gapMode ? " (กติกาใหม่)" : "") };
   } catch (err) {
     return { success: false, msg: "เกิดข้อผิดพลาดขณะตัดคะแนน: " + err.toString() };
   } finally {
@@ -1371,7 +1484,8 @@ function adminSetupNewSeasonCalendar(pin, seasonYear) {
     }
 
     if (raceSheet.getLastRow() > 1) {
-      raceSheet.getRange(2, 1, raceSheet.getLastRow() - 1, 11).clearContent();
+      ensureRaceColumns_(raceSheet);
+      raceSheet.getRange(2, 1, raceSheet.getLastRow() - 1, 13).clearContent();
     }
 
     const newRows = [];
@@ -1802,4 +1916,81 @@ function listPlayersWithoutPin() {
   });
   Logger.log(missing.length ? "⚠️ ยังไม่มี PIN " + missing.length + " คน: " + missing.join(", ") : "✅ ผู้เล่นทุกคนมี PIN แล้ว");
   return missing;
+}
+
+// =========================================================
+// 🤖 AUTO RACE MANAGER: เปิดรับคำทาย + ดึงผลและตัดคะแนนอัตโนมัติ (ทำงานทุก 1 ชั่วโมง)
+// ติดตั้ง: เลือกฟังก์ชัน installAutoRaceManager แล้วกด Run ครั้งเดียว (Google จะขออนุญาตครั้งแรก)
+// ยกเลิก: รัน removeAutoRaceManager / ดูประวัติการทำงานได้ที่ชีต AutoLog
+// แอดมินยังกรอกผลและตัดคะแนนเองได้เหมือนเดิม: สนามที่ตัดคะแนนแล้ว (CALCULATED) ระบบจะไม่แตะ
+// =========================================================
+const AUTO_OPEN_DAYS_AHEAD = 7;      // เปิดรับคำทายเมื่อเหลือไม่เกิน 7 วันก่อนปิดรับ
+const AUTO_CALC_AFTER_HOURS = 36;    // ตัดคะแนนหลังปิดรับ 36 ชม. (แข่งจบแล้ว และผลทางการนิ่งแล้ว)
+const AUTO_CALC_GIVE_UP_DAYS = 14;   // เลยไป 14 วันยังไม่มีผล (เช่น สนามถูกยกเลิก) ให้เลิกพยายาม
+
+function autoRaceManager() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("Races");
+  if (!sheet || sheet.getLastRow() <= 1) return;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
+  const now = Date.now();
+  const log = [];
+
+  // 1) ดึงผลทางการ + ตัดคะแนน สำหรับสนามที่ปิดรับไปแล้วอย่างน้อย 36 ชม. และยังไม่ได้ตัดคะแนน
+  rows.forEach(r => {
+    const id = String(r[0] || "").trim();
+    const status = String(r[4] || "").trim().toUpperCase();
+    const dl = r[3] ? new Date(r[3]) : null;
+    if (!id || status === "CALCULATED" || !dl || isNaN(dl.getTime())) return;
+    const since = now - dl.getTime();
+    if (since < AUTO_CALC_AFTER_HOURS * 3600000 || since > AUTO_CALC_GIVE_UP_DAYS * 86400000) return;
+
+    const fetched = fetchOfficialResults_(id);
+    if (!fetched.success || !fetched.data) return; // ผลทางการยังไม่ออก ลองใหม่รอบหน้า
+    const d = fetched.data;
+    const calc = calculateRace_({
+      raceId: id, type: d.type, p1: d.p1, p2: d.p2, p3: d.p3, p4: d.p4,
+      p5: d.p5, p6: d.p6, fl: d.fl, link: d.url
+    });
+    log.push([new Date(), id, calc.success ? "ตัดคะแนนอัตโนมัติ" : "ตัดคะแนนไม่สำเร็จ",
+      calc.msg + " | ผล: " + [d.p1, d.p2, d.p3, d.p4].join(", ") + (d.fl ? " | FL: " + d.fl : "")]);
+  });
+
+  // 2) เปิดรับคำทาย: สนามที่ยังเป็น CLOSED และจะปิดรับภายใน 7 วันข้างหน้า
+  let opened = false;
+  rows.forEach((r, i) => {
+    const id = String(r[0] || "").trim();
+    const status = String(r[4] || "").trim().toUpperCase();
+    const dl = r[3] ? new Date(r[3]) : null;
+    if (!id || status !== "CLOSED" || !dl || isNaN(dl.getTime())) return;
+    const until = dl.getTime() - now;
+    if (until <= 0 || until > AUTO_OPEN_DAYS_AHEAD * 86400000) return;
+    sheet.getRange(i + 2, 5).setValue("OPEN");
+    opened = true;
+    log.push([new Date(), id, "เปิดรับคำทายอัตโนมัติ",
+      "ปิดรับ " + Utilities.formatDate(dl, "Asia/Bangkok", "dd/MM/yyyy HH:mm") + " น."]);
+  });
+  if (opened) clearF1ServerCache();
+
+  if (log.length) {
+    let logSheet = ss.getSheetByName("AutoLog");
+    if (!logSheet) {
+      logSheet = ss.insertSheet("AutoLog");
+      logSheet.appendRow(["เวลา", "สนาม", "การทำงาน", "รายละเอียด"]);
+    }
+    logSheet.getRange(logSheet.getLastRow() + 1, 1, log.length, 4).setValues(log);
+  }
+}
+
+function installAutoRaceManager() {
+  removeAutoRaceManager();
+  ScriptApp.newTrigger("autoRaceManager").timeBased().everyHours(1).create();
+  Logger.log("✅ เปิดระบบอัตโนมัติแล้ว: ทำงานทุก 1 ชั่วโมง (ดูประวัติได้ที่ชีต AutoLog)");
+}
+
+function removeAutoRaceManager() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === "autoRaceManager")
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  Logger.log("ปิดระบบอัตโนมัติแล้ว");
 }

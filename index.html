@@ -1134,14 +1134,27 @@
                       <select id="adP4" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
+                  <div class="col-6">
+                    <label class="admin-field-label"><span class="pos-badge pos-4">5</span> P5 (ไม่บังคับ)</label>
+                    <div class="admin-driver-select-wrap" id="wrap-adP5">
+                      <select id="adP5" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <label class="admin-field-label"><span class="pos-badge pos-4">6</span> P6 (ไม่บังคับ)</label>
+                    <div class="admin-driver-select-wrap" id="wrap-adP6">
+                      <select id="adP6" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
+                    </div>
+                  </div>
+                  <div class="col-12"><div class="small text-secondary">P5–P6 ใช้คิดคะแนน "คลาด 1–2 อันดับ" ของกติกาใหม่ (ฤดูกาล 2027) · ปุ่มดึงผลจริง API เติมให้อัตโนมัติ</div></div>
                 </div>
 
                 <div id="adminDupWarning" class="admin-dup-alert mb-3" style="display: none;">
-                  <i class="fa-solid fa-triangle-exclamation me-2"></i>พบรายชื่อนักแข่งซ้ำกันในอันดับ P1 - P4 กรุณาตรวจสอบ!
+                  <i class="fa-solid fa-triangle-exclamation me-2"></i>พบรายชื่อนักแข่งซ้ำกันในอันดับ P1 - P6 กรุณาตรวจสอบ!
                 </div>
 
                 <div class="mb-3" id="adminFlWrapper">
-                  <label class="admin-field-label"><span class="pos-badge pos-fl"><i class="fa-solid fa-bolt"></i></span> FASTEST LAP (+1 PT)</label>
+                  <label class="admin-field-label"><span class="pos-badge pos-fl"><i class="fa-solid fa-bolt"></i></span> FASTEST LAP</label>
                   <div class="admin-driver-select-wrap" id="wrap-adFL">
                     <select id="adFL" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
                   </div>

@@ -220,10 +220,16 @@ const DRIVER_INFO = {
 
 const DRIVERS = Object.keys(DRIVER_INFO);
 
+// กติกาคะแนน (ต้องตรงกับ Code.gs) — ฤดูกาลก่อน 2027 ใช้ระบบเดิม, ตั้งแต่ 2027 ใช้ Gap System
 const SCORING_RULES = {
-  EXACT_POS: 2,        
-  FASTEST_LAP: 1,      
-  IN_TOP4_WRONG_POS: 0 
+  EXACT_POS: 2,          // ระบบเดิม: ถูกเป๊ะ
+  FASTEST_LAP: 1,        // ระบบเดิม: Fastest Lap
+  IN_TOP4_WRONG_POS: 0
+};
+const GAP_SCORING = {
+  FROM_SEASON: 2027,
+  main:   { gap: [4, 2, 1], grandSlam: 5, fl: 2 }, // เป๊ะ 4 / คลาด 1 อันดับ 2 / คลาด 2 อันดับ 1
+  sprint: { gap: [2, 1],    grandSlam: 2, fl: 0 }
 };
 
 // ==========================================
