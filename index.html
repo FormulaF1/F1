@@ -105,6 +105,17 @@
         </div>
       </div>
 
+      <!-- 📲 แบนเนอร์ชวนติดตั้งแอป (แสดงเฉพาะตอนเปิดผ่านเบราว์เซอร์) -->
+      <div id="installBanner" class="ins-banner d-none" role="region" aria-label="ติดตั้งแอป">
+        <div class="ins-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+        <div class="ins-text">
+          <b>ติดตั้ง F1 Predictor</b>
+          <span>เปิดเร็วเหมือนแอป เต็มจอ จากหน้าจอโฮม</span>
+        </div>
+        <button type="button" class="ins-btn" onclick="handleInstallClick()">ติดตั้ง</button>
+        <button type="button" class="ins-close" onclick="dismissInstallBanner()" aria-label="ปิด">&times;</button>
+      </div>
+
             <!-- [โซนที่ 3] S-Curve Track Countdown + 2026 Season Progress Ring -->
       <div id="bbTrackAndSeasonMount" class="bb-zone3-wrapper">
         
@@ -561,6 +572,13 @@
     <h1 class="f1-font text-white m-0" style="font-size: 1.8rem; font-style: italic; font-weight: 900;">SCHEDULE</h1>
     <span class="badge bg-danger rounded-pill px-3 py-2" style="font-weight: 700; letter-spacing: 1px;"><span data-season>2026</span> SEASON</span>
   </div>
+
+  <!-- 📅 เพิ่มเวลาปิดรับคำทายลงปฏิทินมือถือ -->
+  <button type="button" class="cal-add-btn mx-3 mb-3" onclick="addDeadlinesToCalendar()">
+    <i class="fa-regular fa-bell"></i>
+    <span class="cal-add-txt"><b>เตือนก่อนปิดรับคำทาย</b><small>เพิ่มทุกสนามลงปฏิทิน · เตือนล่วงหน้า 1 วัน และ 1 ชั่วโมง</small></span>
+    <i class="fa-solid fa-chevron-right cal-add-go"></i>
+  </button>
   
   <div id="scheduleListContainer" class="d-flex flex-column gap-3 px-3 pb-4">
     <!-- การ์ดปฏิทินจะถูกสร้างที่นี่ด้วย JavaScript อัตโนมัติ -->
@@ -1407,6 +1425,7 @@
   <script src="js/schedule.js"></script>
   <script src="js/team-hero.js"></script>
   <script src="js/admin.js"></script>
+  <script src="js/pwa.js"></script>
   
   <script>
     if ('serviceWorker' in navigator) {
@@ -1415,6 +1434,27 @@
       });
     }
   </script>
+
+  <!-- 📲 วิธีติดตั้งแอปลงหน้าจอโฮม -->
+  <div id="installGuide" class="ins-guide" onclick="if(event.target===this)closeInstallGuide()">
+    <div class="ins-sheet">
+      <div class="ins-sheet-head">
+        <b>ติดตั้งแอปลงหน้าจอโฮม</b>
+        <button type="button" class="ins-close" onclick="closeInstallGuide()" aria-label="ปิด">&times;</button>
+      </div>
+      <ol class="ins-steps" data-os="ios">
+        <li><span class="ins-n">1</span><div>เปิดลิงก์นี้ด้วย <b>Safari</b> แล้วแตะปุ่ม <b>แชร์</b> <i class="fa-solid fa-arrow-up-from-bracket"></i> ที่แถบด้านล่าง</div></li>
+        <li><span class="ins-n">2</span><div>เลื่อนลงแล้วแตะ <b>เพิ่มไปยังหน้าจอโฮม</b> <i class="fa-regular fa-square-plus"></i></div></li>
+        <li><span class="ins-n">3</span><div>แตะ <b>เพิ่ม</b> มุมขวาบน แล้วเปิดแอปจากไอคอนบนหน้าจอโฮม</div></li>
+      </ol>
+      <ol class="ins-steps" data-os="android">
+        <li><span class="ins-n">1</span><div>แตะเมนู <b>⋮</b> มุมขวาบนของ Chrome</div></li>
+        <li><span class="ins-n">2</span><div>เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b></div></li>
+        <li><span class="ins-n">3</span><div>แตะ <b>ติดตั้ง</b> แล้วเปิดแอปจากไอคอนบนหน้าจอ</div></li>
+      </ol>
+      <button type="button" class="ins-ok" onclick="closeInstallGuide()">เข้าใจแล้ว</button>
+    </div>
+  </div>
 
   <!-- 📻 FLOATING TEAM RADIO BUTTON (คงไว้แต่เปลี่ยนคำสั่งเปิด) -->
   <button id="btnTeamRadio" class="team-radio-fab shadow-lg" onclick="togglePitWall()">
