@@ -139,6 +139,7 @@ function applyRaceContextToPredict(force) {
   if (!sel) return;
   // ส่วนหัวสนามแสดงทุกสถานะ (เปิดรับ / ปิดรับ / ยังไม่เปิด)
   if (typeof fillPredictHero === 'function') fillPredictHero(preferWeekendMain(currentRaceContextId));
+  if (typeof ixUpdatePredictPill === 'function') ixUpdatePredictPill(currentRaceContextId); // ปุ่ม "ข้อมูลช่วยทาย"
   const optVal = findPredictOptionValue(currentRaceContextId);
 
   if (!optVal) {
@@ -212,7 +213,7 @@ function lockPredictForm(lock, raceId) {
   }
 }
 
-// ---------- TELEMETRY + RACE ARCHIVE ----------
+// ---------- TRACK (RACE INTEL + RACE ARCHIVE) ----------
 function applyRaceContextToCenter(force) {
   const id = preferWeekendMain(currentRaceContextId);
   if (!force && raceCtxApplied.center === id) return;

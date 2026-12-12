@@ -83,7 +83,7 @@
     <div class="f1-nav-item"><button class="f1-nav-link" onclick="showTab('tab-pred', this)"><i class="fa-solid fa-flag-checkered"></i><span>PREDICT</span></button></div>
     <div class="f1-nav-item">
   <button class="f1-nav-link" onclick="showTab('tab-center', this)">
-    <i class="fa-solid fa-chart-line"></i><span>TELEMETRY</span>
+    <i class="fa-solid fa-route"></i><span>TRACK</span>
   </button> 
 </div>
     <div class="f1-nav-item"><button class="f1-nav-link" onclick="showTab('tab-schedule', this)"><i class="fa-regular fa-calendar-days"></i><span>SCHEDULE</span></button></div>
@@ -351,6 +351,8 @@
           <div class="wt-dates" id="pdDates"></div>
           <img id="pdTrack3d" class="pd-track3d" src="" alt="" decoding="async">
           <div id="countdownBox" class="pd-countdown"></div>
+          <!-- ปุ่มเล็ก "ข้อมูลช่วยทาย" เปิดหน้า RACE INTEL -->
+          <div id="ixPredPill" class="ix-pill-wrap"></div>
           <div class="pd-saved-time" id="pdSavedTime"></div>
         </div>
 
@@ -411,7 +413,7 @@
     <div id="tab-center" class="tab-pane-custom" style="display: none;">
       <div class="f1-card p-3 mb-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-          <h2 class="rc-sec-title rc-sec-title-lg m-0"><i class="fa-solid fa-gauge-high me-2"></i>RACE TELEMETRY</h2>
+          <h2 class="rc-sec-title rc-sec-title-lg m-0"><i class="fa-solid fa-route me-2"></i>TRACK GUIDE</h2>
           <div class="d-flex align-items-center justify-content-between gap-1 flex-grow-1">
             <div class="rcx-link rcx-weekend"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
             <button type="button" class="rcx-icon-btn" onclick="refreshRaceCenter()" aria-label="รีเฟรช">
@@ -477,45 +479,8 @@
 
           </div>
 
-          <!-- LAP TELEMETRY: เวลาเร็วสุดแต่ละเซกเตอร์ + Speed Trap + Ideal Lap (ข้อมูลจาก OpenF1) -->
-          <div class="f1-telemetry-hud lt-hud mt-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <h6 class="rc-sec-title mb-0"><i class="fa-solid fa-stopwatch me-2"></i>LAP TELEMETRY</h6>
-              <span class="lt-session" id="ltSession">LATEST</span>
-            </div>
-            <div class="lt-bars"><span></span><span></span><span></span></div>
-            <div class="lt-sectors">
-      <div class="lt-sec" id="fastestSec1">
-        <div class="lt-lbl">SECTOR 1</div>
-        <div class="sector-time">--.---</div>
-        <div class="driver-tag lt-drv" style="--team-color: #888888;">---</div>
-      </div>
-      <div class="lt-sec" id="fastestSec2">
-        <div class="lt-lbl">SECTOR 2</div>
-        <div class="sector-time">--.---</div>
-        <div class="driver-tag lt-drv" style="--team-color: #888888;">---</div>
-      </div>
-      <div class="lt-sec" id="fastestSec3">
-        <div class="lt-lbl">SECTOR 3</div>
-        <div class="sector-time">--.---</div>
-        <div class="driver-tag lt-drv" style="--team-color: #888888;">---</div>
-      </div>
-            </div>
-            <div class="lt-row" id="highestSpeed">
-              <i class="fa-solid fa-bolt lt-ic"></i>
-              <div class="speed-val">--- <span class="unit">km/h</span></div>
-              <div class="driver-tag lt-drv lt-right" style="--team-color: #888888;">---</div>
-              <div class="lt-sub">Speed Trap</div>
-              <div class="lt-gauge"><div id="ltSpeedGauge"></div></div>
-            </div>
-            <div class="lt-row">
-              <i class="fa-solid fa-clock lt-ic"></i>
-              <div class="lt-val" id="ltIdeal">-:--.---</div>
-              <div class="lt-right lt-ideal-by" id="ltIdealBy"></div>
-              <div class="lt-sub">Ideal Lap · 3 เซกเตอร์เร็วสุด</div>
-            </div>
-          </div>
-
+          <!-- RACE INTEL: 4 อันดับ Race Pace จากรอบซ้อม (js/race-intel.js) แตะเพื่อเปิดหน้าเต็ม -->
+          <div id="ixTrackSec" class="ix-track"></div>
 
                     <div id="practiceSectionWrapper" class="mb-4" style="display: none;">
             <h2 class="rc-sec-title"><i class="fa-solid fa-car-side me-2"></i>PRACTICE SESSIONS</h2>
@@ -532,7 +497,7 @@
 
   
   <!-- ==========================================
-       ส่วนที่ย้ายมา: RACE ARCHIVE (ผลปีก่อนหน้า) นำมาต่อท้ายในแท็บ TELEMETRY
+       ส่วนที่ย้ายมา: RACE ARCHIVE (ผลปีก่อนหน้า) นำมาต่อท้ายในแท็บ TRACK
        ========================================== -->
   <div class="rc-archive">
     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -1445,6 +1410,7 @@
   <script src="js/predict.js"></script>
   <script src="js/driver-hero.js"></script>
   <script src="js/race-center.js"></script>
+  <script src="js/race-intel.js"></script>
   <script src="js/standings.js"></script>
   <script src="js/community.js"></script>
   <script src="js/news.js"></script>
@@ -1490,6 +1456,25 @@
   </button>
 
   <!-- ========================================== -->
+
+  <!-- 📊 RACE INTEL: หน้าเต็มจอ (เลื่อนขึ้นทับหน้าเดิม) + แผ่นเทียบ Long Run -->
+  <div id="ixPage" class="ix-page" aria-hidden="true" role="dialog" aria-label="RACE INTEL ข้อมูลช่วยทาย">
+    <div class="ix-bar">
+      <button type="button" class="ix-back" onclick="ixClosePage()" aria-label="กลับ"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="ix-bar-t"><b>RACE INTEL</b><small>ข้อมูลช่วยทาย · <span id="ixPageGp"></span></small></div>
+      <div class="ix-cd" id="ixPageCd"></div>
+    </div>
+    <div class="ix-aura" aria-hidden="true"></div>
+    <div class="ix-body" id="ixPageBody"></div>
+    <div class="ix-sheet" id="ixSheet" aria-hidden="true">
+      <div class="ix-sheet-dim" onclick="ixCloseSheet()"></div>
+      <div class="ix-sheet-card">
+        <button type="button" class="ix-grab" onclick="ixCloseSheet()" aria-label="ปิด"></button>
+        <div id="ixSheetBody"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 🔴 PIT WALL RADIO MODAL (TELEMETRY UI ใหม่) -->
   <!-- ========================================== -->
   <div id="pitWallModal" class="pit-wall-overlay hidden">

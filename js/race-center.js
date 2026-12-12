@@ -104,12 +104,11 @@ function onCenterRaceChange() {
 
   fillRaceCenterHero(raceId, currentRace);
 
-  if (typeof loadTelemetryHUD === 'function') {
-    loadTelemetryHUD('latest'); // บังคับให้ดึงข้อมูลของสนามล่าสุดเสมอ
-  }
+  // RACE INTEL: 4 อันดับ Race Pace จากรอบซ้อมของสนามนี้ (js/race-intel.js)
+  if (typeof ixRenderTrackSection === 'function') ixRenderTrackSection(raceId);
 }
 
-// ส่วนหัวข้อมูลสนามของหน้า TELEMETRY: ใช้ข้อมูลและดีไซน์เดียวกับหน้าต่างสนามในหน้า SCHEDULE
+// ส่วนหัวข้อมูลสนามของหน้า TRACK: ใช้ข้อมูลและดีไซน์เดียวกับหน้าต่างสนามในหน้า SCHEDULE
 function fillRaceCenterHero(raceId, race) {
   if (typeof fillCircuitHero !== 'function') return;
   const mainId = String(raceId || '').replace(/-SPRINT$/i, '-MAIN');
@@ -407,7 +406,7 @@ const refreshBtns = document.querySelectorAll('.fa-rotate');
     if(!data) return;
     
     localStorage.setItem('f1_cached_data', JSON.stringify(data));
-    renderUI(data); // renderUI จะโหลดสนามใน Race Context ให้แท็บ TELEMETRY ใหม่อัตโนมัติ
+    renderUI(data); // renderUI จะโหลดสนามใน Race Context ให้แท็บ TRACK ใหม่อัตโนมัติ
 
     showToast('อัปเดตข้อมูลและรูปภาพล่าสุดแล้ว!', 'success');
 }).catch(function(err) { 
@@ -498,15 +497,5 @@ async function onResultsRaceChange() {
     
   } catch (error) {
     btnGroup.innerHTML = '<span class="text-danger small">โหลดเซสชันล้มเหลว</span>';
-  }
-}
-
-function refreshTelemetryDashboard(sessionKey = 'latest') {
-  triggerHaptic();
-  
-  if (typeof loadTelemetryHUD === 'function') {
-    loadTelemetryHUD(sessionKey);
-  } else {
-    console.warn("ไม่พบฟังก์ชัน loadTelemetryHUD กรุณาตรวจสอบไฟล์ api-service.js");
   }
 }

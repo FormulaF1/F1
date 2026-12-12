@@ -267,6 +267,7 @@ function showTab(tabId, el) {
   document.querySelectorAll('.f1-nav-link').forEach(function(l) { l.classList.remove('active'); }); 
   document.getElementById(tabId).style.display = 'block'; 
   el.classList.add('active'); 
+  setNavHidden(false); // เปลี่ยนแท็บแล้วเมนูล่างกลับมาเสมอ
 
   // แสดงโซนหัวหน้าแรกสไตล์ BoxBox เฉพาะเมื่ออยู่ที่แท็บแรก (STANDINGS) เท่านั้น
   const bbHeader = document.getElementById('boxboxHomeSections');
@@ -904,3 +905,32 @@ document.addEventListener('load', function(e) {
     stripCarOuterBlackBg(t);
   }
 }, true);
+
+// =========================================================
+// ⬇️ เมนูล่างซ่อนเมื่อเลื่อนจอลง และกลับมาเมื่อเลื่อนขึ้น / อยู่บนสุด
+// =========================================================
+function setNavHidden(hidden) {
+  document.body.classList.toggle('nav-hidden', !!hidden);
+}
+
+(function initNavAutoHide() {
+  let lastY = window.scrollY || 0;
+  let ticking = false;
+  const STEP = 10; // ต้องเลื่อนเกินระยะนี้ถึงจะนับ (กันสั่นตอนนิ้วแตะจอ)
+  window.addEventListener('scroll', function() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function() {
+      ticking = false;
+      const y = Math.max(0, window.scrollY || 0);
+      if (y < 60) { setNavHidden(false); lastY = y; return; }
+      const dy = y - lastY;
+      if (Math.abs(dy) < STEP) return;
+      // ชนขอบล่าง (iOS เด้ง) ไม่นับเป็นเลื่อนขึ้น
+      const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 2;
+      if (dy > 0) setNavHidden(true);
+      else if (!atBottom) setNavHidden(false);
+      lastY = y;
+    });
+  }, { passive: true });
+})();

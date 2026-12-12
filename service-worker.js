@@ -2,9 +2,9 @@
 // 🏎️ F1 PREDICTOR 2026 - SERVICE WORKER (PWA ENGINE v5)
 // ====================================================================
 
-const APP_CACHE_NAME = 'f1-app-shell-v50';
-const IMG_CACHE_NAME = 'f1-media-cache-v50';
-const CDN_CACHE_NAME = 'f1-cdn-assets-v50';
+const APP_CACHE_NAME = 'f1-app-shell-v51';
+const IMG_CACHE_NAME = 'f1-media-cache-v51';
+const CDN_CACHE_NAME = 'f1-cdn-assets-v51';
 const ACTIVE_CACHES = [APP_CACHE_NAME, IMG_CACHE_NAME, CDN_CACHE_NAME];
 const MAX_IMAGE_CACHE_ITEMS = 120;
 
@@ -21,6 +21,7 @@ const APP_SHELL_FILES = [
   './js/predict.js',
   './js/driver-hero.js',
   './js/race-center.js',
+  './js/race-intel.js',
   './js/standings.js',
   './js/community.js',
   './js/news.js',
