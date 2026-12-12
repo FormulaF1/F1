@@ -368,7 +368,7 @@ function ixCardHtml(run, i, leader, onclick, mode) {
       '<div class="ix-m">' + ixTyreHtml(run.compound, run.laps.length + ' รอบ') +
         '<span class="ix-dg ' + ixDegClass(run.deg) + '">ยาง ' + ixFmtDeg(run.deg) + '/รอบ</span></div>';
   }
-  return '<div class="pd-slot cm-slot ix-slot' + (lap ? ' ix-slot-lap' : '') + (quali ? ' ix-slot-q' : '') + ' filled" style="--team-color:' + (info.color || run.color) + '" onclick="' + onclick + '">' +
+  return '<div class="pd-slot cm-slot ix-slot' + (lap ? ' ix-slot-lap' : '') + (quali ? ' ix-slot-q' : '') + (onclick ? '' : ' ix-static') + ' filled" style="--team-color:' + (info.color || run.color) + '"' + (onclick ? ' onclick="' + onclick + '"' : '') + '>' +
     '<div class="pd-slot-lbl">P' + (i + 1) + '</div>' +
     '<div class="pd-frame"><div class="pd-filled">' +
       (photo ? '<img class="pd-photo' + (usePick ? ' pd-photo-pick' : '') + '" src="' + getDriveDirectLink(photo) + '" alt="" loading="lazy">' : '') +
@@ -385,11 +385,6 @@ function ixGridHtml(runs, onclickFn, mode) {
   return '<div class="pd-grid cm-grid ix-grid">' + runs.slice(0, 4).map(function(r, i) {
     return ixCardHtml(r, i, runs[0], onclickFn(r), mode);
   }).join('') + '</div>';
-}
-
-// แตะการ์ด One-lap: เปิดโปรไฟล์นักแข่ง (เหมือน THE PADDOCK PICKS)
-function ixOpenDriver(name) {
-  if (typeof openDriverHero === 'function' && typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[name]) openDriverHero(name);
 }
 
 function ixSessionLabel(sess) { return sess.code + ' จบแล้ว'; }
@@ -696,7 +691,7 @@ function ixQualiHtml(sess, q, failed) {
   const top = q.rows.slice(0, 4).map(function(r) { return Object.assign({}, r, { match: ixMatchHtml(r.name, r.pos, picks) }); });
   let html = '<div class="ix-sec q"><span>🏁 TOP 4 ' + (sess.name === 'Qualifying' ? 'QUALIFYING' : 'SPRINT QUALI') + '</span><em>' + (picks ? 'เทียบกับโพยคุณ' : 'กริดสตาร์ท') + '</em></div>';
   html += '<div class="pd-grid cm-grid ix-grid">' + top.map(function(r, i) {
-    return ixCardHtml(r, i, top[0], "ixOpenDriver('" + String(r.name).replace(/'/g, "\\'").replace(/"/g, '&quot;') + "')", 'quali');
+    return ixCardHtml(r, i, top[0], '', 'quali');
   }).join('') + '</div>';
   const rest = q.rows.slice(4);
   if (rest.length) {
@@ -753,7 +748,7 @@ function ixRenderPage(failed, loading) {
     }
 
     html += '<div class="ix-sec"><span>⚡ ONE-LAP PACE</span><em>ความเร็ว 1 รอบ</em></div>';
-    html += ixGridHtml(data.oneLap, function(r) { return "ixOpenDriver('" + String(r.name).replace(/'/g, "\\'").replace(/"/g, '&quot;') + "')"; }, 'lap');
+    html += ixGridHtml(data.oneLap, function() { return ''; }, 'lap');
     const lapRest = data.oneLap.slice(4);
     const lapShown = ixState.showAllLap ? lapRest : lapRest.slice(0, 3);
     html += '<div class="ix-list">' + lapShown.map(function(r, i) {
