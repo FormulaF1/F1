@@ -21,7 +21,7 @@ const IX_TYRES = {
 
 const ixWeekendCache = {};   // mainRaceId -> Promise<weekend>
 const ixAnalysisCache = {};  // session_key -> { at, data }
-const ixState = { raceId: null, weekend: null, sessionKey: null, data: null, compareA: null, compareB: null, showAllPace: false, showAllLap: false, pushed: false, timer: null };
+const ixState = { raceId: null, weekend: null, sessionKey: null, data: null, compareA: null, compareB: null, showAllPace: false, showAllLap: false, showAllQ: false, defaultKey: null, quali: null, picks: {}, pushed: false, timer: null };
 
 function ixEsc(s) { return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
 
@@ -226,6 +226,80 @@ async function ixLoadSession(sess) {
   return data;
 }
 
+// ---------- ผลควอลิฟาย (กดดูได้หลังควอลิฟายจบ) ----------
+function ixIsQualiSession(s) { return !!s && /Qualifying|Shootout/i.test(s.name || ''); }
+function ixLastNum(v) {
+  if (Array.isArray(v)) { for (let i = v.length - 1; i >= 0; i--) { if (typeof v[i] === 'number' && v[i] > 0) return { v: v[i], seg: i + 1 }; } return null; }
+  return typeof v === 'number' && v > 0 ? { v: v, seg: 0 } : null;
+}
+// สร้างตารางผลจาก session_result (ถ้าไม่มี ใช้รอบเร็วสุดจาก laps แทน)
+function ixBuildQuali(drivers, results, laps) {
+  const dmap = {};
+  (Array.isArray(drivers) ? drivers : []).forEach(function(d) {
+    if (!d || d.driver_number === undefined) return;
+    const name = typeof resolveAppDriverName === 'function' ? resolveAppDriverName(d) : (d.full_name || '');
+    const info = (typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[name]) || null;
+    dmap[d.driver_number] = {
+      num: d.driver_number, name: name,
+      code: d.name_acronym || String(d.last_name || name).slice(0, 3).toUpperCase(),
+      color: info ? info.color : (d.team_colour ? '#' + String(d.team_colour).replace('#', '') : '#888888')
+    };
+  });
+  const who = function(num) { return dmap[num] || { num: num, name: '#' + num, code: '#' + num, color: '#888888' }; };
+  let rows = [];
+  if (Array.isArray(results) && results.length) {
+    rows = results.filter(function(r) { return r && r.position > 0; }).sort(function(a, b) { return a.position - b.position; }).map(function(r) {
+      const t = ixLastNum(r.duration);
+      return Object.assign({}, who(r.driver_number), { pos: r.position, time: t ? t.v : null, seg: t ? t.seg : 0 });
+    });
+  } else {
+    const best = {};
+    (Array.isArray(laps) ? laps : []).forEach(function(l) {
+      if (!l || !(l.lap_duration > 0) || l.is_pit_out_lap) return;
+      if (!best[l.driver_number] || l.lap_duration < best[l.driver_number]) best[l.driver_number] = l.lap_duration;
+    });
+    rows = Object.keys(best).map(function(n) { return Object.assign({}, who(+n), { time: best[n], seg: 0 }); })
+      .sort(function(a, b) { return a.time - b.time; }).map(function(r, i) { r.pos = i + 1; return r; });
+  }
+  return { rows: rows, count: rows.length, fromLaps: !(Array.isArray(results) && results.length) };
+}
+
+async function ixLoadQuali(sess) {
+  const key = sess.key, ck = 'q' + key;
+  const mem = ixAnalysisCache[ck];
+  const stable = Date.now() - sess.end.getTime() > IX_STABLE_AFTER;
+  if (mem && (stable || Date.now() - mem.at < IX_SESSION_TTL)) return mem.data;
+  if (stable) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(IX_STORE_PREFIX + ck) || 'null');
+      if (saved && saved.count && !saved.fromLaps) { ixAnalysisCache[ck] = { at: Date.now(), data: saved }; return saved; }
+    } catch (e) {}
+  }
+  const base = 'https://api.openf1.org/v1/';
+  const ttl = stable ? 3600000 : IX_SESSION_TTL;
+  const drivers = await fetchOpenF1Cached(base + 'drivers?session_key=' + key, ttl).catch(function() { return []; });
+  const results = await fetchOpenF1Cached(base + 'session_result?session_key=' + key, ttl).catch(function() { return []; });
+  let laps = [];
+  if (!(Array.isArray(results) && results.length)) laps = await fetchOpenF1Cached(base + 'laps?session_key=' + key, ttl);
+  const data = ixBuildQuali(drivers, results, laps);
+  ixAnalysisCache[ck] = { at: Date.now(), data: data };
+  if (stable && data.count && !data.fromLaps) { try { localStorage.setItem(IX_STORE_PREFIX + ck, JSON.stringify(data)); } catch (e) {} }
+  return data;
+}
+
+// โพยของผู้เล่น (ใช้เทียบกับผลควอลิฟาย) — ปิดรับแล้วจึงดูได้
+function ixLoadPicks(raceId) {
+  const player = localStorage.getItem('f1_player_name');
+  if (!player || typeof callGAS !== 'function') return Promise.resolve(null);
+  if (ixState.picks[raceId] !== undefined) return Promise.resolve(ixState.picks[raceId]);
+  return callGAS('getUserSavedPrediction', { raceId: raceId, playerName: player, pin: localStorage.getItem('f1_player_pin') || '' })
+    .then(function(res) {
+      const picks = res && res.found ? [res.p1, res.p2, res.p3, res.p4] : null;
+      ixState.picks[raceId] = picks;
+      return picks;
+    }).catch(function() { return null; });
+}
+
 // เลือกรอบซ้อมที่จะแสดงเริ่มต้น: รอบล่าสุดที่มีข้อมูลวิ่งยาวพอ (>= 3 คน) ไม่งั้นรอบล่าสุดที่มีข้อมูล
 async function ixPickDefault(weekend) {
   const done = weekend.sessions.filter(function(s) { return s.practice && s.done; }).reverse();
@@ -271,14 +345,18 @@ function ixSummaryLine(data) {
 // ---------- การ์ดนักแข่ง (หน้าตาเดียวกับ THE PADDOCK PICKS) ----------
 // mode 'pace' = Race Pace (รูปใส่หมวก), 'lap' = One-lap (รูปไม่ใส่หมวก ให้สองส่วนดูต่างกัน)
 function ixCardHtml(run, i, leader, onclick, mode) {
-  const lap = mode === 'lap';
+  const lap = mode === 'lap', quali = mode === 'quali';
   const info = (typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[run.name]) || { color: run.color, img: (typeof DEFAULT_DRIVER_IMG !== 'undefined' ? DEFAULT_DRIVER_IMG : '') };
   const parts = typeof pdDriverParts === 'function' ? pdDriverParts(run.name) : { first: '', last: run.name };
   const logo = (typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[info.team]) ? getDriveDirectLink(TEAM_LOGOS[info.team]) : '';
-  const usePick = !lap && !!info.pickImg;
+  const usePick = !lap && !!info.pickImg; // Race Pace + Quali = ภาพใส่หมวก, One-lap = ไม่ใส่หมวก
   const photo = usePick ? info.pickImg : (info.heroImg || info.img);
   let stats;
-  if (lap) {
+  if (quali) {
+    const gap = i === 0 ? 'โพล' : (run.time && leader.time ? '<span class="ix-gap">' + ixFmtGap(run.time - leader.time, 3) + '</span>' : '');
+    stats = '<div class="ix-t">' + (run.time ? ixFmtLap(run.time) : '—') + '</div>' +
+      '<div class="ix-l">ควอลิฟาย' + (gap ? ' · ' + gap : '') + '</div>' + (run.match || '');
+  } else if (lap) {
     const gap = i === 0 ? 'เร็วสุด' : '<span class="ix-gap">' + ixFmtGap(run.time - leader.time, 3) + '</span>';
     stats = '<div class="ix-t">' + ixFmtLap(run.time) + '</div>' +
       '<div class="ix-l">เร็วสุด 1 รอบ · ' + gap + '</div>' +
@@ -290,7 +368,7 @@ function ixCardHtml(run, i, leader, onclick, mode) {
       '<div class="ix-m">' + ixTyreHtml(run.compound, run.laps.length + ' รอบ') +
         '<span class="ix-dg ' + ixDegClass(run.deg) + '">ยาง ' + ixFmtDeg(run.deg) + '/รอบ</span></div>';
   }
-  return '<div class="pd-slot cm-slot ix-slot' + (lap ? ' ix-slot-lap' : '') + ' filled" style="--team-color:' + (info.color || run.color) + '" onclick="' + onclick + '">' +
+  return '<div class="pd-slot cm-slot ix-slot' + (lap ? ' ix-slot-lap' : '') + (quali ? ' ix-slot-q' : '') + ' filled" style="--team-color:' + (info.color || run.color) + '" onclick="' + onclick + '">' +
     '<div class="pd-slot-lbl">P' + (i + 1) + '</div>' +
     '<div class="pd-frame"><div class="pd-filled">' +
       (photo ? '<img class="pd-photo' + (usePick ? ' pd-photo-pick' : '') + '" src="' + getDriveDirectLink(photo) + '" alt="" loading="lazy">' : '') +
@@ -404,6 +482,7 @@ async function ixOpenPage(raceId) {
   ixState.raceId = mainId;
   ixState.showAllPace = false;
   ixState.showAllLap = false;
+  ixState.showAllQ = false;
   page.classList.add('is-open');
   page.setAttribute('aria-hidden', 'false');
   document.body.classList.add('ix-lock');
@@ -416,7 +495,7 @@ async function ixOpenPage(raceId) {
   const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[mainId]) || {};
   page.style.setProperty('--ix-color', info.color || '#e10600');
   document.getElementById('ixPageGp').textContent = info.gp || cleanRaceLabel(race ? race.name : '');
-  ixStartCountdown(race);
+  ixStartCountdown();
 
   const body = document.getElementById('ixPageBody');
   body.innerHTML = '<div class="ix-empty"><i class="fa-solid fa-spinner fa-spin"></i><div>กำลังโหลดข้อมูลรอบซ้อม...</div></div>';
@@ -428,11 +507,16 @@ async function ixOpenPage(raceId) {
   if (ixState.raceId !== mainId) return;
   ixState.weekend = weekend;
   ixState.sessionKey = pick ? pick.sess.key : null;
+  ixState.defaultKey = ixState.sessionKey;
   ixState.data = pick ? pick.data : null;
+  ixState.quali = null;
   if (pick) {
     ixMarkSeen(pick.sess.key);
     ixUpdatePredictPill(mainId); // ลบจุดเขียว "มีข้อมูลใหม่"
   }
+  // ควอลิฟายจบแล้ว: เปิดหน้ามาที่ผลควอลิฟายก่อน
+  const q = weekend && weekend.sessions.find(function(s) { return s.name === 'Qualifying' && s.done; });
+  if (q && !failed) { ixSelectSession(q.key, true); return; }
   ixRenderPage(failed);
 }
 
@@ -460,56 +544,173 @@ window.addEventListener('popstate', function() {
   if (ixState.pushed) ixClosePage(true);
 });
 
-function ixStartCountdown(race) {
-  const el = document.getElementById('ixPageCd');
-  if (ixState.timer) { clearInterval(ixState.timer); ixState.timer = null; }
-  if (!el) return;
-  const dl = race && race.deadline ? parseThaiDeadline(race.deadline) : null;
-  const meta = race ? getRaceStatusMeta(race) : { key: 'none' };
-  if (!dl || isNaN(dl.getTime()) || meta.key !== 'open') {
-    el.innerHTML = meta.key === 'locked' || meta.key === 'done' ? '<span class="ix-cd-off">🔒 ปิดรับแล้ว</span>' : '';
-    return;
-  }
-  const tick = function() {
-    const ms = dl.getTime() - Date.now();
-    if (ms <= 0) { el.innerHTML = '<span class="ix-cd-off">🔒 ปิดรับแล้ว</span>'; clearInterval(ixState.timer); ixState.timer = null; return; }
-    const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
-    el.innerHTML = '<b>' + (d > 0 ? d + 'd ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') + '</b><small>ปิดรับคำทาย</small>';
-  };
-  tick();
-  ixState.timer = setInterval(tick, 1000);
+// เวลาปิดรับคำทายของสุดสัปดาห์ (Sprint weekend: ใช้เวลาที่ปิดก่อน)
+function ixDeadlineOf(mainId) {
+  const ids = [mainId, String(mainId).replace(/-MAIN$/i, '-SPRINT')];
+  let best = null;
+  ids.forEach(function(id) {
+    const r = getRaceById(id);
+    const dl = r && r.deadline ? parseThaiDeadline(r.deadline) : null;
+    if (dl && !isNaN(dl.getTime()) && (!best || dl < best)) best = dl;
+  });
+  return best;
 }
 
-function ixSessionChipsHtml(weekend) {
-  const sessions = (weekend && weekend.sessions) || [];
-  const pr = sessions.filter(function(s) { return s.practice; });
-  const lockS = sessions.find(function(s) { return /Qualifying|Shootout/i.test(s.name || ''); });
-  let html = '<div class="ix-sess">';
-  pr.forEach(function(s) {
-    const on = s.key === ixState.sessionKey;
-    const cls = (s.done ? 'done' : 'up') + (on ? ' on' : '');
-    const sub = s.done ? '✓ จบแล้ว' : ixThaiDay(s.start);
-    html += '<button type="button" class="ix-ss ' + cls + '"' + (s.done ? ' onclick="ixSelectSession(\'' + s.key + '\')"' : ' disabled') + '><b>' + ixEsc(s.code) + '</b><small>' + ixEsc(sub) + '</small></button>';
+// นับถอยหลังปิดรับ: แสดงที่มุมขวาบนของเส้นเวลา (#ixTlCd)
+function ixCountdownHtml() {
+  const race = getRaceById(ixState.raceId);
+  const meta = race ? getRaceStatusMeta(race) : { key: 'none' };
+  const dl = ixDeadlineOf(ixState.raceId);
+  if (meta.key === 'locked' || meta.key === 'done' || (dl && dl.getTime() <= Date.now())) return '<span class="ix-wl-cd off">🔒 ปิดรับแล้ว</span>';
+  if (!dl || meta.key !== 'open') return '';
+  const s = Math.floor((dl.getTime() - Date.now()) / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return '<span class="ix-wl-cd">ปิดรับใน<b>' + (d > 0 ? d + 'd ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') + '</b></span>';
+}
+
+function ixStartCountdown() {
+  if (ixState.timer) { clearInterval(ixState.timer); ixState.timer = null; }
+  ixState.timer = setInterval(function() {
+    const el = document.getElementById('ixTlCd');
+    if (el) el.innerHTML = ixCountdownHtml();
+  }, 1000);
+}
+
+// ---------- เส้นเวลาสุดสัปดาห์ (แนวนอน ไม่มีกรอบ) ----------
+// ส้ม = ซ้อมจบแล้ว แตะดูได้ · เทา = ยังไม่ถึง · แดงเรือง = ปิดรับ / QUALI (จบแล้วแตะดูผลได้)
+function ixShortDay(d) {
+  const days = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  return days[d.getDay()] + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function ixTimelineNodes(weekend) {
+  const now = Date.now();
+  const nodes = [];
+  ((weekend && weekend.sessions) || []).forEach(function(s) {
+    if (s.practice) nodes.push({ t: s.start, code: s.code, sess: s, kind: 'fp', tap: s.done });
+    else if (ixIsQualiSession(s)) nodes.push({ t: s.start, code: s.code, sess: s, kind: 'q', tap: s.done });
   });
-  if (lockS) html += '<div class="ix-ss lk"><b>' + ixEsc(lockS.code) + '</b><small>🔒 หลังปิดรับ</small></div>';
+  const dl = ixDeadlineOf(ixState.raceId);
+  if (dl) nodes.push({ t: dl, code: 'ปิดรับ', kind: 'dl', passed: dl.getTime() <= now });
+  nodes.sort(function(a, b) { return a.t - b.t; });
+  return nodes;
+}
+function ixTimelineHtml(weekend) {
+  const nodes = ixTimelineNodes(weekend);
+  const country = ((document.getElementById('ixPageGp') || {}).textContent || '').replace(/\s*GP$/i, '').toUpperCase();
+  let html = '<div class="ix-wl-top"><span class="t">' + ixEsc(country) + ' · ' + (weekend && weekend.sprint ? 'SPRINT WEEKEND' : 'WEEKEND') + '</span>' +
+    '<span id="ixTlCd">' + ixCountdownHtml() + '</span></div>';
+  if (!nodes.length) return html;
+  const n = nodes.length, w = 100 / n, now = Date.now();
+  // ความยาวเส้นที่ผ่านมาแล้ว (เลื่อนตามเวลาจริงระหว่างจุด)
+  let prog = -1;
+  for (let i = 0; i < n; i++) {
+    if (nodes[i].t.getTime() <= now) {
+      const next = nodes[i + 1];
+      prog = next ? i + Math.min(1, (now - nodes[i].t.getTime()) / Math.max(1, next.t.getTime() - nodes[i].t.getTime())) : n - 1;
+    }
+  }
+  html += '<div class="ix-wl" style="grid-template-columns:repeat(' + n + ',1fr)">' +
+    '<div class="ix-wl-ln" style="left:' + (w / 2) + '%;right:' + (w / 2) + '%"></div>' +
+    (prog > 0 ? '<div class="ix-wl-lnp" style="left:' + (w / 2) + '%;width:' + (w * prog) + '%"></div>' : '');
+  let lastDay = null;
+  nodes.forEach(function(nd, i) {
+    const day = nd.t.getDay();
+    if (day !== lastDay) {
+      html += '<span class="ix-wl-day" style="left:' + (w * i + w / 2) + '%">' + ixThaiDay(nd.t).split(' ')[0] + '</span>';
+      lastDay = day;
+    }
+    let cls = '', sub = ixShortDay(nd.t);
+    if (nd.kind === 'fp') cls = nd.tap ? 'ok' : '';
+    else if (nd.kind === 'dl') cls = 'hot' + (nd.passed ? ' dim' : '');
+    else if (nd.kind === 'q') {
+      const main = nd.sess.name === 'Qualifying';
+      cls = nd.tap ? 'hot' : (main ? 'hot dim' : '');
+      if (nd.tap) sub = 'ดูผลจริง';
+    }
+    const on = nd.sess && nd.sess.key === ixState.sessionKey;
+    if (on) cls += ' sel';
+    const tag = nd.tap ? 'button type="button" onclick="ixSelectSession(\'' + nd.sess.key + '\')"' : 'div';
+    html += '<' + tag + ' class="ix-wn ' + cls + (nd.tap ? ' tap' : '') + '"' + (on ? ' aria-current="true"' : '') + '><i class="d"></i><b>' + ixEsc(nd.code) + '</b><small>' + ixEsc(sub) + '</small></' + tag.split(' ')[0] + '>';
+  });
   return html + '</div>';
 }
 
-async function ixSelectSession(key) {
-  if (typeof triggerHaptic === 'function') triggerHaptic();
+// บรรทัดรายละเอียดใต้เส้นเวลา
+function ixTimelineInfo(weekend, sess, data) {
+  const dot = '<i>·</i>';
+  let tag = '';
+  if (weekend && weekend.sprint) tag = '<span class="tg sp">⚡ Sprint</span>';
+  if (!sess) return '<div class="ix-wl-info">' + ixEsc(ixWaitingText(weekend)) + tag + '</div>';
+  let html = '<div class="ix-wl-info"><b>' + ixEsc(ixIsQualiSession(sess) ? (sess.name === 'Qualifying' ? 'QUALIFYING' : 'SPRINT QUALI') : sess.code) + '</b>' + dot + 'จบ ' + ixEsc(ixThaiDay(sess.end));
+  if (ixIsQualiSession(sess)) {
+    html += dot + 'ผลจริง = กริดสตาร์ท' + (sess.name === 'Qualifying' ? 'วันแข่ง' : ' Sprint');
+  } else if (weekend && weekend.sprint) {
+    html += dot + 'ซ้อมรอบเดียว' + dot + 'ข้อมูลวิ่งยาวมีน้อย';
+  } else if (data && data.count) {
+    html += dot + data.count + ' คน' + dot + 'วิ่งยาว ' + data.longRuns.length + ' คน';
+    if (sess.key === ixState.defaultKey && !tag) tag = '<span class="tg">ข้อมูลดีสุด</span>';
+  }
+  return html + tag + '</div>';
+}
+
+async function ixSelectSession(key, force) {
+  if (!force && typeof triggerHaptic === 'function') triggerHaptic();
   const sess = ixState.weekend && ixState.weekend.sessions.find(function(s) { return s.key === key; });
-  if (!sess || key === ixState.sessionKey) return;
+  if (!sess || (!force && key === ixState.sessionKey)) return;
   const raceId = ixState.raceId;
+  const isQ = ixIsQualiSession(sess);
   ixState.sessionKey = key;
-  ixState.data = null;
+  if (isQ) ixState.quali = null; else ixState.data = null;
   ixState.showAllPace = false;
   ixState.showAllLap = false;
+  ixState.showAllQ = false;
   ixRenderPage(false, true);
   let data = null, failed = false;
-  try { data = await ixLoadSession(sess); } catch (e) { failed = true; }
+  try { data = isQ ? await ixLoadQuali(sess) : await ixLoadSession(sess); } catch (e) { failed = true; }
   if (ixState.raceId !== raceId || ixState.sessionKey !== key) return;
-  ixState.data = data;
+  if (isQ) ixState.quali = data; else ixState.data = data;
   ixRenderPage(failed);
+  if (isQ && data && data.count) {
+    // โหลดโพยของผู้เล่นมาเทียบ แล้ววาดใหม่เมื่อได้ข้อมูล
+    const pickRace = sess.name === 'Qualifying' ? raceId : String(raceId).replace(/-MAIN$/i, '-SPRINT');
+    const had = ixState.picks[pickRace] !== undefined;
+    ixLoadPicks(pickRace).then(function() {
+      if (!had && ixState.raceId === raceId && ixState.sessionKey === key) ixRenderPage(false);
+    });
+  }
+}
+
+// ป้ายเทียบกับโพย: ✓ เขียว = ทายตรงตำแหน่ง
+function ixMatchHtml(name, pos, picks) {
+  if (!picks) return '';
+  const idx = picks.indexOf(name);
+  if (idx < 0) return '<span class="ix-mp n">ไม่ได้ทาย</span>';
+  return '<span class="ix-mp ' + (idx + 1 === pos ? 'y' : 'n') + '">โพยคุณ P' + (idx + 1) + (idx + 1 === pos ? ' ✓' : '') + '</span>';
+}
+
+function ixQualiHtml(sess, q, failed) {
+  if (!q || !q.count) {
+    return '<div class="ix-empty">' + (failed ? 'โหลดผลควอลิฟายจาก OpenF1 ไม่สำเร็จ<br><small>ลองใหม่อีกครั้งในอีกสักครู่</small>' : 'ผลควอลิฟายยังไม่ขึ้นใน OpenF1<br><small>มักขึ้นภายในไม่กี่นาทีหลังจบเซสชัน</small>') + '</div>';
+  }
+  const pickRace = sess.name === 'Qualifying' ? ixState.raceId : String(ixState.raceId).replace(/-MAIN$/i, '-SPRINT');
+  const picks = ixState.picks[pickRace] || null;
+  const top = q.rows.slice(0, 4).map(function(r) { return Object.assign({}, r, { match: ixMatchHtml(r.name, r.pos, picks) }); });
+  let html = '<div class="ix-sec q"><span>🏁 TOP 4 ' + (sess.name === 'Qualifying' ? 'QUALIFYING' : 'SPRINT QUALI') + '</span><em>' + (picks ? 'เทียบกับโพยคุณ' : 'กริดสตาร์ท') + '</em></div>';
+  html += '<div class="pd-grid cm-grid ix-grid">' + top.map(function(r, i) {
+    return ixCardHtml(r, i, top[0], "ixOpenDriver('" + String(r.name).replace(/'/g, "\\'").replace(/"/g, '&quot;') + "')", 'quali');
+  }).join('') + '</div>';
+  const rest = q.rows.slice(4);
+  if (rest.length) {
+    if (ixState.showAllQ) {
+      html += '<div class="ix-list">' + rest.map(function(r) {
+        const seg = r.pos > 10 && r.seg ? '<span class="ix-qseg">ตกรอบ Q' + r.seg + '</span>' : '';
+        return '<div class="ix-row"><span class="n">' + r.pos + '</span><i class="tb" style="background:' + r.color + '"></i><b>' + ixEsc(r.code) + '</b>' +
+          '<span class="mid">' + seg + '</span><code>' + (r.time ? ixFmtLap(r.time) : '—') + '</code></div>';
+      }).join('') + '</div>';
+    }
+    html += '<button type="button" class="ix-more" onclick="ixToggleAll(\'q\')">' + (ixState.showAllQ ? 'ย่อรายการ ▴' : 'ดูกริดครบ ' + q.rows.length + ' คัน ▾') + '</button>';
+  }
+  if (q.fromLaps) html += '<div class="ix-hint">⚠️ ยังไม่มีผลทางการ เรียงจากรอบเร็วสุดของแต่ละคนไปก่อน</div>';
+  return html;
 }
 
 function ixRenderPage(failed, loading) {
@@ -518,15 +719,15 @@ function ixRenderPage(failed, loading) {
   const weekend = ixState.weekend;
   const race = getRaceById(ixState.raceId);
   const meta = race ? getRaceStatusMeta(race) : { key: 'none' };
-  let html = ixSessionChipsHtml(weekend);
-
-  if (weekend && weekend.sprint) {
-    html += '<div class="ix-note warn"><b>⚡ SPRINT WEEKEND</b><br>มีรอบซ้อมแค่ FP1 รอบเดียว ข้อมูลวิ่งยาวมีน้อย ใช้ประกอบการตัดสินใจเท่านั้น</div>';
-  }
+  const sel = weekend && weekend.sessions.find(function(s) { return s.key === ixState.sessionKey; });
+  const isQ = ixIsQualiSession(sel);
+  let html = ixTimelineHtml(weekend) + ixTimelineInfo(weekend, sel, isQ ? null : ixState.data);
 
   const data = ixState.data;
   if (loading) {
     html += '<div class="ix-empty"><i class="fa-solid fa-spinner fa-spin"></i><div>กำลังโหลด...</div></div>';
+  } else if (isQ) {
+    html += ixQualiHtml(sel, ixState.quali, failed);
   } else if (!data || !data.count) {
     const msg = failed ? 'โหลดข้อมูลจาก OpenF1 ไม่สำเร็จ<br><small>ระหว่างถ่ายทอดสด OpenF1 อาจปิดให้ใช้ชั่วคราว ลองใหม่หลังจบเซสชัน</small>'
       : 'ข้อมูลรอบซ้อมจะขึ้นที่นี่ ' + ixEsc(ixWaitingText(weekend)) + '<br><small>ระหว่างนี้ดูข้อมูลสนามได้ที่แท็บ TRACK</small>';
@@ -575,6 +776,7 @@ function ixRenderPage(failed, loading) {
 
 function ixToggleAll(which) {
   if (which === 'pace') ixState.showAllPace = !ixState.showAllPace;
+  else if (which === 'q') ixState.showAllQ = !ixState.showAllQ;
   else ixState.showAllLap = !ixState.showAllLap;
   ixRenderPage(false);
 }
