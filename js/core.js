@@ -455,6 +455,18 @@ if (typeof updateBoxBoxTrackAndSeasonZone === 'function') {
   }
 }
 
+// ปิดหน้าโหลดตอนเข้าแอป (แสดงอย่างน้อย 1.6 วินาที ให้เห็นภาพรถเต็ม ๆ)
+function hideAppSplash() {
+  const el = document.getElementById('appSplash');
+  if (!el || el.classList.contains('is-done')) return;
+  const wait = Math.max(0, 1600 - (Date.now() - (window.__splashStart || 0)));
+  setTimeout(function() {
+    el.classList.add('is-done');
+    setTimeout(function() { el.remove(); }, 600);
+  }, wait);
+}
+setTimeout(hideAppSplash, 10000); // กันค้าง: เน็ตช้ามากก็ปิดหน้าโหลดภายใน 10 วินาที
+
 function loadData(ignoreCache = false) {
   if (!ignoreCache) {
     const cachedStr = localStorage.getItem('f1_cached_data');
@@ -463,6 +475,7 @@ function loadData(ignoreCache = false) {
         const cachedData = JSON.parse(cachedStr);
         renderUI(cachedData);
         document.getElementById('globalLoader').classList.add('hidden');
+        hideAppSplash();
       } catch(e) {}
     } else {
       document.getElementById('globalLoader').classList.remove('hidden');
@@ -475,10 +488,12 @@ function loadData(ignoreCache = false) {
     localStorage.setItem('f1_cached_data', JSON.stringify(data));
     renderUI(data);
     document.getElementById('globalLoader').classList.add('hidden');
+    hideAppSplash();
   }).catch(function(err) { 
     isRefreshing = false; 
     showToast('Error: ' + err, 'error'); 
     document.getElementById('globalLoader').classList.add('hidden'); 
+    hideAppSplash();
   });
 }
 

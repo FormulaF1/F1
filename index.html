@@ -55,6 +55,26 @@
   </script>
 </head>
 <body class="pt-0 pb-5">
+  <!-- 🏁 หน้าโหลดตอนเข้าแอป: สุ่มรถ 1 ใน 4 ทีมทุกครั้งที่เปิด -->
+  <div id="appSplash" aria-hidden="true">
+    <img id="appSplashImg" alt="">
+    <div class="splash-dots"><span></span><span></span><span></span></div>
+  </div>
+  <script>
+    (function() {
+      var list = [
+        ['assets/ui/splash-redbull.webp', '#2a1aff'], ['assets/ui/splash-mercedes.webp', '#27f4d2'],
+        ['assets/ui/splash-mclaren.webp', '#ff8000'], ['assets/ui/splash-ferrari.webp', '#e10600']
+      ];
+      var last = -1; try { last = Number(localStorage.getItem('f1_splash_last')); } catch (e) {}
+      var i = Math.floor(Math.random() * list.length);
+      if (i === last) i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length; // ไม่ซ้ำภาพเดิมติดกัน
+      try { localStorage.setItem('f1_splash_last', String(i)); } catch (e) {}
+      document.getElementById('appSplashImg').src = list[i][0];
+      document.getElementById('appSplash').style.setProperty('--splash-color', list[i][1]);
+      window.__splashStart = Date.now();
+    })();
+  </script>
   <div id="f1ToastContainer"></div>
 
   <!-- Floating Bottom Nav (F1 Official Style) -->
