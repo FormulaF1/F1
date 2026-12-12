@@ -5937,6 +5937,8 @@ body.ix-lock { overflow: hidden; }
 .ix-wl-info i { font-style: normal; color: rgba(255, 255, 255, 0.25); }
 .ix-wl-info .tg { margin-left: auto; font-size: 0.6rem; padding: 1px 7px; border-radius: 6px; background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
 .ix-wl-info .tg.sp { background: rgba(250, 204, 21, 0.15); color: #fde047; }
+.ix-slot.ix-static { cursor: default; }
+.ix-slot.ix-static:active .pd-frame { transform: none; }
 .ix-sec.q span { border-left-color: #ef4444; }
 .ix-mp { display: inline-block; margin-top: 5px; font-size: 0.54rem; font-weight: 600; padding: 1px 6px; border-radius: 6px; }
 .ix-mp.y { background: rgba(22, 163, 74, 0.3); color: #4ade80; }
