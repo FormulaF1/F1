@@ -147,7 +147,7 @@ function cmPickSlotHtml(label, stats, actual) {
   return '<div class="pd-slot cm-slot filled" style="--team-color:' + info.color + '" onclick="previewCommunityDriver(\'' + top.name.replace(/'/g, "\\'") + '\')">' +
     '<div class="pd-slot-lbl">' + label + '</div>' +
     '<div class="pd-frame"><div class="pd-filled">' +
-      '<img class="pd-photo" src="' + getDriveDirectLink(info.heroImg || info.img) + '" alt="">' +
+      '<img class="pd-photo' + (info.pickImg ? ' pd-photo-pick' : '') + '" src="' + getDriveDirectLink(info.pickImg || info.heroImg || info.img) + '" alt="">' +
       (logo ? '<img class="pd-logo" src="' + logo + '" alt="">' : '') +
       '<div class="pd-info">' +
         '<div class="pd-first">' + escapeHtml(parts.first) + '</div>' +

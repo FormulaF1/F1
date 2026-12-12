@@ -273,12 +273,12 @@ function ixCardHtml(run, i, leader, onclick) {
   const info = (typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[run.name]) || { color: run.color, img: (typeof DEFAULT_DRIVER_IMG !== 'undefined' ? DEFAULT_DRIVER_IMG : '') };
   const parts = typeof pdDriverParts === 'function' ? pdDriverParts(run.name) : { first: '', last: run.name };
   const logo = (typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[info.team]) ? getDriveDirectLink(TEAM_LOGOS[info.team]) : '';
-  const photo = info.heroImg || info.img;
+  const photo = info.pickImg || info.heroImg || info.img; // รูปชุดเดียวกับ THE PADDOCK PICKS
   const gap = i === 0 ? 'เร็วสุด' : '<span class="ix-gap">' + ixFmtGap(run.avg - leader.avg) + '</span>';
   return '<div class="pd-slot cm-slot ix-slot filled" style="--team-color:' + (info.color || run.color) + '" onclick="' + onclick + '">' +
     '<div class="pd-slot-lbl">P' + (i + 1) + '</div>' +
     '<div class="pd-frame"><div class="pd-filled">' +
-      (photo ? '<img class="pd-photo" src="' + getDriveDirectLink(photo) + '" alt="" loading="lazy">' : '') +
+      (photo ? '<img class="pd-photo' + (info.pickImg ? ' pd-photo-pick' : '') + '" src="' + getDriveDirectLink(photo) + '" alt="" loading="lazy">' : '') +
       (logo ? '<img class="pd-logo" src="' + logo + '" alt="">' : '') +
       '<div class="pd-info">' +
         '<div class="pd-first">' + ixEsc(parts.first) + '</div>' +
