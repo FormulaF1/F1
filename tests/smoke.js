@@ -20,6 +20,28 @@ names.forEach((n, i) => {
 const D = { ANT: ['Andrea Kimi', 'Antonelli', 'mercedes'], RUS: ['George', 'Russell', 'mercedes'], PIA: ['Oscar', 'Piastri', 'mclaren'], NOR: ['Lando', 'Norris', 'mclaren'], VER: ['Max', 'Verstappen', 'red_bull'], LEC: ['Charles', 'Leclerc', 'ferrari'], HAM: ['Lewis', 'Hamilton', 'ferrari'] };
 const pods = [['ANT', 'RUS', 'PIA'], ['VER', 'NOR', 'LEC'], ['LEC', 'HAM', 'NOR']];
 const res = pos => ({ MRData: { total: '22', RaceTable: { Races: names.slice(0, 22).map((n, i) => { const c = pods[i % 3][pos - 1]; return { round: String(i + 1), raceName: n + ' Grand Prix', Results: [{ position: String(pos), Driver: { code: c, givenName: D[c][0], familyName: D[c][1] }, Constructor: { constructorId: D[c][2], name: D[c][2] } }] }; }) } } });
+// ข้อมูลรอบซ้อมจำลองสำหรับ RACE INTEL (FP1 จบ, FP2 จบ, FP3/QUALI ยังไม่ถึง) อิงเวลาปัจจุบัน
+const NOW = Date.now(), H = 3600e3;
+const ixSessions = [['Practice 1', 9001, -30], ['Practice 2', 9002, -26], ['Practice 3', 9003, 20], ['Qualifying', 9004, 24], ['Race', 9005, 48]]
+  .map(([n, k, h]) => ({ session_name: n, session_key: k, meeting_key: 1300, date_start: new Date(NOW + h * H).toISOString(), date_end: new Date(NOW + h * H + H).toISOString() }));
+const ixDrv = [[1, 'VER', 'Max', 'Verstappen', 94.20, 0.04], [4, 'NOR', 'Lando', 'Norris', 94.30, 0.10], [16, 'LEC', 'Charles', 'Leclerc', 94.52, 0.02], [81, 'PIA', 'Oscar', 'Piastri', 94.60, 0.11], [63, 'RUS', 'George', 'Russell', 94.80, 0.05], [44, 'HAM', 'Lewis', 'Hamilton', 95.00, 0.18], [12, 'ANT', 'Kimi', 'Antonelli', 95.10, 0.07]];
+const ixDrivers = ixDrv.map(d => ({ driver_number: d[0], name_acronym: d[1], first_name: d[2], last_name: d[3], full_name: d[2] + ' ' + d[3], team_colour: '888888' }));
+function ixLaps(key) {
+  const laps = [], stints = [];
+  ixDrv.forEach((d, di) => {
+    let n = 1; const noise = i => ((di * 7 + i * 13) % 5 - 2) * 0.03;
+    laps.push({ driver_number: d[0], lap_number: n++, lap_duration: 120, is_pit_out_lap: true });
+    for (let q = 0; q < 2; q++) { laps.push({ driver_number: d[0], lap_number: n++, lap_duration: 89.8 + di * 0.08 + q * 0.05 }); laps.push({ driver_number: d[0], lap_number: n++, lap_duration: 118 }); }
+    stints.push({ driver_number: d[0], stint_number: 1, compound: 'SOFT', lap_start: 1, lap_end: n - 1 });
+    if (key === 9002) {
+      const s = n; laps.push({ driver_number: d[0], lap_number: n++, lap_duration: 125, is_pit_out_lap: true });
+      for (let i = 0; i < 10; i++) laps.push({ driver_number: d[0], lap_number: n++, lap_duration: d[4] - 0.2 + d[5] * i + noise(i) });
+      laps.push({ driver_number: d[0], lap_number: n++, lap_duration: 110 });
+      stints.push({ driver_number: d[0], stint_number: 2, compound: d[1] === 'LEC' || d[1] === 'RUS' ? 'HARD' : 'MEDIUM', lap_start: s, lap_end: n - 1 });
+    }
+  });
+  return { laps, stints };
+}
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 400, height: 900 }, deviceScaleFactor: 2 });
@@ -50,6 +72,10 @@ const res = pos => ({ MRData: { total: '22', RaceTable: { Races: names.slice(0, 
     if (/2025\/2\/results/.test(url)) { const rows = [['Oscar','Piastri','PIA','mclaren','McLaren','1:30:55.026'],['Lando','Norris','NOR','mclaren','McLaren','+9.748'],['George','Russell','RUS','mercedes','Mercedes','+11.097'],['Max','Verstappen','VER','red_bull','Red Bull','+16.656'],['Esteban','Ocon','OCO','haas','Haas F1 Team','+49.969'],['Andrea Kimi','Antonelli','ANT','mercedes','Mercedes','+53.748'],['Alexander','Albon','ALB','williams','Williams','+56.321'],['Oliver','Bearman','BEA','haas','Haas F1 Team','+61.303'],['Lance','Stroll','STR','aston_martin','Aston Martin','+70.204'],['Carlos','Sainz','SAI','williams','Williams','+76.387'],['Isack','Hadjar','HAD','rb','RB F1 Team',null,'+1 Lap'],['Fernando','Alonso','ALO','aston_martin','Aston Martin',null,'Brakes']]; return J({ MRData: { RaceTable: { Races: [{ Results: rows.map((r,i)=>({ position: String(i+1), status: r[6]||'Finished', Time: r[5]?{time:r[5]}:undefined, Driver:{givenName:r[0],familyName:r[1],code:r[2]}, Constructor:{constructorId:r[3],name:r[4]} })) }] } } }); }
     if (/2025\/2\/qualifying/.test(url)) { const q=[['Oscar','Piastri','PIA','mclaren','McLaren','1:30.641'],['George','Russell','RUS','mercedes','Mercedes','1:30.723'],['Lando','Norris','NOR','mclaren','McLaren','1:30.793'],['Max','Verstappen','VER','red_bull','Red Bull','1:30.817'],['Lewis','Hamilton','HAM','ferrari','Ferrari','1:30.927'],['Charles','Leclerc','LEC','ferrari','Ferrari','1:30.970'],['Isack','Hadjar','HAD','rb','RB F1 Team','1:30.978'],['Andrea Kimi','Antonelli','ANT','mercedes','Mercedes','1:30.996'],['Yuki','Tsunoda','TSU','rb','RB F1 Team','1:31.030'],['Alexander','Albon','ALB','williams','Williams','1:31.088']]; return J({ MRData: { RaceTable: { Races: [{ QualifyingResults: q.map((r,i)=>({ position:String(i+1), Q3:r[5], Driver:{givenName:r[0],familyName:r[1],code:r[2]}, Constructor:{constructorId:r[3],name:r[4]} })) }] } } }); }
     if (/2026\.json/.test(url)) return J({ MRData: { RaceTable: { Races: names.map((n, i) => ({ round: String(i + 1), raceName: n + ' Grand Prix', date: '2026-0' + (3 + Math.floor(i / 4)) + '-1' + (i % 9), Circuit: { circuitId: i===1?'shanghai':(i===3?'miami':'c'+i), Location: { locality: n, country: n } } })) } } });
+    if (url.includes('openf1.org/v1/meetings')) return J([{ meeting_key: 1300, meeting_name: 'Qatar Grand Prix', date_start: new Date(NOW - 2 * 24 * H).toISOString() }]);
+    if (url.includes('openf1.org/v1/sessions?meeting_key=1300')) return J(ixSessions);
+    let ixm = url.match(/openf1\.org\/v1\/(drivers|laps|stints)\?session_key=(900\d)/);
+    if (ixm) { const k = +ixm[2]; if (ixm[1] === 'drivers') return J(ixDrivers); const d = ixLaps(k); return J(ixm[1] === 'laps' ? d.laps : d.stints); }
     if (url.includes('openf1.org/v1/sessions')) return J([{ session_name: 'Practice 3' }]);
     if (url.includes('openf1.org/v1/drivers')) return J([{driver_number:12,name_acronym:'ANT',team_colour:'27F4D2'},{driver_number:4,name_acronym:'NOR',team_colour:'FF8000'},{driver_number:1,name_acronym:'VER',team_colour:'3671C6'},{driver_number:16,name_acronym:'LEC',team_colour:'E8002D'}]);
     if (url.includes('openf1.org/v1/laps')) return J([{driver_number:12,duration_sector_1:24.812,duration_sector_2:27.9,duration_sector_3:39.5,st_speed:330},{driver_number:4,duration_sector_1:25.1,duration_sector_2:27.405,duration_sector_3:39.4,st_speed:331},{driver_number:1,duration_sector_1:25,duration_sector_2:27.6,duration_sector_3:39.117,st_speed:335},{driver_number:16,duration_sector_1:25.2,duration_sector_2:27.7,duration_sector_3:39.3,st_speed:338.4}]);
@@ -68,8 +94,30 @@ const res = pos => ({ MRData: { total: '22', RaceTable: { Races: names.slice(0, 
   await p.evaluate(() => showTab('tab-pred', document.querySelectorAll('.f1-nav-link')[1])); await p.waitForTimeout(2000);
   check(await p.locator('#tab-pred .pd-slot').count() >= 4, 'PREDICT: มีช่อง P1-P4');
 
+  await p.evaluate(() => setRaceContext('R22-MAIN')); await p.waitForTimeout(2500);
+  check(await p.locator('#ixPredPill .ix-pill:not(.off)').count() === 1, 'PREDICT: มีปุ่ม "ข้อมูลช่วยทาย" (FP2 จบแล้ว)');
+
   await p.evaluate(() => showTab('tab-center', document.querySelectorAll('.f1-nav-link')[2])); await p.waitForTimeout(2500);
-  check(await p.locator('#tab-center').isVisible(), 'TELEMETRY: เปิดได้');
+  check(await p.locator('#tab-center').isVisible(), 'TRACK: เปิดได้');
+  check(await p.locator('.lt-hud').count() === 0, 'TRACK: ไม่มี LAP TELEMETRY แล้ว');
+  check(await p.locator('#ixTrackSec .ix-slot').count() === 4, 'TRACK: RACE INTEL แสดงการ์ดนักแข่ง 4 คน');
+  check((await p.locator('#ixTrackSec .ix-slot .pd-name').first().textContent()).trim() === 'Verstappen', 'TRACK: อันดับ 1 Race Pace ถูกต้อง (VER)');
+
+  await p.locator('#ixTrackSec .ix-lk button').click(); await p.waitForTimeout(1500);
+  check(await p.locator('#ixPage.is-open').count() === 1, 'RACE INTEL: เปิดหน้าเต็มจอได้');
+  check(await p.locator('#ixPageBody .ix-slot').count() === 4 && await p.locator('#ixPageBody .ix-row').count() >= 6, 'RACE INTEL: มีการ์ด 4 คน + รายการที่เหลือ + ONE-LAP');
+  await p.locator('#ixPageBody .ix-slot').first().click(); await p.waitForTimeout(800);
+  check(await p.locator('#ixSheet.is-open .ix-chart polyline').count() === 2, 'RACE INTEL: กราฟเทียบ Long Run 2 เส้น');
+  await p.locator('#ixSheet .ix-pk').nth(2).click(); await p.waitForTimeout(300);
+  await p.locator('#ixSheet .ix-sheet-dim').click({ position: { x: 20, y: 20 } }); await p.waitForTimeout(500);
+  await p.locator('#ixPage .ix-back').click(); await p.waitForTimeout(800);
+  check(await p.locator('#ixPage.is-open').count() === 0, 'RACE INTEL: กดกลับแล้วปิดหน้าได้');
+
+  await p.evaluate(() => window.scrollTo(0, 600)); await p.waitForTimeout(300);
+  await p.evaluate(() => window.scrollTo(0, 900)); await p.waitForTimeout(300);
+  check(await p.evaluate(() => document.body.classList.contains('nav-hidden')), 'เมนูล่าง: ซ่อนเมื่อเลื่อนลง');
+  await p.evaluate(() => window.scrollTo(0, 700)); await p.waitForTimeout(300);
+  check(await p.evaluate(() => !document.body.classList.contains('nav-hidden')), 'เมนูล่าง: กลับมาเมื่อเลื่อนขึ้น');
 
   await p.evaluate(() => showTab('tab-schedule', document.querySelectorAll('.f1-nav-link')[3])); await p.waitForTimeout(2500);
   check(await p.locator('#scheduleListContainer > *').count() > 5, 'SCHEDULE: มีการ์ดสนาม');

@@ -1693,39 +1693,11 @@ body {
   color: #fff !important;
   box-shadow: 0 4px 15px rgba(225, 6, 0, 0.4) !important;
 }
-/* =========================================
-   TELEMETRY HUD - HORIZONTAL LAP FLOW
-   ========================================= */
-.f1-telemetry-hud {
-  background: rgba(15, 17, 24, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
-  padding: 16px 20px;
-}
 
-/* สร้างเส้นประจำลองลู่วิ่ง (Track Line) พาดผ่านกลาง */
 
-/* จัดเรียงป้ายชื่อนักแข่งให้อยู่ห่างจากเวลา เพื่อเว้นที่ให้เส้นลอดผ่าน */
 
-/* ปรับป้ายนักแข่งเป็นกล่องมน พื้นดำทึบ มีแถบสีทีมด้านซ้าย (ขนาดย่อส่วนลง) */
 
-/* ตัวเลขเวลา Fastest Sector สีม่วงเรืองแสงอ่อนๆ */
 
-/* ดีไซน์กล่อง Speed Trap ใหม่ให้ดูกลืนกับพื้นหลัง */
-
-.f1-telemetry-hud .speed-val {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #e2e8f0;
-  text-shadow: none;
-}
-
-.f1-telemetry-hud .speed-val .unit {
-  font-size: 0.75rem;
-  color: #64748b;
-  font-family: 'Rajdhani', sans-serif;
-}
 /* --- CONSENSUS TELEMETRY UI --- */
 
 /* 🎯 ถอดกรอบและพื้นหลังของกล่อง Consensus Telemetry ออกให้โปร่งใส */
@@ -4892,16 +4864,7 @@ button, a, select, label, [onclick] {
   text-transform: uppercase;
 }
 
-/* สเปกสนาม: แถวแบบเดียวกับสถิติในส่วนหัว (ไอคอน | ค่า / หัวข้อ) คั่นด้วยเส้นบางๆ */
 
-/* LAP TELEMETRY ในแท็บนี้: เอากรอบออกให้ต่อเนื่องกับส่วนบน */
-#tab-center .f1-telemetry-hud {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  padding: 22px 4px 4px;
-}
 
 /* =========================================================
    📡 TELEMETRY: ทั้งแท็บใช้หัวข้อแบบเดียวกัน + แต้มสีประจำสนาม (--rc-color)
@@ -5040,107 +5003,28 @@ button, a, select, label, [onclick] {
   .wt-hero::before, .wt-hero::after { animation: none; }
 }
 
-/* =========================================================
-   ⏱️ LAP TELEMETRY v2: แถบม่วง 3 เซกเตอร์ + Speed Trap + Ideal Lap
-   ========================================================= */
-.lt-session {
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 1px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  background: rgba(34, 197, 94, 0.14);
-  color: #4ade80;
-  white-space: nowrap;
-}
-.lt-session::before { content: "●"; margin-right: 5px; font-size: 0.55rem; vertical-align: 1px; }
-.lt-bars { display: flex; gap: 4px; margin-bottom: 2px; }
-.lt-bars span {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: #a855f7;
-  box-shadow: 0 0 10px rgba(168, 85, 247, 0.55);
-}
-.lt-sectors { display: flex; }
-.lt-sec { flex: 1; min-width: 0; padding: 12px 0 14px; }
-.lt-sec + .lt-sec { padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.07); }
-.lt-lbl {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.45);
-}
-.lt-sec .sector-time {
-  font-family: 'Titillium Web', 'Inter', sans-serif;
-  font-size: 1.35rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: #d8b4fe;
-  margin: 4px 0 6px;
-  line-height: 1.1;
-}
-.lt-drv,
-.lt-ideal-by span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  color: #fff;
-  background: none !important;
-  padding: 0 !important;
-  border: 0 !important;
-}
-.lt-drv::before,
-.lt-ideal-by span::before {
-  content: "";
-  width: 3px;
-  height: 13px;
-  border-radius: 2px;
-  background: var(--team-color, #888);
-}
-.lt-row {
-  display: grid;
-  grid-template-columns: 26px 1fr auto;
-  column-gap: 16px;
-  row-gap: 2px;
-  align-items: center;
-  padding: 14px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-.lt-ic { grid-row: 1 / 4; font-size: 1.1rem; text-align: center; color: var(--rc-accent, #e10600); }
-.lt-row .speed-val,
-.lt-val {
-  font-family: 'Titillium Web', 'Inter', sans-serif;
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-.lt-row .speed-val .unit { font-size: 0.7rem; font-weight: 600; opacity: 0.7; margin-left: 2px; }
-.lt-right { grid-row: 1 / 3; grid-column: 3; justify-self: end; }
-.lt-ideal-by { display: flex; gap: 10px; }
-.lt-ideal-by span { font-size: 0.68rem; }
-.lt-sub { grid-column: 2; font-size: 0.78rem; color: rgba(255, 255, 255, 0.55); }
-.lt-gauge {
-  grid-column: 2 / 4;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
-  margin-top: 8px;
-  overflow: hidden;
-}
-.lt-gauge div {
-  height: 100%;
-  width: 0;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--rc-color, #e10600), var(--rc-accent, #ff4d4d));
-  transition: width 0.8s ease;
-}
-#tab-center .lt-hud { padding-bottom: 0; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* =========================================================
    🗄️ RACE ARCHIVE v2: ผลปีที่แล้วจาก Jolpica
@@ -5953,4 +5837,158 @@ button, a, select, label, [onclick] {
 @keyframes splashDot { 50% { opacity: 1; transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) {
   #appSplash img { animation: none; opacity: 1; transform: none; }
+}
+
+/* =========================================================
+   📊 RACE INTEL (ข้อมูลช่วยทาย) · js/race-intel.js
+   ========================================================= */
+/* ① ปุ่มเล็กในหน้า PREDICT */
+.ix-pill-wrap:empty { display: none; }
+.ix-pill-wrap { position: relative; z-index: 2; margin: 10px 0 2px; }
+.ix-pill {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+  padding: 6px 12px 6px 9px; border-radius: 999px; font-family: 'Kanit', sans-serif; font-size: 0.8rem; line-height: 1.1; color: #fff;
+  background: rgba(54, 113, 198, 0.22); border: 1px solid rgba(96, 165, 250, 0.5); -webkit-tap-highlight-color: transparent;
+}
+.ix-pill:active { transform: scale(0.97); }
+.ix-pill.off { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25); flex: none; animation: ixPulse 1.6s ease-in-out infinite; }
+@keyframes ixPulse { 50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.08); } }
+.ix-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex: none; }
+.ix-bars b { width: 3px; border-radius: 1px; background: #60a5fa; }
+.ix-bars b:nth-child(1) { height: 5px; } .ix-bars b:nth-child(2) { height: 9px; } .ix-bars b:nth-child(3) { height: 7px; } .ix-bars b:nth-child(4) { height: 12px; }
+.ix-pill.off .ix-bars b { background: #6b7280; }
+.ix-tag { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.4px; background: #22c55e; color: #04130a; border-radius: 8px; padding: 2px 6px; }
+.ix-go { opacity: 0.7; }
+.ix-sum { font-size: 0.72rem; color: rgba(255, 255, 255, 0.6); margin: 5px 0 0 4px; }
+
+/* ② ส่วน RACE INTEL ในแท็บ TRACK (ไม่มีกรอบ) */
+.ix-track { margin: 26px 0 22px; }
+.ix-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ix-st { font-size: 0.72rem; color: #4ade80; white-space: nowrap; }
+.ix-sub { font-size: 0.78rem; color: rgba(255, 255, 255, 0.6); margin: 6px 0 4px; }
+.ix-lk { display: flex; justify-content: flex-end; margin-top: 10px; }
+.ix-lk button { background: none; border: 0; padding: 4px 0; color: #22c55e; font-family: 'Kanit', sans-serif; font-weight: 600; font-size: 0.95rem; }
+
+/* การ์ดนักแข่ง (ใช้โครงเดียวกับ THE PADDOCK PICKS) */
+.ix-grid .pd-info { padding-top: 22px; }
+.ix-t { font-family: 'Doto', monospace; font-weight: 900; font-size: 1.05rem; line-height: 1; margin-top: 4px; }
+.ix-l { font-size: 0.52rem; color: rgba(255, 255, 255, 0.62); margin-top: 2px; white-space: nowrap; }
+.ix-gap { font-family: 'Share Tech Mono', monospace; font-size: 0.62rem; color: rgba(255, 255, 255, 0.75); }
+.ix-m { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px; font-size: 0.55rem; font-weight: 700; }
+.ix-ty { display: inline-flex; align-items: center; gap: 3px; color: rgba(255, 255, 255, 0.82); white-space: nowrap; }
+.ix-ty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--y); flex: none; }
+.ix-dg { padding: 1px 5px; border-radius: 4px; white-space: nowrap; font-weight: 700; }
+.ix-dg.g { background: rgba(22, 163, 74, 0.28); color: #4ade80; }
+.ix-dg.y { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+.ix-dg.r { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
+/* ③ หน้าเต็มจอ */
+body.ix-lock { overflow: hidden; }
+.ix-page {
+  position: fixed; inset: 0; z-index: 10000; background: #000; color: #fff; font-family: 'Kanit', sans-serif;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  transform: translateY(100%); visibility: hidden; transition: transform 0.32s cubic-bezier(.2, .8, .2, 1), visibility 0s linear 0.32s;
+}
+.ix-page.is-open { transform: none; visibility: visible; transition: transform 0.32s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.ix-aura { position: absolute; left: 0; right: 0; top: 0; height: 320px; pointer-events: none; z-index: 0;
+  background: radial-gradient(60% 60% at 15% 0%, color-mix(in srgb, var(--ix-color, #e10600) 55%, transparent), transparent 70%); opacity: 0.6; }
+.ix-bar {
+  position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ix-back { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; flex: none; display: grid; place-items: center; }
+.ix-bar-t { line-height: 1.1; min-width: 0; }
+.ix-bar-t b { display: block; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1.1rem; letter-spacing: 1.5px; }
+.ix-bar-t small { font-size: 0.7rem; color: rgba(255, 255, 255, 0.6); white-space: nowrap; }
+.ix-cd { margin-left: auto; text-align: right; line-height: 1; }
+.ix-cd b { display: block; font-family: 'Doto', monospace; font-weight: 900; font-size: 1.05rem; }
+.ix-cd small { font-size: 0.55rem; color: rgba(255, 255, 255, 0.55); }
+.ix-cd-off { font-size: 0.72rem; color: #f87171; }
+.ix-body { position: relative; z-index: 1; max-width: 540px; margin: 0 auto; padding: 12px 16px calc(30px + env(safe-area-inset-bottom, 0px)); }
+.ix-sess { display: flex; gap: 6px; margin-bottom: 4px; }
+.ix-ss {
+  flex: 1; min-width: 0; border-radius: 10px; padding: 7px 4px; text-align: center; line-height: 1.15; color: #fff;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ix-ss b { display: block; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: 1px; }
+.ix-ss small { font-size: 0.6rem; color: rgba(255, 255, 255, 0.55); }
+.ix-ss.done small { color: #4ade80; }
+.ix-ss.on { background: color-mix(in srgb, var(--ix-color, #e10600) 32%, #000); border-color: var(--ix-color, #e10600); }
+.ix-ss.on small { color: #fff; }
+.ix-ss.up, .ix-ss.lk { opacity: 0.55; }
+.ix-note { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 0.78rem; line-height: 1.45; background: rgba(255, 255, 255, 0.05); }
+.ix-note.warn { background: rgba(250, 204, 21, 0.07); border: 1px solid rgba(250, 204, 21, 0.35); }
+.ix-note.warn b { color: #fde047; font-family: 'Rajdhani', sans-serif; letter-spacing: 1px; }
+.ix-empty { text-align: center; padding: 34px 12px; color: rgba(255, 255, 255, 0.65); font-size: 0.85rem; line-height: 1.55; }
+.ix-empty i { font-size: 1.4rem; color: var(--ix-color, #e10600); margin-bottom: 8px; }
+.ix-empty small { color: rgba(255, 255, 255, 0.45); }
+.ix-empty.small { padding: 14px 6px; font-size: 0.78rem; }
+.ix-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 20px 0 10px; }
+.ix-sec.m0 { margin-top: 0; }
+.ix-sec span { font-family: 'Titillium Web', sans-serif; font-style: italic; font-weight: 900; font-size: 0.95rem; letter-spacing: 1px; padding-left: 9px; border-left: 3px solid var(--ix-color, #e10600); }
+.ix-sec em { font-style: normal; font-size: 0.66rem; color: rgba(255, 255, 255, 0.5); white-space: nowrap; }
+.ix-verdict { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.8rem; line-height: 1.6; }
+.ix-list { margin-top: 4px; }
+.ix-row {
+  display: grid; grid-template-columns: 20px 4px 40px 1fr auto; align-items: center; column-gap: 8px; width: 100%;
+  padding: 8px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); background: none; color: #fff; text-align: left; font-size: 0.75rem;
+}
+.ix-row .n { font-family: 'Titillium Web', sans-serif; font-style: italic; font-weight: 900; text-align: center; }
+.ix-row .tb { height: 20px; border-radius: 2px; }
+.ix-row b { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.95rem; }
+.ix-row .mid { display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 0.62rem; }
+.ix-row code { font-family: 'Share Tech Mono', monospace; color: #fff; font-size: 0.8rem; text-align: right; }
+.ix-more { display: block; width: 100%; margin-top: 6px; padding: 6px; border: 0; background: none; color: rgba(255, 255, 255, 0.6); font-size: 0.75rem; }
+.ix-hint { font-size: 0.66rem; color: rgba(255, 255, 255, 0.5); margin-top: 8px; line-height: 1.45; }
+.ix-cta { display: block; width: 100%; margin-top: 20px; padding: 13px; border: 0; border-radius: 14px; background: #e10600; color: #fff; font-family: 'Kanit', sans-serif; font-weight: 600; font-size: 0.95rem; }
+.ix-cta.alt { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); }
+.ix-src { text-align: center; font-size: 0.6rem; color: rgba(255, 255, 255, 0.35); margin-top: 14px; }
+
+/* แผ่นเทียบ Long Run */
+.ix-sheet { position: fixed; inset: 0; z-index: 10001; visibility: hidden; transition: visibility 0s linear 0.3s; }
+.ix-sheet.is-open { visibility: visible; transition: visibility 0s; }
+.ix-sheet-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.62); opacity: 0; transition: opacity 0.3s; }
+.ix-sheet.is-open .ix-sheet-dim { opacity: 1; }
+.ix-sheet-card {
+  position: absolute; left: 0; right: 0; bottom: 0; max-width: 540px; margin: 0 auto; max-height: 88vh; overflow-y: auto;
+  background: #111216; border-top: 2px solid var(--ix-color, #e10600); border-radius: 22px 22px 0 0;
+  padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform 0.3s cubic-bezier(.2, .8, .2, 1);
+}
+.ix-sheet.is-open .ix-sheet-card { transform: none; }
+.ix-grab { display: block; width: 60px; height: 18px; margin: 0 auto 6px; border: 0; background: none; position: relative; }
+.ix-grab::after { content: ""; position: absolute; left: 8px; right: 8px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); }
+.ix-vs { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.ix-vs-t { font-family: 'Rajdhani', sans-serif; font-weight: 700; opacity: 0.5; }
+.ix-dc {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 20px; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.95rem;
+  background: color-mix(in srgb, var(--t) 22%, #000); border: 1px solid var(--t);
+}
+.ix-dc img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: top; background: #222; }
+.ix-chart { display: block; width: 100%; height: auto; margin: 4px 0; }
+.ix-chart text { fill: rgba(255, 255, 255, 0.45); font-size: 9px; font-family: 'Share Tech Mono', monospace; }
+.ix-chart .gl { stroke: rgba(255, 255, 255, 0.08); }
+.ix-tbl { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 6px; }
+.ix-tbl td { padding: 7px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); color: #fff; }
+.ix-tbl td:first-child { color: rgba(255, 255, 255, 0.6); }
+.ix-tbl td.v { font-family: 'Share Tech Mono', monospace; text-align: right; font-size: 0.8rem; }
+.ix-tbl td.h { font-family: 'Rajdhani', sans-serif; font-weight: 700; }
+.ix-tbl td.w { color: #4ade80; }
+.ix-read { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+.ix-read .bt { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.75rem; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.55); margin-bottom: 4px; }
+.ix-read p { margin: 0; font-size: 0.8rem; line-height: 1.5; }
+.ix-read small { color: rgba(255, 255, 255, 0.5); }
+.ix-pick-lbl { font-size: 0.7rem; color: rgba(255, 255, 255, 0.55); margin: 14px 0 6px; }
+.ix-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.ix-pk { padding: 4px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--t) 60%, transparent); background: none; color: #fff; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.85rem; }
+.ix-pk.on { background: color-mix(in srgb, var(--t) 35%, #000); border-color: var(--t); }
+
+/* ⬇️ เมนูล่างซ่อนเมื่อเลื่อนลง (js/core.js) */
+.f1-nav-tabs { transition: transform 0.28s ease, opacity 0.28s ease !important; }
+body.nav-hidden .f1-nav-tabs { transform: translate(-50%, calc(100% + 40px)) !important; opacity: 0; pointer-events: none; }
+.team-radio-fab { transition: transform 0.28s ease, background-color 0.2s ease, opacity 0.28s ease; }
+body.nav-hidden .team-radio-fab { transform: translateY(78px); }
+@media (prefers-reduced-motion: reduce) {
+  .ix-page, .ix-sheet-card, .f1-nav-tabs { transition: none !important; }
 }
