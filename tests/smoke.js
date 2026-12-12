@@ -105,7 +105,7 @@ function ixLaps(key) {
 
   await p.locator('#ixTrackSec .ix-lk button').click(); await p.waitForTimeout(1500);
   check(await p.locator('#ixPage.is-open').count() === 1, 'RACE INTEL: เปิดหน้าเต็มจอได้');
-  check(await p.locator('#ixPageBody .ix-slot').count() === 4 && await p.locator('#ixPageBody .ix-row').count() >= 6, 'RACE INTEL: มีการ์ด 4 คน + รายการที่เหลือ + ONE-LAP');
+  check(await p.locator('#ixPageBody .ix-slot:not(.ix-slot-lap)').count() === 4 && await p.locator('#ixPageBody .ix-slot-lap').count() === 4 && await p.locator('#ixPageBody .ix-row').count() >= 4, 'RACE INTEL: การ์ด Race Pace 4 คน + การ์ด One-lap 4 คน + รายการที่เหลือ');
   await p.locator('#ixPageBody .ix-slot').first().click(); await p.waitForTimeout(800);
   check(await p.locator('#ixSheet.is-open .ix-chart polyline').count() === 2, 'RACE INTEL: กราฟเทียบ Long Run 2 เส้น');
   await p.locator('#ixSheet .ix-pk').nth(2).click(); await p.waitForTimeout(300);

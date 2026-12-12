@@ -269,32 +269,49 @@ function ixSummaryLine(data) {
 }
 
 // ---------- การ์ดนักแข่ง (หน้าตาเดียวกับ THE PADDOCK PICKS) ----------
-function ixCardHtml(run, i, leader, onclick) {
+// mode 'pace' = Race Pace (รูปใส่หมวก), 'lap' = One-lap (รูปไม่ใส่หมวก ให้สองส่วนดูต่างกัน)
+function ixCardHtml(run, i, leader, onclick, mode) {
+  const lap = mode === 'lap';
   const info = (typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[run.name]) || { color: run.color, img: (typeof DEFAULT_DRIVER_IMG !== 'undefined' ? DEFAULT_DRIVER_IMG : '') };
   const parts = typeof pdDriverParts === 'function' ? pdDriverParts(run.name) : { first: '', last: run.name };
   const logo = (typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[info.team]) ? getDriveDirectLink(TEAM_LOGOS[info.team]) : '';
-  const photo = info.pickImg || info.heroImg || info.img; // รูปชุดเดียวกับ THE PADDOCK PICKS
-  const gap = i === 0 ? 'เร็วสุด' : '<span class="ix-gap">' + ixFmtGap(run.avg - leader.avg) + '</span>';
-  return '<div class="pd-slot cm-slot ix-slot filled" style="--team-color:' + (info.color || run.color) + '" onclick="' + onclick + '">' +
+  const usePick = !lap && !!info.pickImg;
+  const photo = usePick ? info.pickImg : (info.heroImg || info.img);
+  let stats;
+  if (lap) {
+    const gap = i === 0 ? 'เร็วสุด' : '<span class="ix-gap">' + ixFmtGap(run.time - leader.time, 3) + '</span>';
+    stats = '<div class="ix-t">' + ixFmtLap(run.time) + '</div>' +
+      '<div class="ix-l">เร็วสุด 1 รอบ · ' + gap + '</div>' +
+      '<div class="ix-m">' + ixTyreHtml(run.compound) + '</div>';
+  } else {
+    const gap = i === 0 ? 'เร็วสุด' : '<span class="ix-gap">' + ixFmtGap(run.avg - leader.avg) + '</span>';
+    stats = '<div class="ix-t">' + ixFmtAvg(run.avg) + '</div>' +
+      '<div class="ix-l">เฉลี่ยตอนวิ่งยาว · ' + gap + '</div>' +
+      '<div class="ix-m">' + ixTyreHtml(run.compound, run.laps.length + ' รอบ') +
+        '<span class="ix-dg ' + ixDegClass(run.deg) + '">ยาง ' + ixFmtDeg(run.deg) + '/รอบ</span></div>';
+  }
+  return '<div class="pd-slot cm-slot ix-slot' + (lap ? ' ix-slot-lap' : '') + ' filled" style="--team-color:' + (info.color || run.color) + '" onclick="' + onclick + '">' +
     '<div class="pd-slot-lbl">P' + (i + 1) + '</div>' +
     '<div class="pd-frame"><div class="pd-filled">' +
-      (photo ? '<img class="pd-photo' + (info.pickImg ? ' pd-photo-pick' : '') + '" src="' + getDriveDirectLink(photo) + '" alt="" loading="lazy">' : '') +
+      (photo ? '<img class="pd-photo' + (usePick ? ' pd-photo-pick' : '') + '" src="' + getDriveDirectLink(photo) + '" alt="" loading="lazy">' : '') +
       (logo ? '<img class="pd-logo" src="' + logo + '" alt="">' : '') +
       '<div class="pd-info">' +
         '<div class="pd-first">' + ixEsc(parts.first) + '</div>' +
         '<div class="pd-name">' + ixEsc(parts.last) + '</div>' +
-        '<div class="ix-t">' + ixFmtAvg(run.avg) + '</div>' +
-        '<div class="ix-l">เฉลี่ยตอนวิ่งยาว · ' + gap + '</div>' +
-        '<div class="ix-m">' + ixTyreHtml(run.compound, run.laps.length + ' รอบ') +
-          '<span class="ix-dg ' + ixDegClass(run.deg) + '">ยาง ' + ixFmtDeg(run.deg) + '/รอบ</span></div>' +
+        stats +
       '</div>' +
     '</div></div></div>';
 }
 
-function ixGridHtml(runs, onclickFn) {
+function ixGridHtml(runs, onclickFn, mode) {
   return '<div class="pd-grid cm-grid ix-grid">' + runs.slice(0, 4).map(function(r, i) {
-    return ixCardHtml(r, i, runs[0], onclickFn(r));
+    return ixCardHtml(r, i, runs[0], onclickFn(r), mode);
   }).join('') + '</div>';
+}
+
+// แตะการ์ด One-lap: เปิดโปรไฟล์นักแข่ง (เหมือน THE PADDOCK PICKS)
+function ixOpenDriver(name) {
+  if (typeof openDriverHero === 'function' && typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[name]) openDriverHero(name);
 }
 
 function ixSessionLabel(sess) { return sess.code + ' จบแล้ว'; }
@@ -535,12 +552,14 @@ function ixRenderPage(failed, loading) {
     }
 
     html += '<div class="ix-sec"><span>⚡ ONE-LAP PACE</span><em>ความเร็ว 1 รอบ</em></div>';
-    const ol = ixState.showAllLap ? data.oneLap : data.oneLap.slice(0, 6);
-    html += '<div class="ix-list">' + ol.map(function(r, i) {
-      return '<div class="ix-row"><span class="n">' + (i + 1) + '</span><i class="tb" style="background:' + r.color + '"></i><b>' + ixEsc(r.code) + '</b>' +
-        '<span class="mid">' + ixTyreHtml(r.compound) + '</span><code>' + (i === 0 ? ixFmtLap(r.time) : ixFmtGap(r.time - data.oneLap[0].time, 3)) + '</code></div>';
+    html += ixGridHtml(data.oneLap, function(r) { return "ixOpenDriver('" + String(r.name).replace(/'/g, "\\'").replace(/"/g, '&quot;') + "')"; }, 'lap');
+    const lapRest = data.oneLap.slice(4);
+    const lapShown = ixState.showAllLap ? lapRest : lapRest.slice(0, 3);
+    html += '<div class="ix-list">' + lapShown.map(function(r, i) {
+      return '<div class="ix-row"><span class="n">' + (i + 5) + '</span><i class="tb" style="background:' + r.color + '"></i><b>' + ixEsc(r.code) + '</b>' +
+        '<span class="mid">' + ixTyreHtml(r.compound) + '</span><code>' + ixFmtGap(r.time - data.oneLap[0].time, 3) + '</code></div>';
     }).join('') + '</div>';
-    if (data.oneLap.length > 6) html += '<button type="button" class="ix-more" onclick="ixToggleAll(\'lap\')">' + (ixState.showAllLap ? 'ย่อรายการ ▴' : 'ดูทั้งหมด ' + data.oneLap.length + ' คน ▾') + '</button>';
+    if (lapRest.length > 3) html += '<button type="button" class="ix-more" onclick="ixToggleAll(\'lap\')">' + (ixState.showAllLap ? 'ย่อรายการ ▴' : 'ดูอันดับ 8–' + data.oneLap.length + ' ▾') + '</button>';
     html += '<div class="ix-hint">⚠️ เวลา 1 รอบหลอกตาได้ (น้ำมันน้อย / ยางนิ่ม) ดู Race Pace ประกอบเสมอ</div>';
   }
 
