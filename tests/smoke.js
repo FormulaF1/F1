@@ -74,6 +74,7 @@ function ixLaps(key) {
     if (/2026\.json/.test(url)) return J({ MRData: { RaceTable: { Races: names.map((n, i) => ({ round: String(i + 1), raceName: n + ' Grand Prix', date: '2026-0' + (3 + Math.floor(i / 4)) + '-1' + (i % 9), Circuit: { circuitId: i===1?'shanghai':(i===3?'miami':'c'+i), Location: { locality: n, country: n } } })) } } });
     if (url.includes('openf1.org/v1/meetings')) return J([{ meeting_key: 1300, meeting_name: 'Qatar Grand Prix', date_start: new Date(NOW - 2 * 24 * H).toISOString() }]);
     if (url.includes('openf1.org/v1/sessions?meeting_key=1300')) return J(ixSessions);
+    if (url.includes('openf1.org/v1/session_result?session_key=9004')) return J([4, 1, 16, 81, 63, 44, 12].map((n, i) => ({ driver_number: n, position: i + 1, duration: [89.9 + i * 0.05, 89.5 + i * 0.05, i < 10 ? 88.79 + i * 0.07 : null] })));
     let ixm = url.match(/openf1\.org\/v1\/(drivers|laps|stints)\?session_key=(900\d)/);
     if (ixm) { const k = +ixm[2]; if (ixm[1] === 'drivers') return J(ixDrivers); const d = ixLaps(k); return J(ixm[1] === 'laps' ? d.laps : d.stints); }
     if (url.includes('openf1.org/v1/sessions')) return J([{ session_name: 'Practice 3' }]);
@@ -110,6 +111,13 @@ function ixLaps(key) {
   check(await p.locator('#ixSheet.is-open .ix-chart polyline').count() === 2, 'RACE INTEL: กราฟเทียบ Long Run 2 เส้น');
   await p.locator('#ixSheet .ix-pk').nth(2).click(); await p.waitForTimeout(300);
   await p.locator('#ixSheet .ix-sheet-dim').click({ position: { x: 20, y: 20 } }); await p.waitForTimeout(500);
+  check(await p.locator('#ixPageBody .ix-wn').count() >= 4 && (await p.locator('#ixPageBody .ix-wn.sel b').textContent()).trim() === 'FP2' && await p.locator('#ixPageBody .ix-wn.tap').count() === 2, 'RACE INTEL: เส้นเวลา เลือก FP2 อยู่ กดได้เฉพาะรอบที่จบแล้ว (QUALI ยังกดไม่ได้)');
+  await p.evaluate(() => { const q = ixState.weekend.sessions.find(s => s.code === 'QUALI'); q.done = true; q.end = new Date(Date.now() - 3600e3); ixRenderPage(false); });
+  await p.locator('#ixPageBody .ix-wn.tap', { hasText: 'QUALI' }).click(); await p.waitForTimeout(1200);
+  check(await p.locator('#ixPageBody .ix-slot-q').count() === 4 && (await p.locator('#ixPageBody .ix-slot-q .pd-name').first().textContent()).trim() === 'Norris' && await p.locator('#ixPageBody .ix-slot-q .pd-photo-pick').count() === 4, 'RACE INTEL: หลังควอลิฟายจบ กด QUALI เห็น TOP 4 (ภาพใส่หมวก)');
+  await p.locator('#ixPageBody .ix-more').click(); await p.waitForTimeout(300);
+  check(await p.locator('#ixPageBody .ix-row').count() === 3, 'RACE INTEL: ดูกริดครบได้');
+  if (process.env.IX_SHOT) await p.locator('#ixPage').screenshot({ path: process.env.IX_SHOT });
   await p.locator('#ixPage .ix-back').click(); await p.waitForTimeout(800);
   check(await p.locator('#ixPage.is-open').count() === 0, 'RACE INTEL: กดกลับแล้วปิดหน้าได้');
 
