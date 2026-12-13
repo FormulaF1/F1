@@ -785,60 +785,8 @@ async function loadResultsSessionData(sessionKey, btnEl, targetContainer = null,
   }
 }
 
-function openDriverHeroCustom(rowEl, fullName, points, championshipPos) {
-  if (typeof triggerHaptic === "function") triggerHaptic();
-  const info = (typeof DRIVER_INFO !== "undefined") ? DRIVER_INFO[fullName] : null;
-  if (!info) return;
-
-  if (typeof currentHeroDriver !== "undefined") currentHeroDriver = fullName;
-  if (typeof isHeroInPredictMode !== "undefined") isHeroInPredictMode = false;
-
-  const radioBtn = document.getElementById("btnTeamRadio");
-  if (radioBtn) radioBtn.style.setProperty("display", "none", "important");
-
-  const parts = fullName.trim().split(" ");
-  document.getElementById("heroDriverFirstName").innerText = parts[0] || "";
-  document.getElementById("heroDriverLastName").innerText = parts.slice(1).join(" ") || "";
-  document.getElementById("heroTeamName").innerText = info.team;
-  document.getElementById("heroTeamLogo").src = getDriveDirectLink(TEAM_LOGOS[info.team] || "");
-  document.getElementById("heroDriverImg").src = getDriveDirectLink(info.heroImg || info.img);
-
-  let finalPts = points;
-  let finalPos = championshipPos;
-  if (window.f1DriverStandingsMap && window.f1DriverStandingsMap[fullName]) {
-    finalPts = window.f1DriverStandingsMap[fullName].points;
-    finalPos = "P" + window.f1DriverStandingsMap[fullName].position;
-  }
-
-  const heroPtsEl = document.getElementById("heroPoints");
-  const heroPosEl = document.getElementById("heroPos");
-  const cleanPos = String(finalPos || "-").startsWith("P") ? finalPos : ("P" + finalPos);
-  if (heroPosEl) heroPosEl.textContent = cleanPos;
-
-  const standardStatsEl = document.getElementById("heroStandardStats");
-  const predictSectionEl = document.getElementById("heroPredictSection");
-  if (standardStatsEl) {
-    standardStatsEl.style.display = "block";
-    standardStatsEl.style.marginTop = "0px";
-    if (heroPtsEl && heroPtsEl.parentElement) heroPtsEl.parentElement.style.fontSize = "";
-    if (heroPosEl) heroPosEl.style.fontSize = "";
-  }
-  if (predictSectionEl) predictSectionEl.style.display = "none";
-
-  if (heroPtsEl) heroPtsEl.textContent = "0";
-  setTimeout(() => {
-    if (typeof animateCountUp === "function") {
-      animateCountUp(heroPtsEl, finalPts, 1200);
-    } else if (heroPtsEl) {
-      heroPtsEl.textContent = finalPts;
-    }
-  }, 30);
-
-  document.getElementById("heroBgColor").style.background = `linear-gradient(to bottom, #0a0e1c 0%, ${info.color}40 15%, #0a0e1c 65%)`;
-
-  if (!window.driverHeroModalInstance) {
-    window.driverHeroModalInstance = new bootstrap.Modal(document.getElementById("driverHeroModal"));
-  }
-  window.driverHeroModalInstance.show();
+// ผลการแข่งใน TRACK > RACE ARCHIVE: แตะชื่อนักแข่งเปิดหน้า Driver Hero
+function openDriverHeroCustom(rowEl, fullName) {
+  if (typeof openDriverHero === "function") openDriverHero(fullName, rowEl);
 }
 
