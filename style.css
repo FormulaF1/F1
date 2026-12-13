@@ -5870,7 +5870,7 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 @keyframes dhDrift2 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, 30px) scale(1.1); } 100% { transform: translate(15px, -10px) scale(0.92); } }
 @media (prefers-reduced-motion: reduce) { .dh-aura { animation: none; } }
 .dh-photo {
-  position: absolute; z-index: 2; right: -19%; top: 115px; width: 108%; max-width: 560px; height: auto;
+  position: absolute; z-index: 2; right: -19%; top: 90px; width: 108%; max-width: 560px; height: auto;
   filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)); animation: scaleInHero 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .dh-stage-fade { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 320px; background: linear-gradient(180deg, transparent, #000 80%); }
@@ -5906,7 +5906,7 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 .dh-st small { display: block; font-size: 0.82rem; color: rgba(255, 255, 255, 0.82); margin-top: 1px; }
 .dh-wait { opacity: 0.45; }
 /* กราฟคะแนนรายสนาม (แกนแบบ F1: 1, 2, 4 … 18, 25 เว้นระยะเท่ากัน) */
-.dh-chart { position: relative; margin: 30px 0 0 8px; height: 112px; padding-left: 28px; }
+.dh-chart { position: relative; margin: 50px 0 0 8px; height: 112px; padding-left: 28px; }
 .dh-yl { position: absolute; left: 0; top: 0; bottom: 18px; width: 24px; display: flex; flex-direction: column-reverse; justify-content: space-between; font-size: 0.42rem; color: rgba(255, 255, 255, 0.55); }
 .dh-yl span { position: relative; line-height: 0; }
 .dh-yl span::after { content: ""; position: absolute; left: 12px; width: 14px; top: 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
