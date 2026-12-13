@@ -566,7 +566,7 @@ async function renderDriverRadar(fullName, teamColor) {
 // 🏎️ DRIVER HERO: ข้อมูลฤดูกาล / ตลอดอาชีพ จาก Jolpica (ฟรี ไม่ต้องใช้ API key)
 // =========================================================
 const DH_API = 'https://api.jolpi.ca/ergast/f1/';
-const DH_STORE = 'f1_dh_v1_';
+const DH_STORE = 'f1_dh_v2_'; // เปลี่ยนเลขเมื่อรูปแบบข้อมูลที่เก็บเปลี่ยน
 const DH_SCALE = [0, 1, 2, 4, 6, 8, 10, 12, 15, 18, 25]; // แกนคะแนนแบบ F1 เว้นระยะเท่ากัน
 // สัญชาติ (Jolpica) -> ชื่อประเทศ + รหัสธง
 const DH_NATION = {
@@ -671,52 +671,87 @@ function dhDirectory() {
   });
 }
 
-function dhParseResult(race) {
-  const r = (race.Results || [])[0] || {};
+function dhParseRow(round, r) {
   const posText = String(r.positionText || '');
   const classified = /^\d+$/.test(posText);
   const pos = parseInt(r.position, 10);
   return {
-    round: +race.round, name: race.raceName || '', pos: classified ? pos : null, points: parseFloat(r.points) || 0,
+    round: round, pos: classified ? pos : null, points: parseFloat(r.points) || 0,
     status: classified ? 'P' + pos : (posText === 'D' ? 'DSQ' : ((posText === 'W' || posText === 'N') ? 'DNS' : 'DNF'))
   };
 }
-
+function dhAppName(d) {
+  return typeof mapErgastDriverToApp === 'function' ? mapErgastDriverToApp(d || {}) : (((d && d.givenName) || '') + ' ' + ((d && d.familyName) || '')).trim();
+}
 function dhYear() { return dhRange === 'season' ? String(APP_SEASON) : String(dhRange); }
 
-// สถิติของฤดูกาลที่เลือก: ชนะ / โพเดียม / โพล + ผลทุกสนามสำหรับกราฟ
-// ฤดูกาลที่จบแล้วดึงอันดับ + คะแนนสุดท้ายมาด้วย
-function dhSeason(appName, id, year) {
-  const current = String(year) === String(APP_SEASON);
-  return dhCached('s_' + year + '_' + id, current ? 15 * 60e3 : 7 * 24 * 3600e3, async function() {
-    const [res, poles, sched, standing] = await Promise.all([
-      dhGet(year + '/drivers/' + id + '/results.json?limit=40'),
-      dhGet(year + '/drivers/' + id + '/qualifying/1.json?limit=1').catch(function() { return null; }),
+// ผลทั้งฤดูกาลของทุกคนในครั้งเดียว (ไม่กี่คำขอ) แล้วใช้ร่วมกันทุกนักแข่ง
+// ปัดไปดูคนอื่นจึงไม่ต้องโหลดใหม่ และไม่ชนเพดานจำนวนคำขอของ Jolpica
+function dhSeasonAll(year) {
+  year = String(year);
+  const current = year === String(APP_SEASON);
+  return dhCached('sa_' + year, current ? 15 * 60e3 : 7 * 24 * 3600e3, async function() {
+    const first = await dhGet(year + '/results.json?limit=100&offset=0');
+    const total = dhTotal(first);
+    const offsets = [];
+    for (let off = 100; off < total; off += 100) offsets.push(off);
+    const [pages, polesJson, sched, standJson] = await Promise.all([
+      Promise.all(offsets.map(function(off) { return dhGet(year + '/results.json?limit=100&offset=' + off); })),
+      dhGet(year + '/qualifying/1.json?limit=40').catch(function() { return null; }),
       (current
         ? (typeof loadJolpica2026FullSchedule === 'function' ? loadJolpica2026FullSchedule() : Promise.resolve([]))
         : dhGet(year + '.json?limit=40').then(dhRaces)).catch(function() { return []; }),
-      current ? Promise.resolve(null) : dhGet(year + '/drivers/' + id + '/driverStandings.json').catch(function() { return null; })
+      current ? Promise.resolve(null) : dhGet(year + '/driverStandings.json?limit=40').catch(function() { return null; })
     ]);
-    const results = dhRaces(res).filter(function(r) { return (r.Results || []).length; }).map(dhParseResult);
-    const byRound = {};
-    results.forEach(function(r) { byRound[r.round] = r; });
-    const rounds = (Array.isArray(sched) && sched.length ? sched : dhRaces(res)).map(function(race) {
-      const rd = +race.round;
-      return byRound[rd] || { round: rd, name: race.raceName || '', date: race.date || '', pos: null, points: 0, status: null };
-    }).sort(function(a, b) { return a.round - b.round; });
-    const lists = (standing && standing.MRData && standing.MRData.StandingsTable && standing.MRData.StandingsTable.StandingsLists) || [];
-    const ds = lists.length ? ((lists[0].DriverStandings || [])[0] || null) : null;
-    return {
-      year: String(year),
-      raced: results.length > 0,
-      wins: results.filter(function(r) { return r.pos === 1; }).length,
-      podiums: results.filter(function(r) { return r.pos && r.pos <= 3; }).length,
-      poles: poles ? dhTotal(poles) : null,
-      pos: ds ? ds.position : null,
-      points: ds ? parseFloat(ds.points) || 0 : (current ? null : results.reduce(function(t, r) { return t + r.points; }, 0)),
-      rounds: rounds
-    };
+    const rounds = {}, byDriver = {}, poles = {}, standings = {};
+    (Array.isArray(sched) ? sched : []).forEach(function(r) { rounds[+r.round] = { round: +r.round, name: r.raceName || '', date: r.date || '' }; });
+    [first].concat(pages).forEach(function(pg) {
+      dhRaces(pg).forEach(function(race) {
+        const rd = +race.round;
+        if (!rounds[rd]) rounds[rd] = { round: rd, name: race.raceName || '', date: race.date || '' };
+        (race.Results || []).forEach(function(r) {
+          const n = dhAppName(r.Driver);
+          if (!n) return;
+          (byDriver[n] = byDriver[n] || {})[rd] = dhParseRow(rd, r);
+        });
+      });
+    });
+    dhRaces(polesJson).forEach(function(race) {
+      const q = (race.QualifyingResults || [])[0];
+      const n = q && dhAppName(q.Driver);
+      if (n) poles[n] = (poles[n] || 0) + 1;
+    });
+    const lists = (standJson && standJson.MRData && standJson.MRData.StandingsTable && standJson.MRData.StandingsTable.StandingsLists) || [];
+    ((lists[0] && lists[0].DriverStandings) || []).forEach(function(ds) {
+      const n = dhAppName(ds.Driver);
+      if (n) standings[n] = { pos: ds.position || ds.positionText || null, points: parseFloat(ds.points) || 0 };
+    });
+    const list = Object.keys(rounds).map(function(k) { return rounds[k]; }).sort(function(a, b) { return a.round - b.round; });
+    if (!list.length && !total) throw new Error('no season data');
+    return { year: year, rounds: list, byDriver: byDriver, poles: poles, standings: standings, polesOk: !!polesJson };
   });
+}
+
+// สถิติของนักแข่งในฤดูกาลที่เลือก (คำนวณจากผลทั้งฤดูกาล)
+async function dhSeason(appName, year) {
+  const all = await dhSeasonAll(year);
+  const mine = all.byDriver[appName] || {};
+  const results = Object.keys(mine).map(function(k) { return mine[k]; });
+  const st = all.standings[appName];
+  return {
+    year: all.year,
+    raced: results.length > 0,
+    wins: results.filter(function(r) { return r.pos === 1; }).length,
+    podiums: results.filter(function(r) { return r.pos && r.pos <= 3; }).length,
+    poles: all.polesOk ? (all.poles[appName] || 0) : null,
+    pos: st ? st.pos : null,
+    points: st ? st.points : results.reduce(function(t, r) { return t + r.points; }, 0),
+    rounds: all.rounds.map(function(r) {
+      const m = mine[r.round];
+      return m ? { round: r.round, name: r.name, date: r.date, pos: m.pos, points: m.points, status: m.status }
+               : { round: r.round, name: r.name, date: r.date, pos: null, points: 0, status: null };
+    })
+  };
 }
 
 // ข้อมูลอาชีพ: แข่งครั้งแรก / ชนะครั้งแรก / จำนวนแชมป์โลก
@@ -949,21 +984,21 @@ async function dhLoad(fullName, animate) {
   };
   paint(true);
   if (!predict) { const c = document.getElementById('dhChart'); if (c) c.innerHTML = '<div class="dh-msg">Loading…</div>'; }
-  let dir;
-  try { dir = await dhDirectory(); } catch (e) { dir = null; }
-  if (!alive()) return;
-  const d = dir && dir[fullName];
-  state.dir = d || null;
-  if (!d) { paint(false); if (!predict) dhRenderChart(null); return; }
-  const seasonP = dhSeason(fullName, d.id, dhYear()).then(function(v) { state.season = v; }).catch(function() {});
-  const careerP = !predict ? dhCareer(fullName, d.id).then(function(v) { state.career = v; }).catch(function() {}) : Promise.resolve();
-  await seasonP;
-  if (!alive()) return;
-  paint(false);
-  if (!predict) dhRenderChart(state.season);
-  await careerP;
-  if (!alive()) return;
-  paint(false);
+  // ผลฤดูกาลไม่ต้องรอรายชื่อ: โหลดพร้อมกัน แล้ววาดทันทีที่ได้
+  const seasonP = dhSeason(fullName, dhYear()).then(function(v) { state.season = v; }).catch(function() {}).then(function() {
+    if (!alive()) return;
+    paint(false);
+    if (!predict) dhRenderChart(state.season);
+  });
+  const infoP = predict ? Promise.resolve() : dhDirectory().catch(function() { return null; }).then(function(dir) {
+    if (!alive()) return;
+    const d = dir && dir[fullName];
+    state.dir = d || null;
+    paint(false);
+    if (!d) return;
+    return dhCareer(fullName, d.id).then(function(v) { state.career = v; paint(false); }).catch(function() {});
+  });
+  await Promise.all([seasonP, infoP]);
 }
 
 // ใส่ชื่อ รูป สีทีม แล้วเปิดหน้า (ใช้ร่วมกันทั้งโหมดดูสถิติและโหมดทายผล)
