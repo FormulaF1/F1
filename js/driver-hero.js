@@ -579,7 +579,8 @@ const DH_NATION = {
   Austrian: ['Austria', 'at'], Russian: ['Russia', 'ru'], Indian: ['India', 'in'], Indonesian: ['Indonesia', 'id'], Venezuelan: ['Venezuela', 've']
 };
 const DH_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-let dhRange = 'season';
+let dhRange = 'season'; // 'season' = ฤดูกาลปัจจุบัน หรือเลขปี เช่น '2025'
+const DH_PAST_SEASONS = 2; // เลือกดูย้อนหลังได้กี่ปี
 let dhToken = 0;
 const dhMem = {};
 
@@ -681,56 +682,62 @@ function dhParseResult(race) {
   };
 }
 
-// สถิติฤดูกาลนี้: ชนะ / โพเดียม / โพล + ผลทุกสนามสำหรับกราฟ
-function dhSeason(appName, id) {
-  return dhCached('s_' + APP_SEASON + '_' + id, 15 * 60e3, async function() {
-    const [res, poles, sched] = await Promise.all([
-      dhGet(APP_SEASON + '/drivers/' + id + '/results.json?limit=40'),
-      dhGet(APP_SEASON + '/drivers/' + id + '/qualifying/1.json?limit=1').catch(function() { return null; }),
-      (typeof loadJolpica2026FullSchedule === 'function' ? loadJolpica2026FullSchedule() : Promise.resolve([])).catch(function() { return []; })
+function dhYear() { return dhRange === 'season' ? String(APP_SEASON) : String(dhRange); }
+
+// สถิติของฤดูกาลที่เลือก: ชนะ / โพเดียม / โพล + ผลทุกสนามสำหรับกราฟ
+// ฤดูกาลที่จบแล้วดึงอันดับ + คะแนนสุดท้ายมาด้วย
+function dhSeason(appName, id, year) {
+  const current = String(year) === String(APP_SEASON);
+  return dhCached('s_' + year + '_' + id, current ? 15 * 60e3 : 7 * 24 * 3600e3, async function() {
+    const [res, poles, sched, standing] = await Promise.all([
+      dhGet(year + '/drivers/' + id + '/results.json?limit=40'),
+      dhGet(year + '/drivers/' + id + '/qualifying/1.json?limit=1').catch(function() { return null; }),
+      (current
+        ? (typeof loadJolpica2026FullSchedule === 'function' ? loadJolpica2026FullSchedule() : Promise.resolve([]))
+        : dhGet(year + '.json?limit=40').then(dhRaces)).catch(function() { return []; }),
+      current ? Promise.resolve(null) : dhGet(year + '/drivers/' + id + '/driverStandings.json').catch(function() { return null; })
     ]);
-    const results = dhRaces(res).map(dhParseResult);
+    const results = dhRaces(res).filter(function(r) { return (r.Results || []).length; }).map(dhParseResult);
     const byRound = {};
     results.forEach(function(r) { byRound[r.round] = r; });
     const rounds = (Array.isArray(sched) && sched.length ? sched : dhRaces(res)).map(function(race) {
       const rd = +race.round;
       return byRound[rd] || { round: rd, name: race.raceName || '', date: race.date || '', pos: null, points: 0, status: null };
     }).sort(function(a, b) { return a.round - b.round; });
+    const lists = (standing && standing.MRData && standing.MRData.StandingsTable && standing.MRData.StandingsTable.StandingsLists) || [];
+    const ds = lists.length ? ((lists[0].DriverStandings || [])[0] || null) : null;
     return {
+      year: String(year),
+      raced: results.length > 0,
       wins: results.filter(function(r) { return r.pos === 1; }).length,
       podiums: results.filter(function(r) { return r.pos && r.pos <= 3; }).length,
       poles: poles ? dhTotal(poles) : null,
+      pos: ds ? ds.position : null,
+      points: ds ? parseFloat(ds.points) || 0 : (current ? null : results.reduce(function(t, r) { return t + r.points; }, 0)),
       rounds: rounds
     };
   });
 }
 
-// สถิติตลอดอาชีพ + ข้อมูลแข่งครั้งแรก / ชนะครั้งแรก / แชมป์โลก
+// ข้อมูลอาชีพ: แข่งครั้งแรก / ชนะครั้งแรก / จำนวนแชมป์โลก
 function dhCareer(appName, id) {
-  return dhCached('c_' + id, 12 * 3600e3, async function() {
-    const soft = function(path) { return dhGet(path).catch(function() { return null; }); };
-    const all = await dhGet('drivers/' + id + '/results.json?limit=1');
-    const [wins, p2, p3, poles, standings] = await Promise.all([
-      soft('drivers/' + id + '/results/1.json?limit=1'),
-      soft('drivers/' + id + '/results/2.json?limit=1'),
-      soft('drivers/' + id + '/results/3.json?limit=1'),
-      soft('drivers/' + id + '/qualifying/1.json?limit=1'),
-      soft('drivers/' + id + '/driverStandings.json?limit=100')
+  return dhCached('c2_' + id, 12 * 3600e3, async function() {
+    const [all, wins, standings] = await Promise.all([
+      dhGet('drivers/' + id + '/results.json?limit=1'),
+      dhGet('drivers/' + id + '/results/1.json?limit=1'),
+      dhGet('drivers/' + id + '/driverStandings.json?limit=100')
     ]);
-    if (!wins || !p2 || !p3 || !poles || !standings) throw new Error('career partial');
     const lists = (standings && standings.MRData && standings.MRData.StandingsTable && standings.MRData.StandingsTable.StandingsLists) || [];
-    let points = 0, titles = 0;
+    let titles = 0;
     lists.forEach(function(l) {
       const ds = (l.DriverStandings || [])[0] || {};
-      points += parseFloat(ds.points) || 0;
       // แชมป์โลก: นับเฉพาะฤดูกาลที่จบแล้ว
       if (String(ds.position) === '1' && +l.season < +APP_SEASON) titles++;
     });
     const first = dhRaces(all)[0], firstWin = dhRaces(wins)[0];
     return {
-      gps: dhTotal(all), wins: dhTotal(wins), podiums: dhTotal(wins) + dhTotal(p2) + dhTotal(p3), poles: dhTotal(poles),
-      points: Math.round(points * 10) / 10, titles: titles,
-      debut: first ? first.season : '', firstEntry: first ? first.season + ' ' + first.raceName : '',
+      titles: titles,
+      firstEntry: first ? first.season + ' ' + first.raceName : '',
       firstWin: firstWin ? firstWin.season + ' ' + firstWin.raceName : ''
     };
   });
@@ -771,26 +778,23 @@ function dhStandingOf(fullName) {
 }
 
 // ตัวเลขใหญ่ + สถิติ ตามช่วงเวลาที่เลือก
-function dhRenderNumbers(fullName, season, career, animate) {
+function dhRenderNumbers(fullName, season, animate) {
   const token = dhToken;
   const big1 = document.getElementById('heroPos'), pts = document.getElementById('heroPoints');
   const wait = function(el, on) { if (el) el.classList.toggle('dh-wait', !!on); };
-  let stats = null, ptsVal = null;
-  if (dhRange === 'career') {
-    dhSetText('dhBig1Unit', 'GPs');
-    big1.textContent = career ? career.gps : '–';
-    wait(big1, !career);
-    ptsVal = career ? career.points : null;
-    stats = career;
-  } else {
+  let stats = season, ptsVal = null, posVal = null;
+  dhSetText('dhBig1Unit', 'POS');
+  if (dhRange === 'season') {
     const st = dhStandingOf(fullName);
-    dhSetText('dhBig1Unit', 'POS');
-    big1.textContent = st.pos ? 'P' + String(st.pos).replace(/^P/, '') : '–';
-    wait(big1, false);
-    ptsVal = st.pts;
-    stats = season;
+    posVal = st.pos; ptsVal = st.pts;
+  } else if (season) {
+    posVal = season.raced ? season.pos : null;
+    ptsVal = season.raced ? season.points : null;
+    if (!season.raced) stats = null;
   }
-  if (ptsVal == null) { pts.textContent = '–'; wait(pts, true); }
+  big1.textContent = posVal ? 'P' + String(posVal).replace(/^P/, '') : '–';
+  wait(big1, dhRange !== 'season' && !season);
+  if (ptsVal == null) { pts.textContent = '–'; wait(pts, dhRange === 'season' || !season); }
   else {
     wait(pts, false);
     if (animate) dhCountUp(pts, String(ptsVal).replace(/,/g, ''), 900, token);
@@ -800,7 +804,7 @@ function dhRenderNumbers(fullName, season, career, animate) {
     const el = document.getElementById(p[0]);
     const v = stats ? stats[p[1]] : null;
     el.textContent = v == null ? '–' : v;
-    wait(el, v == null);
+    wait(el, v == null && !(season && !season.raced));
   });
 }
 
@@ -815,7 +819,11 @@ function dhBarHeight(points) {
 function dhRenderChart(season) {
   const box = document.getElementById('dhChart');
   if (!box) return;
-  if (!season || !season.rounds.length) { box.innerHTML = '<div class="dh-msg">' + (season ? 'No races yet this season' : 'Couldn’t load results') + '</div>'; return; }
+  if (!season || !season.rounds.length || !season.raced && season.year !== String(APP_SEASON)) {
+    box.innerHTML = '<div class="dh-msg">' + (!season ? 'Couldn’t load results' : (season.rounds.length ? 'Did not race in ' + season.year : 'No races yet this season')) + '</div>';
+    box._rounds = null;
+    return;
+  }
   const today = new Date().toISOString().slice(0, 10);
   let bars = '';
   season.rounds.forEach(function(r, i) {
@@ -874,7 +882,7 @@ function dhRenderInfo(fullName, dir, career, season) {
   const row = function(ic, b, small) { return '<div class="dh-row"><div class="ic">' + ic + '</div><div><b>' + b + '</b><small>' + small + '</small></div></div>'; };
   const dash = '<span class="dh-wait">–</span>';
   let titles = career ? career.titles : null;
-  if (career && dhSeasonOver(season) && String((dhStandingOf(fullName).pos || '')).replace(/^P/, '') === '1') titles++;
+  if (career && season && season.year === String(APP_SEASON) && dhSeasonOver(season) && String((dhStandingOf(fullName).pos || '')).replace(/^P/, '') === '1') titles++;
   let html = row('<span class="dh-num">' + dhEsc(num) + '</span>', dhEsc(code), 'Driver Code');
   html += row(logo ? '<img src="' + logo + '" alt="">' : '', dhEsc(info.team || ''), 'Team');
   html += row(DH_ICONS.flag, career ? dhEsc(career.firstEntry || '–') : dash, 'First Entry');
@@ -890,12 +898,18 @@ function dhRenderInfo(fullName, dir, career, season) {
   box.innerHTML = html;
 }
 
-function dhUpdateRangeUi(career) {
-  const seasonLbl = APP_SEASON + ' Season';
-  const careerLbl = 'Since Debut' + (career && career.debut ? ' (' + career.debut + ')' : '');
-  dhSetText('dhMenuSeason', seasonLbl);
-  dhSetText('dhMenuCareer', careerLbl);
-  dhSetText('dhRangeLbl', dhRange === 'career' ? careerLbl : seasonLbl);
+// เมนูเลือกฤดูกาล: ปีปัจจุบัน + ย้อนหลัง DH_PAST_SEASONS ปี
+function dhUpdateRangeUi() {
+  const menu = document.getElementById('dhMenu');
+  const years = [];
+  for (let i = 0; i <= DH_PAST_SEASONS; i++) years.push(String(+APP_SEASON - i));
+  if (menu && menu.childElementCount !== years.length) {
+    menu.innerHTML = years.map(function(y, i) {
+      const key = i === 0 ? 'season' : y;
+      return '<button type="button" role="menuitemradio" data-range="' + key + '" onclick="dhSetRange(\'' + key + '\')"><span class="dh-ck">✓</span><span>' + y + ' Season</span></button>';
+    }).join('');
+  }
+  dhSetText('dhRangeLbl', dhYear() + ' Season');
   document.querySelectorAll('#dhMenu button').forEach(function(b) { b.classList.toggle('on', b.dataset.range === dhRange); });
 }
 
@@ -915,6 +929,7 @@ document.addEventListener('click', function(e) { if (!e.target.closest || !e.tar
 
 function dhSetRange(range) {
   dhCloseMenu();
+  range = String(range);
   if (range === dhRange) return;
   dhRange = range;
   if (currentHeroDriver) dhLoad(currentHeroDriver, false);
@@ -928,8 +943,8 @@ async function dhLoad(fullName, animate) {
   const alive = function() { return token === dhToken && currentHeroDriver === fullName; };
   const paint = function(first) {
     if (!alive()) return;
-    dhUpdateRangeUi(state.career);
-    dhRenderNumbers(fullName, state.season, state.career, first && animate);
+    dhUpdateRangeUi();
+    dhRenderNumbers(fullName, state.season, first && animate);
     if (!predict) dhRenderInfo(fullName, state.dir, state.career, state.season);
   };
   paint(true);
@@ -940,9 +955,8 @@ async function dhLoad(fullName, animate) {
   const d = dir && dir[fullName];
   state.dir = d || null;
   if (!d) { paint(false); if (!predict) dhRenderChart(null); return; }
-  const seasonP = dhSeason(fullName, d.id).then(function(v) { state.season = v; }).catch(function() {});
-  const needCareer = !predict || dhRange === 'career';
-  const careerP = needCareer ? dhCareer(fullName, d.id).then(function(v) { state.career = v; }).catch(function() {}) : Promise.resolve();
+  const seasonP = dhSeason(fullName, d.id, dhYear()).then(function(v) { state.season = v; }).catch(function() {});
+  const careerP = !predict ? dhCareer(fullName, d.id).then(function(v) { state.career = v; }).catch(function() {}) : Promise.resolve();
   await seasonP;
   if (!alive()) return;
   paint(false);

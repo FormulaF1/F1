@@ -86,6 +86,8 @@ function ixLaps(key) {
     // Driver Hero: ข้อมูลนักแข่งจาก Jolpica
     if (/2026\/drivers\.json/.test(url)) return J({ MRData: { DriverTable: { Drivers: [{ driverId: 'max_verstappen', givenName: 'Max', familyName: 'Verstappen', permanentNumber: '3', code: 'VER', dateOfBirth: '1997-09-30', nationality: 'Dutch' }] } } });
     if (/2026\/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { total: '3', RaceTable: { Races: [1, 2, 3].map(r => ({ round: String(r), raceName: names[r - 1] + ' Grand Prix', Results: [{ position: String(r === 3 ? 18 : r), positionText: r === 3 ? 'R' : String(r), points: r === 1 ? '25' : (r === 2 ? '18' : '0') }] })) } } });
+    if (/2025\/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { RaceTable: { Races: [{ round: '2', raceName: 'Chinese Grand Prix', Results: [{ position: '4', positionText: '4', points: '12' }] }, { round: '6', raceName: 'Miami Grand Prix', Results: [{ position: '1', positionText: '1', points: '25' }] }] } } });
+    if (/2025\/drivers\/max_verstappen\/driverStandings/.test(url)) return J({ MRData: { StandingsTable: { StandingsLists: [{ season: '2025', DriverStandings: [{ position: '2', points: '421' }] }] } } });
     if (/drivers\/max_verstappen\/(qualifying|results)\/\d\.json/.test(url)) return J({ MRData: { total: url.includes('/2026/') ? '2' : '40', RaceTable: { Races: [{ season: '2016', raceName: 'Spanish Grand Prix' }] } } });
     if (/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { total: '230', RaceTable: { Races: [{ season: '2015', raceName: 'Australian Grand Prix' }] } } });
     if (/drivers\/max_verstappen\/driverStandings/.test(url)) return J({ MRData: { StandingsTable: { StandingsLists: [{ season: '2023', DriverStandings: [{ position: '1', points: '575' }] }, { season: '2024', DriverStandings: [{ position: '1', points: '437' }] }] } } });
@@ -167,8 +169,9 @@ function ixLaps(key) {
   check(/Finished P1/.test(await p.locator('#dhChart .dh-tip').textContent()), 'DRIVER HERO: แตะแท่งกราฟแล้วขึ้นรายละเอียด');
   await p.locator('#dhRangeBtn').click(); await p.waitForTimeout(300);
   check(await p.locator('#dhMenu.is-open').count() === 1, 'DRIVER HERO: เปิดเมนูเลือกช่วงเวลาได้');
-  await p.locator('#dhMenu button[data-range="career"]').click(); await p.waitForTimeout(1500);
-  check((await p.locator('#dhBig1Unit').textContent()).trim() === 'GPs' && (await p.locator('#heroPos').textContent()).trim() === '230' && /2015/.test(await p.locator('#dhRangeLbl').textContent()), 'DRIVER HERO: โหมด Since Debut แสดง GPs + ปีเปิดตัว');
+  check(await p.locator('#dhMenu button').count() === 3 && !/Debut/.test(await p.locator('#dhMenu').textContent()), 'DRIVER HERO: เมนูมีฤดูกาลนี้ + ย้อนหลัง 2 ปี');
+  await p.locator('#dhMenu button[data-range="2025"]').click(); await p.waitForTimeout(1500);
+  check((await p.locator('#heroPos').textContent()).trim() === 'P2' && (await p.locator('#heroPoints').textContent()).trim() === '421' && (await p.locator('#dhWins').textContent()).trim() === '1' && await p.locator('#dhChart .dh-bar').count() === 2 && /2025/.test(await p.locator('#dhRangeLbl').textContent()), 'DRIVER HERO: เลือก 2025 แสดงอันดับ/คะแนนสุดท้าย + กราฟปีนั้น');
   await p.evaluate(() => { dhSetRange('season'); bootstrap.Modal.getInstance(document.getElementById('driverHeroModal')).hide(); }); await p.waitForTimeout(600);
 
   check(errs.length === 0, 'ไม่มี JavaScript error' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
