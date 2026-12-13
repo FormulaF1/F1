@@ -907,7 +907,36 @@ const DH_ICONS = {
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>'
 };
 
-function dhRenderInfo(fullName, dir, career, season) {
+// ข้อมูลอาชีพที่แน่นอนแล้ว (ถึงจบฤดูกาล 2025) ใช้แสดงทันทีโดยไม่ต้องรอ Jolpica
+// ส่วนที่เกิดในฤดูกาลปัจจุบัน (ชนะครั้งแรก / แข่งครั้งแรกของมือใหม่ / แชมป์) เติมจากผลฤดูกาลนี้อัตโนมัติ
+// เพิ่มนักแข่งใหม่: ใส่แถวใหม่ (firstEntry/firstWin เว้น null ได้ ระบบจะหาจากผลฤดูกาลนี้ให้)
+const DH_CAREER_BASE_THROUGH = 2025;
+const DH_CAREER_BASE = {
+  'Kimi Antonelli':    { code: 'ANT', dob: '2006-08-25', nat: 'Italian',       firstEntry: '2025 Australian Grand Prix', firstWin: null, titles: 0 },
+  'George Russell':    { code: 'RUS', dob: '1998-02-15', nat: 'British',       firstEntry: '2019 Australian Grand Prix', firstWin: '2022 São Paulo Grand Prix', titles: 0 },
+  'Max Verstappen':    { code: 'VER', dob: '1997-09-30', nat: 'Dutch',         firstEntry: '2015 Australian Grand Prix', firstWin: '2016 Spanish Grand Prix', titles: 4 },
+  'Isack Hadjar':      { code: 'HAD', dob: '2004-09-28', nat: 'French',        firstEntry: '2025 Australian Grand Prix', firstWin: null, titles: 0 },
+  'Lando Norris':      { code: 'NOR', dob: '1999-11-13', nat: 'British',       firstEntry: '2019 Australian Grand Prix', firstWin: '2024 Miami Grand Prix', titles: 1 },
+  'Oscar Piastri':     { code: 'PIA', dob: '2001-04-06', nat: 'Australian',    firstEntry: '2023 Bahrain Grand Prix', firstWin: '2024 Hungarian Grand Prix', titles: 0 },
+  'Lewis Hamilton':    { code: 'HAM', dob: '1985-01-07', nat: 'British',       firstEntry: '2007 Australian Grand Prix', firstWin: '2007 Canadian Grand Prix', titles: 7 },
+  'Charles Leclerc':   { code: 'LEC', dob: '1997-10-16', nat: 'Monegasque',    firstEntry: '2018 Australian Grand Prix', firstWin: '2019 Belgian Grand Prix', titles: 0 },
+  'Liam Lawson':       { code: 'LAW', dob: '2002-02-11', nat: 'New Zealander', firstEntry: '2023 Dutch Grand Prix', firstWin: null, titles: 0 },
+  'Arvid Lindblad':    { code: 'LIN', dob: '2007-08-08', nat: 'British',       firstEntry: null, firstWin: null, titles: 0 },
+  'Nico Hülkenberg':   { code: 'HUL', dob: '1987-08-19', nat: 'German',        firstEntry: '2010 Bahrain Grand Prix', firstWin: null, titles: 0 },
+  'Gabriel Bortoleto': { code: 'BOR', dob: '2004-10-14', nat: 'Brazilian',     firstEntry: '2025 Australian Grand Prix', firstWin: null, titles: 0 },
+  'Oliver Bearman':    { code: 'BEA', dob: '2005-05-08', nat: 'British',       firstEntry: '2024 Saudi Arabian Grand Prix', firstWin: null, titles: 0 },
+  'Rafael Camara':     { code: 'CAM', dob: null,         nat: 'Brazilian',     firstEntry: null, firstWin: null, titles: 0 },
+  'Carlos Sainz':      { code: 'SAI', dob: '1994-09-01', nat: 'Spanish',       firstEntry: '2015 Australian Grand Prix', firstWin: '2022 British Grand Prix', titles: 0 },
+  'Alexander Albon':   { code: 'ALB', dob: '1996-03-23', nat: 'Thai',          firstEntry: '2019 Australian Grand Prix', firstWin: null, titles: 0 },
+  'Pierre Gasly':      { code: 'GAS', dob: '1996-02-07', nat: 'French',        firstEntry: '2017 Malaysian Grand Prix', firstWin: '2020 Italian Grand Prix', titles: 0 },
+  'Franco Colapinto':  { code: 'COL', dob: '2003-05-27', nat: 'Argentine',     firstEntry: '2024 Italian Grand Prix', firstWin: null, titles: 0 },
+  'Fernando Alonso':   { code: 'ALO', dob: '1981-07-29', nat: 'Spanish',       firstEntry: '2001 Australian Grand Prix', firstWin: '2003 Hungarian Grand Prix', titles: 2 },
+  'Lance Stroll':      { code: 'STR', dob: '1998-10-29', nat: 'Canadian',      firstEntry: '2017 Australian Grand Prix', firstWin: null, titles: 0 },
+  'Sergio Pérez':      { code: 'PER', dob: '1990-01-26', nat: 'Mexican',       firstEntry: '2011 Australian Grand Prix', firstWin: '2020 Sakhir Grand Prix', titles: 0 },
+  'Valtteri Bottas':   { code: 'BOT', dob: '1989-08-28', nat: 'Finnish',       firstEntry: '2013 Australian Grand Prix', firstWin: '2017 Russian Grand Prix', titles: 0 }
+};
+
+function dhRenderInfo(fullName, dir, career, cur) {
   const box = document.getElementById('dhInfo');
   if (!box) return;
   const info = DRIVER_INFO[fullName] || {};
@@ -916,12 +945,26 @@ function dhRenderInfo(fullName, dir, career, season) {
   const logo = (typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[info.team]) ? getDriveDirectLink(TEAM_LOGOS[info.team]) : '';
   const row = function(ic, b, small) { return '<div class="dh-row"><div class="ic">' + ic + '</div><div><b>' + b + '</b><small>' + small + '</small></div></div>'; };
   const dash = '<span class="dh-wait">–</span>';
-  let titles = career ? career.titles : null;
-  if (career && season && season.year === String(APP_SEASON) && dhSeasonOver(season) && String((dhStandingOf(fullName).pos || '')).replace(/^P/, '') === '1') titles++;
-  let html = row('<span class="dh-num">' + dhEsc(num) + '</span>', dhEsc(code), 'Driver Code');
+  const bs = DH_CAREER_BASE[fullName] || null;
+  // ผลฤดูกาลปัจจุบัน: แข่งครั้งแรก / ชนะครั้งแรก ที่เกิดขึ้นปีนี้
+  const curRounds = cur && cur.raced ? cur.rounds.filter(function(r) { return r.status; }) : [];
+  const curFirst = curRounds.length ? cur.year + ' ' + curRounds[0].name : '';
+  const curWin = curRounds.filter(function(r) { return r.pos === 1; })[0];
+  const curFirstWin = curWin ? cur.year + ' ' + curWin.name : '';
+  const known = !!(bs || career);
+  const firstEntry = (bs && bs.firstEntry) || (career && career.firstEntry) || curFirst;
+  const firstWin = (bs && bs.firstWin) || (career && career.firstWin) || curFirstWin;
+  let titles = bs ? bs.titles : (career ? career.titles : null);
+  if (bs && career && +APP_SEASON - 1 > DH_CAREER_BASE_THROUGH) titles = Math.max(titles, career.titles);
+  // จบฤดูกาลนี้แล้วเป็นแชมป์: นับเพิ่ม
+  if (titles != null && cur && cur.year === String(APP_SEASON) && dhSeasonOver(cur) && String((dhStandingOf(fullName).pos || '')).replace(/^P/, '') === '1') titles++;
+  const waitCur = !cur; // ยังโหลดผลฤดูกาลนี้ไม่เสร็จ
+  if (bs) dir = Object.assign({ code: bs.code, dob: bs.dob, nat: bs.nat }, dir || {});
+  const code2 = (dir && dir.code) || code;
+  let html = row('<span class="dh-num">' + dhEsc(num) + '</span>', dhEsc(code2), 'Driver Code');
   html += row(logo ? '<img src="' + logo + '" alt="">' : '', dhEsc(info.team || ''), 'Team');
-  html += row(DH_ICONS.flag, career ? dhEsc(career.firstEntry || '–') : dash, 'First Entry');
-  html += row(DH_ICONS.medal, career ? (career.firstWin ? dhEsc(career.firstWin) : 'No wins yet') : dash, 'First Win');
+  html += row(DH_ICONS.flag, firstEntry ? dhEsc(firstEntry) : ((known && !waitCur) ? 'Not started yet' : dash), 'First Entry');
+  html += row(DH_ICONS.medal, firstWin ? dhEsc(firstWin) : ((known && !waitCur) ? 'No wins yet' : dash), 'First Win');
   html += row(DH_ICONS.trophy, titles == null ? dash : String(titles).padStart(2, '0'), 'World Championships');
   if (dir && dir.dob) {
     const age = dhAge(dir.dob);
@@ -974,13 +1017,13 @@ function dhSetRange(range) {
 async function dhLoad(fullName, animate) {
   const token = ++dhToken;
   const predict = isHeroInPredictMode;
-  const state = { season: null, career: null, dir: null };
+  const state = { season: null, career: null, dir: null, cur: null };
   const alive = function() { return token === dhToken && currentHeroDriver === fullName; };
   const paint = function(first) {
     if (!alive()) return;
     dhUpdateRangeUi();
     dhRenderNumbers(fullName, state.season, first && animate);
-    if (!predict) dhRenderInfo(fullName, state.dir, state.career, state.season);
+    if (!predict) dhRenderInfo(fullName, state.dir, state.career, state.cur);
   };
   paint(true);
   if (!predict) { const c = document.getElementById('dhChart'); if (c) c.innerHTML = '<div class="dh-msg">Loading…</div>'; }
@@ -995,10 +1038,13 @@ async function dhLoad(fullName, animate) {
     const d = dir && dir[fullName];
     state.dir = d || null;
     paint(false);
-    if (!d) return;
+    // มีข้อมูลอาชีพในแอปแล้วไม่ต้องดึงเพิ่ม (ยกเว้นข้อมูลในแอปเก่ากว่าฤดูกาลที่แล้ว)
+    if (!d || (DH_CAREER_BASE[fullName] && +APP_SEASON - 1 <= DH_CAREER_BASE_THROUGH)) return;
     return dhCareer(fullName, d.id).then(function(v) { state.career = v; paint(false); }).catch(function() {});
   });
-  await Promise.all([seasonP, infoP]);
+  // ผลฤดูกาลปัจจุบัน (ใช้เติมชนะครั้งแรก/แชมป์ ใช้ข้อมูลชุดเดียวกับกราฟ ไม่โหลดซ้ำ)
+  const curP = predict ? Promise.resolve() : dhSeason(fullName, String(APP_SEASON)).then(function(v) { state.cur = v; }).catch(function() { state.cur = { year: String(APP_SEASON), raced: false, rounds: [] }; }).then(function() { paint(false); });
+  await Promise.all([seasonP, infoP, curP]);
 }
 
 // ใส่ชื่อ รูป สีทีม แล้วเปิดหน้า (ใช้ร่วมกันทั้งโหมดดูสถิติและโหมดทายผล)

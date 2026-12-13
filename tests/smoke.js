@@ -186,6 +186,10 @@ function ixLaps(key) {
   check(await p.locator('#dhChart .dh-bar').count() >= 20 && await p.locator('#dhChart .dh-bar.dnf').count() === 1, 'DRIVER HERO: กราฟคะแนนครบทุกสนาม + แสดง DNF');
   check((await p.locator('#dhWins').textContent()).trim() === '1' && (await p.locator('#dhPoles').textContent()).trim() === '2', 'DRIVER HERO: สถิติฤดูกาล Wins / Poles');
   check(await p.locator('#dhInfo .dh-row').count() === 7, 'DRIVER HERO: ข้อมูลนักแข่งครบ 7 แถว');
+  { const t = await p.locator('#dhInfo').textContent(); check(/2015 Australian Grand Prix/.test(t) && /2016 Spanish Grand Prix/.test(t) && /04World/.test(t.replace(/\s+/g, '')), 'DRIVER HERO: First Entry / First Win / แชมป์โลก แสดงครบ'); }
+  await p.evaluate(() => openDriverHero('Kimi Antonelli')); await p.waitForTimeout(1500);
+  { const t = await p.locator('#dhInfo').textContent(); check(/2025 Australian Grand Prix/.test(t) && /No wins yet/.test(t) && /00World/.test(t.replace(/\s+/g, '')), 'DRIVER HERO: นักแข่งที่ไม่มีใน Jolpica ก็แสดงข้อมูลอาชีพจากในแอป'); }
+  await p.evaluate(() => openDriverHero('Max Verstappen')); await p.waitForTimeout(1500);
   await p.locator('#dhChart .dh-bar').first().click(); await p.waitForTimeout(200);
   check(/Finished P1/.test(await p.locator('#dhChart .dh-tip').textContent()), 'DRIVER HERO: แตะแท่งกราฟแล้วขึ้นรายละเอียด');
   await p.locator('#dhRangeBtn').click(); await p.waitForTimeout(300);
