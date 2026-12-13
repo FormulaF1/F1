@@ -1408,112 +1408,10 @@ body {
   font-weight: 800;
   line-height: 1;
 }
-/* =========================================================
-   F1 DRIVER HERO MODAL STYLES (Editorial Stack Layout)
-   ========================================================= */
-.hero-modal-content {
-  background-color: #0a0e1c !important; 
-  transition: background 0.5s ease;
-  
-  /* เพิ่มคำสั่งบังคับให้เต็มจอทะลุขอบมือถือ */
-  min-height: 100vh;
-  min-height: 100dvh; /* ใช้ 100dvh (Dynamic Viewport) สำหรับมือถือรุ่นใหม่ๆ */
-  border-radius: 0 !important; /* ลบขอบโค้งออกให้แนบสนิทขอบจอ */
-  margin: 0 !important;
-}
-
-/* เพิ่มคำสั่งนี้เพื่อบังคับไม่ให้ Modal Dialog มีขอบบน */
+/* เต็มจอแบบไม่มีขอบ (ใช้กับ modal-fullscreen ทุกอัน) */
 .modal-fullscreen {
   padding: 0 !important;
   margin: 0 !important;
-}
-.hero-driver-title {
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 3.8rem;
-  line-height: 0.85;
-  letter-spacing: -1px;
-  text-shadow: 0 4px 15px rgba(0,0,0,0.6);
-  text-transform: uppercase;
-}
-.hero-team-icon {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
-}
-.hero-driver-photo-container {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center; /* ⬅️ เปลี่ยนเป็น center ให้อยู่กึ่งกลาง */
-  padding-right: 0; /* ⬅️ เอาที่ดันขอบออก */
-  z-index: 2;
-}
-.hero-driver-cutout {
-  width: 125%; /* ลดขนาดความกว้างลงไม่ให้ล้นเกินไป */
-  max-width: 500px;
-  max-height: 75vh; /* ⚠️ จำกัดความสูงไม่ให้เกิน 65% ของหน้าจอ ป้องกันการบังตัวหนังสือ */
-  height: auto;
-  object-fit: contain;
-  transform-origin: bottom center;
-  margin-bottom: 23vh; /* ใช้ vh เพื่อกะระยะให้พ้นตัวเลขด้านล่างอย่างพอดี */
-  animation: scaleInHero 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.hero-photo-blur {
-  position: absolute;
-  bottom: 0; left: 0; right: 0; height: 55%;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  mask-image: linear-gradient(to bottom, transparent 0%, black 60%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 60%);
-  pointer-events: none;
-}
-
-/* --- แผงสถิติ Editorial Stack --- */
-.hero-bottom-stats {
-  animation: fadeSlideUp 0.8s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.editorial-stat-block {
-  display: flex;
-  flex-direction: column;
-  line-height: 0.75; /* บีบช่องไฟระหว่างบรรทัดให้แน่น */
-}
-.stat-label-mini {
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.6);
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  font-weight: 700;
-  margin-bottom: 2px;
-  margin-left: 4px;
-}
-.stat-value-massive {
-  font-family: 'Share Tech Mono', 'Rajdhani', sans-serif;
-  font-size: 110px; /* ขนาดใหญ่ยักษ์ตามสไตล์ Silverstone */
-  font-weight: 900;
-  letter-spacing: -0.06em; /* บีบช่องไฟให้ตัวเลขชิดกัน */
-  margin-left: -5px; /* ดึงกลับมาทางซ้ายนิดนึงชดเชยช่องว่างของฟอนต์ */
-}
-.text-gold {
-  color: #EDB40B; /* สีเหลืองทอง F1 */
-  text-shadow: 0 4px 15px rgba(237, 180, 11, 0.25);
-}
-.stat-unit {
-  font-size: 1.8rem;
-  color: #EDB40B;
-  margin-left: 5px;
-  opacity: 0.7;
-  letter-spacing: 0;
-}
-/* เอฟเฟกต์ตัวเลขไล่สีโปร่งใส (Fade-out) */
-.text-gradient-fade {
-  background: linear-gradient(to bottom, #ffffff 0%, rgba(255, 255, 255, 0.3) 55%, transparent 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); /* เงาบางๆ กันกลืนกับฉากหลัง */
 }
 
 @keyframes scaleInHero {
@@ -2266,60 +2164,6 @@ body {
    ✨ SENIOR UI/UX POLISH & RESPONSIVE FIXES (v6)
    ========================================================= */
 
-/* 1. ชื่อนักแข่งด้านบน */
-.hero-driver-title {
-  font-size: 3.8rem !important;
-}
-
-/* 2. ขยายขนาดคะแนน (POINTS) และอันดับ (CHAMPIONSHIP) ให้ใหญ่สะใจ */
-.stat-value-massive {
-  font-size: 120px !important; /* ⬅️ ปรับเพิ่ม-ลดขนาดตัวเลขตรงนี้ได้ตามชอบ (เดิม 110px) */
-  line-height: 0.82 !important;
-}
-
-.stat-label-mini {
-  font-size: 0.95rem !important; /* ขยายหัวข้อ POINTS / CHAMPIONSHIP ให้สมดุลกัน */
-  margin-bottom: 6px !important;
-}
-
-.stat-unit {
-  font-size: 2.1rem !important; /* ขยายคำว่า PTS */
-}
-
-/* 3. ดันชุดคะแนนและอันดับให้เลื่อนลอยขึ้นมาด้านบน (เฉพาะโหมดดูสถิติเต็มจอ) */
-#heroStandardStats {
-  padding-bottom: calc(65px + env(safe-area-inset-bottom, 20px)) !important; /* ⬅️ เพิ่มเลข 65px ได้ถ้าอยากให้ลอยสูงขึ้นอีก */
-}
-
-/* 4. ขยับตัวนักแข่งขึ้นเล็กน้อยเพื่อให้รับกับตัวเลขที่ลอยสูงขึ้น */
-.hero-driver-cutout {
-  margin-bottom: 24vh !important; /* ⬆️⬇️ ขยับขึ้น-ลง: เพิ่มเลข = ลอยสูงขึ้น / ลดเลข (เช่น 18vh) = เลื่อนต่ำลง */
-}
-
-/* 5. โหมดทายผล (มีกราฟ Radar): ย่อขนาดคะแนนและอันดับลงอัตโนมัติ ไม่ให้เบียดกราฟ */
-#driverHeroModal:has(#heroPredictSection[style*="block"]) #heroStandardStats {
-  margin-top: 8px !important; 
-  padding-bottom: 6px !important;
-}
-
-#driverHeroModal:has(#heroPredictSection[style*="block"]) #heroStandardStats > div {
-  gap: 4px !important;
-}
-
-#driverHeroModal:has(#heroPredictSection[style*="block"]) .stat-value-massive {
-  font-size: 52px !important; /* ปรับขนาดตัวเลขโหมดทายผลตรงนี้ เช่น 42px - 60px */
-  line-height: 0.9 !important;
-}
-
-#driverHeroModal:has(#heroPredictSection[style*="block"]) .stat-unit {
-  font-size: 1.15rem !important;
-}
-
-#driverHeroModal:has(#heroPredictSection[style*="block"]) .stat-label-mini {
-  font-size: 0.72rem !important;
-  margin-bottom: 2px !important;
-}
-
 /* จัดกึ่งกลางหน้าโหลดเริ่มต้นให้พอดีกับกรอบมือถือ */
 #globalLoader.skeleton-wrapper {
   padding: 24px 16px !important;
@@ -2342,10 +2186,6 @@ body {
   touch-action: pan-y !important;      /* อนุญาตให้เบราว์เซอร์ไถได้แค่แนวตั้ง ส่วนปัดซ้าย-ขวาให้ JS ทำงานอย่างเดียว */
 }
 
-.hero-driver-photo-container {
-  overflow: hidden !important;         /* ตัดส่วนเกิน 125% ของรูปนักแข่งให้อยู่แต่ในกรอบจอ ไม่ดันหน้าเว็บกว้างขึ้น */
-  max-width: 100% !important;
-}
 /* =========================================================
    🌟 FULL-BLEED TOP SAFE-AREA FIX FOR DRIVER HERO MODAL
    (แก้ขอบจอด้านบนมืดตอนเปิดซ้อนจากหน้าทายผล ให้ทะลุสุดขอบจอ 100%)
@@ -2375,15 +2215,6 @@ body {
   padding-top: env(safe-area-inset-top, 0px) !important;
   min-height: calc(100dvh + env(safe-area-inset-top, 0px)) !important;
   border-radius: 0 !important;
-}
-
-/* ดันโลโก้ F1 และปุ่มกากบาท X ลงมาพ้นรอยบาก Dynamic Island อย่างสวยงามพอดีเป๊ะ */
-#driverHeroModal .modal-header {
-  padding-top: calc(16px + env(safe-area-inset-top, 12px)) !important;
-}
-/* ดันโลโก้ F1 และปุ่มกากบาท X ลงมาพ้นรอยบาก Dynamic Island อย่างสวยงามพอดีเป๊ะ */
-#driverHeroModal .modal-header {
-  padding-top: calc(16px + env(safe-area-inset-top, 12px)) !important;
 }
 
 /* =========================================================
@@ -6015,3 +5846,97 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 @media (prefers-reduced-motion: reduce) {
   .ix-page, .ix-sheet-card, .f1-nav-tabs { transition: none !important; }
 }
+
+/* =========================================================
+   🏎️ DRIVER HERO (dh-*): ชื่อ 2 บรรทัด, แสง 2 สีทีมเคลื่อนไหว, สถิติ, กราฟคะแนนรายสนาม, ข้อมูลนักแข่ง
+   สีมาจาก --dh-c (สีหลักทีม) และ --dh-a (สีรองทีม) ที่ตั้งใน js/driver-hero.js
+   ========================================================= */
+.dh-content { color: #fff; overflow: hidden; }
+/* แถบบนสุด (ใต้ status bar) ใช้สีเดียวกับหัวพื้นหลัง ส่วนที่เหลือดำ */
+#driverHeroModal #heroBgColor.dh-content { background: color-mix(in srgb, var(--dh-c, #444) 45%, #000) !important; }
+.dh-body { position: relative; height: 100%; background: #000; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.dh-close {
+  position: absolute; z-index: 20; right: 16px; top: calc(14px + env(safe-area-inset-top, 0px));
+  width: 36px; height: 36px; border-radius: 50%; border: 0; color: #fff; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.dh-stage { position: absolute; left: 0; right: 0; top: 0; height: 640px; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dh-c, #444) 45%, #000) 0%, #000 92%); }
+.dh-aura { position: absolute; border-radius: 50%; filter: blur(40px); will-change: transform; }
+.dh-aura-1 { width: 380px; height: 340px; left: -40px; top: -110px; background: var(--dh-c, #444); opacity: 0.9; animation: dhDrift1 14s ease-in-out infinite alternate; }
+.dh-aura-2 { width: 280px; height: 280px; right: -70px; top: 150px; background: var(--dh-a, #888); opacity: 0.7; animation: dhDrift2 11s ease-in-out infinite alternate; }
+@keyframes dhDrift1 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(60px, 40px) scale(1.12); } 100% { transform: translate(-20px, 70px) scale(0.95); } }
+@keyframes dhDrift2 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-70px, -40px) scale(1.15); } 100% { transform: translate(-20px, 60px) scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .dh-aura { animation: none; } }
+.dh-photo {
+  position: absolute; right: -15%; top: 150px; width: 88%; max-width: 440px; height: auto;
+  filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)); animation: scaleInHero 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.dh-stage-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 260px; background: linear-gradient(180deg, transparent, #000 85%); }
+.dh-in { position: relative; z-index: 2; max-width: 560px; margin: 0 auto; padding: 22px 20px calc(40px + env(safe-area-inset-bottom, 0px)); }
+.dh-content.is-predict .dh-in { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+.dh-fn { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 2.4rem; line-height: 1; letter-spacing: -0.5px; padding-right: 48px; }
+.dh-ln { font-family: 'Titillium Web', sans-serif; font-weight: 700; font-size: 1.9rem; line-height: 1.1; color: color-mix(in srgb, var(--dh-c, #fff) 70%, #fff); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
+/* ปุ่มเลือกช่วงเวลา + เมนูแบบ iPhone */
+.dh-range { position: relative; display: inline-block; margin-top: 12px; }
+.dh-range-btn { display: inline-flex; align-items: center; gap: 6px; font-family: 'Titillium Web', sans-serif; font-weight: 700; font-size: 0.85rem; color: #fff;
+  padding: 4px 11px 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.2); }
+.dh-menu {
+  position: absolute; left: 0; top: calc(100% + 8px); z-index: 15; width: 236px; border-radius: 14px; overflow: hidden;
+  background: rgba(44, 44, 50, 0.72); backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  transform-origin: 18px 0; transform: scale(0.6); opacity: 0; pointer-events: none; transition: transform 0.22s cubic-bezier(.2, .9, .3, 1.15), opacity 0.15s;
+}
+.dh-menu.is-open { transform: none; opacity: 1; pointer-events: auto; }
+.dh-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 14px; border: 0; background: none; color: #fff; font-size: 1rem; text-align: left; border-bottom: 0.5px solid rgba(255, 255, 255, 0.16); }
+.dh-menu button:last-child { border-bottom: 0; }
+.dh-menu button:active { background: rgba(255, 255, 255, 0.12); }
+.dh-ck { width: 16px; font-weight: 600; font-size: 0.9rem; visibility: hidden; }
+.dh-menu button.on .dh-ck { visibility: visible; }
+/* ตัวเลขใหญ่ + สถิติ */
+.dh-big { display: flex; align-items: baseline; gap: 8px; margin-top: 22px; }
+.dh-big + .dh-big { margin-top: 12px; }
+.dh-big b { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 3.3rem; line-height: 0.9; letter-spacing: -1px; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); }
+.dh-big span { font-family: 'Titillium Web', sans-serif; font-weight: 700; font-size: 1.05rem; }
+.dh-stats { margin-top: 6px; }
+.dh-st { display: flex; align-items: center; gap: 16px; margin-top: 20px; }
+.dh-st svg { width: 26px; height: 26px; flex: none; }
+.dh-st b { display: block; font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1.4rem; line-height: 1; }
+.dh-st small { display: block; font-size: 0.82rem; color: rgba(255, 255, 255, 0.82); margin-top: 1px; }
+.dh-wait { opacity: 0.45; }
+/* กราฟคะแนนรายสนาม (แกนแบบ F1: 1, 2, 4 … 18, 25 เว้นระยะเท่ากัน) */
+.dh-chart { position: relative; margin-top: 34px; height: 172px; padding-left: 28px; }
+.dh-yl { position: absolute; left: 0; top: 0; bottom: 22px; width: 24px; display: flex; flex-direction: column-reverse; justify-content: space-between; font-size: 0.5rem; color: rgba(255, 255, 255, 0.55); }
+.dh-yl span { position: relative; line-height: 0; }
+.dh-yl span::after { content: ""; position: absolute; left: 12px; width: 14px; top: 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.dh-bars { position: absolute; left: 30px; right: 0; top: 0; bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end; }
+.dh-bar { position: relative; flex: 1; display: flex; justify-content: center; align-items: flex-end; height: 100%; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+.dh-bar i { display: block; width: 5px; min-height: 5px; border-radius: 3px; background: var(--dh-c, #fff); transition: background 0.15s; }
+.dh-bar.z i { background: color-mix(in srgb, var(--dh-c, #fff) 45%, #000); }
+.dh-bar.dnf i { background: #ef4444; }
+.dh-bar.fut i, .dh-bar.none i { background: #333; }
+.dh-bar.sel i { background: #fff; box-shadow: 0 0 10px var(--dh-c, #fff); }
+.dh-xl { position: absolute; left: 30px; right: 0; bottom: 0; display: flex; justify-content: space-between; font-size: 0.45rem; color: rgba(255, 255, 255, 0.6); }
+.dh-xl span { flex: 1; text-align: center; }
+.dh-x0 { position: absolute; left: 0; bottom: 0; font-size: 0.5rem; color: rgba(255, 255, 255, 0.6); }
+.dh-tip { position: absolute; z-index: 3; transform: translateX(-50%); background: #fff; color: #000; border-radius: 10px; padding: 5px 9px; font-size: 0.68rem; line-height: 1.25; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.dh-tip b { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 0.8rem; }
+.dh-lg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.62rem; color: rgba(255, 255, 255, 0.55); margin-top: 8px; }
+.dh-lg i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+.dh-msg { text-align: center; padding: 30px 0; font-size: 0.8rem; color: rgba(255, 255, 255, 0.5); }
+/* ข้อมูลนักแข่ง */
+.dh-info { margin-top: 14px; }
+.dh-row { display: flex; align-items: center; gap: 18px; padding: 15px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.dh-row .ic { width: 40px; display: grid; place-items: center; flex: none; }
+.dh-row .ic svg { width: 28px; height: 28px; }
+.dh-row .ic img { width: 38px; max-height: 30px; object-fit: contain; }
+.dh-row .ic .flag { width: 38px; height: 26px; border-radius: 5px; object-fit: cover; }
+.dh-row b { display: block; font-family: 'Titillium Web', sans-serif; font-weight: 700; font-size: 1.2rem; line-height: 1.1; }
+.dh-row small { display: block; font-size: 0.8rem; color: rgba(255, 255, 255, 0.8); }
+.dh-num { font-family: 'Titillium Web', sans-serif; font-style: italic; font-weight: 900; font-size: 2.1rem; color: var(--dh-c, #fff); line-height: 1; }
+/* โหมดทายผล */
+.dh-content .driver-radar-container { margin-top: 26px; }
+.dh-cta { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; padding: 40px 14px calc(14px + env(safe-area-inset-bottom, 0px)); text-align: center; background: linear-gradient(transparent, #000 45%); }
+.dh-content.is-predict .dh-cta { display: block; }
+.dh-cta .btn { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1.05rem; letter-spacing: 0.5px; border-radius: 14px; padding: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+.dh-cta small { display: block; margin-top: 6px; font-size: 0.66rem; color: rgba(255, 255, 255, 0.55); }

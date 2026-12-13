@@ -100,7 +100,7 @@ function navigateHeroDriver(direction) {
 
   // การ์ดสไลด์เข้ามาจากทิศที่เลื่อนไป (รูป + ชื่อ + ทีม)
   const slideCls = direction < 0 ? 'hero-slide-prev' : 'hero-slide-next';
-  ['heroDriverImg', 'heroDriverFirstName', 'heroDriverLastName', 'heroTeamName'].forEach(function (id) {
+  ['heroDriverImg', 'heroDriverFirstName', 'heroDriverLastName'].forEach(function (id) {
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.remove('hero-driver-switch-anim', 'hero-slide-next', 'hero-slide-prev');
@@ -562,95 +562,421 @@ async function renderDriverRadar(fullName, teamColor) {
 }
 
 
-// 3. Clean Editorial Hero (Layout แต้มและปุ่มเหลืองแบบเดิมเป๊ะ + สลับหน้าไว Zero-Lag + ทายซ้ำได้ทุกช่อง)
-function previewDriverBeforeSelect(fullName, isSwiping) {
-  if (!isSwiping) triggerHaptic();
+// =========================================================
+// 🏎️ DRIVER HERO: ข้อมูลฤดูกาล / ตลอดอาชีพ จาก Jolpica (ฟรี ไม่ต้องใช้ API key)
+// =========================================================
+const DH_API = 'https://api.jolpi.ca/ergast/f1/';
+const DH_STORE = 'f1_dh_v1_';
+const DH_SCALE = [0, 1, 2, 4, 6, 8, 10, 12, 15, 18, 25]; // แกนคะแนนแบบ F1 เว้นระยะเท่ากัน
+// สีรองของทีม (แสงดวงที่ 2 ด้านหลังรูป)
+const DH_TEAM_ACCENT = {
+  'Red Bull Racing': '#ffcc00', 'Ferrari': '#ffd000', 'McLaren': '#47c7fc', 'Mercedes': '#c8ccce',
+  'Aston Martin': '#cedc00', 'Alpine': '#0093cc', 'Williams': '#00a3e0', 'VCARB': '#ffffff',
+  'Haas': '#e10600', 'Audi': '#9ea4a8', 'Cadillac': '#ffffff'
+};
+// สัญชาติ (Jolpica) -> ชื่อประเทศ + รหัสธง
+const DH_NATION = {
+  Dutch: ['Netherlands', 'nl'], British: ['United Kingdom', 'gb'], Monegasque: ['Monaco', 'mc'], Spanish: ['Spain', 'es'],
+  Mexican: ['Mexico', 'mx'], Australian: ['Australia', 'au'], Canadian: ['Canada', 'ca'], French: ['France', 'fr'],
+  German: ['Germany', 'de'], Thai: ['Thailand', 'th'], Japanese: ['Japan', 'jp'], Finnish: ['Finland', 'fi'],
+  Danish: ['Denmark', 'dk'], Chinese: ['China', 'cn'], American: ['United States', 'us'], Italian: ['Italy', 'it'],
+  Brazilian: ['Brazil', 'br'], 'New Zealander': ['New Zealand', 'nz'], Argentine: ['Argentina', 'ar'], Argentinian: ['Argentina', 'ar'],
+  Swiss: ['Switzerland', 'ch'], Belgian: ['Belgium', 'be'], Polish: ['Poland', 'pl'], Swedish: ['Sweden', 'se'],
+  Austrian: ['Austria', 'at'], Russian: ['Russia', 'ru'], Indian: ['India', 'in'], Indonesian: ['Indonesia', 'id'], Venezuelan: ['Venezuela', 've']
+};
+const DH_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+let dhRange = 'season';
+let dhToken = 0;
+const dhMem = {};
 
+function dhEsc(v) { return typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v); }
+function dhFmtNum(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
+function dhFmtDate(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (+m[3]) + ' ' + DH_MONTHS[+m[2] - 1] + ' ' + m[1] : '';
+}
+function dhAge(iso) {
+  const d = new Date(String(iso || '') + 'T00:00:00');
+  if (isNaN(d.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) age--;
+  return age;
+}
+function dhShortGp(name) { return String(name || '').replace(/Grand Prix/i, 'GP').trim(); }
+
+// แคชในเครื่อง: ใช้ข้อมูลที่ยังไม่หมดอายุทันที ถ้าโหลดใหม่ไม่ได้ ใช้ของเก่าแทน
+function dhCached(key, ttl, loader) {
+  const now = Date.now();
+  const mem = dhMem[key];
+  if (mem && now - mem.at < ttl) return Promise.resolve(mem.data);
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(DH_STORE + key) || 'null'); } catch (e) {}
+  if (saved && now - saved.at < ttl) { dhMem[key] = saved; return Promise.resolve(saved.data); }
+  if (mem && mem.pending) return mem.pending;
+  const pending = loader().then(function(data) {
+    const rec = { at: Date.now(), data: data };
+    dhMem[key] = rec;
+    try { localStorage.setItem(DH_STORE + key, JSON.stringify(rec)); } catch (e) {}
+    return data;
+  }).catch(function(err) {
+    delete dhMem[key];
+    if (saved) return saved.data;
+    throw err;
+  });
+  dhMem[key] = { at: 0, pending: pending };
+  return pending;
+}
+function dhGet(path) { return fetchJolpicaCached(DH_API + path); }
+function dhTotal(json) { return parseInt(json && json.MRData && json.MRData.total, 10) || 0; }
+function dhRaces(json) { return (json && json.MRData && json.MRData.RaceTable && json.MRData.RaceTable.Races) || []; }
+
+// รายชื่อนักแข่งฤดูกาลนี้จาก Jolpica: driverId, เบอร์, รหัส, วันเกิด, สัญชาติ
+function dhDirectory() {
+  return dhCached('dir_' + APP_SEASON, 24 * 3600e3, async function() {
+    const json = await dhGet(APP_SEASON + '/drivers.json?limit=100');
+    const list = (json && json.MRData && json.MRData.DriverTable && json.MRData.DriverTable.Drivers) || [];
+    const out = {};
+    list.forEach(function(d) {
+      const name = typeof mapErgastDriverToApp === 'function' ? mapErgastDriverToApp(d) : ((d.givenName || '') + ' ' + (d.familyName || '')).trim();
+      if (name) out[name] = { id: d.driverId, num: d.permanentNumber || '', code: d.code || '', dob: d.dateOfBirth || '', nat: d.nationality || '' };
+    });
+    if (!Object.keys(out).length) throw new Error('no drivers');
+    return out;
+  });
+}
+
+function dhParseResult(race) {
+  const r = (race.Results || [])[0] || {};
+  const posText = String(r.positionText || '');
+  const classified = /^\d+$/.test(posText);
+  const pos = parseInt(r.position, 10);
+  return {
+    round: +race.round, name: race.raceName || '', pos: classified ? pos : null, points: parseFloat(r.points) || 0,
+    status: classified ? 'P' + pos : (posText === 'D' ? 'DSQ' : ((posText === 'W' || posText === 'N') ? 'DNS' : 'DNF'))
+  };
+}
+
+// สถิติฤดูกาลนี้: ชนะ / โพเดียม / โพล + ผลทุกสนามสำหรับกราฟ
+function dhSeason(appName, id) {
+  return dhCached('s_' + APP_SEASON + '_' + id, 15 * 60e3, async function() {
+    const [res, poles, sched] = await Promise.all([
+      dhGet(APP_SEASON + '/drivers/' + id + '/results.json?limit=40'),
+      dhGet(APP_SEASON + '/drivers/' + id + '/qualifying/1.json?limit=1').catch(function() { return null; }),
+      (typeof loadJolpica2026FullSchedule === 'function' ? loadJolpica2026FullSchedule() : Promise.resolve([])).catch(function() { return []; })
+    ]);
+    const results = dhRaces(res).map(dhParseResult);
+    const byRound = {};
+    results.forEach(function(r) { byRound[r.round] = r; });
+    const rounds = (Array.isArray(sched) && sched.length ? sched : dhRaces(res)).map(function(race) {
+      const rd = +race.round;
+      return byRound[rd] || { round: rd, name: race.raceName || '', date: race.date || '', pos: null, points: 0, status: null };
+    }).sort(function(a, b) { return a.round - b.round; });
+    return {
+      wins: results.filter(function(r) { return r.pos === 1; }).length,
+      podiums: results.filter(function(r) { return r.pos && r.pos <= 3; }).length,
+      poles: poles ? dhTotal(poles) : null,
+      rounds: rounds
+    };
+  });
+}
+
+// สถิติตลอดอาชีพ + ข้อมูลแข่งครั้งแรก / ชนะครั้งแรก / แชมป์โลก
+function dhCareer(appName, id) {
+  return dhCached('c_' + id, 12 * 3600e3, async function() {
+    // แบ่ง 2 รอบ ไม่ยิงพร้อมกันเกินไป (Jolpica จำกัดความถี่)
+    const [all, wins, standings] = await Promise.all([
+      dhGet('drivers/' + id + '/results.json?limit=1'),
+      dhGet('drivers/' + id + '/results/1.json?limit=1'),
+      dhGet('drivers/' + id + '/driverStandings.json?limit=100')
+    ]);
+    const [p2, p3, poles] = await Promise.all([
+      dhGet('drivers/' + id + '/results/2.json?limit=1'),
+      dhGet('drivers/' + id + '/results/3.json?limit=1'),
+      dhGet('drivers/' + id + '/qualifying/1.json?limit=1')
+    ]);
+    const lists = (standings && standings.MRData && standings.MRData.StandingsTable && standings.MRData.StandingsTable.StandingsLists) || [];
+    let points = 0, titles = 0;
+    lists.forEach(function(l) {
+      const ds = (l.DriverStandings || [])[0] || {};
+      points += parseFloat(ds.points) || 0;
+      // แชมป์โลก: นับเฉพาะฤดูกาลที่จบแล้ว
+      if (String(ds.position) === '1' && +l.season < +APP_SEASON) titles++;
+    });
+    const first = dhRaces(all)[0], firstWin = dhRaces(wins)[0];
+    return {
+      gps: dhTotal(all), wins: dhTotal(wins), podiums: dhTotal(wins) + dhTotal(p2) + dhTotal(p3), poles: dhTotal(poles),
+      points: Math.round(points * 10) / 10, titles: titles,
+      debut: first ? first.season : '', firstEntry: first ? first.season + ' ' + first.raceName : '',
+      firstWin: firstWin ? firstWin.season + ' ' + firstWin.raceName : ''
+    };
+  });
+}
+// แชมป์โลกของฤดูกาลปัจจุบัน: นับเพิ่มเมื่อจบฤดูกาลแล้วเท่านั้น
+function dhSeasonOver(season) {
+  const rounds = season && season.rounds || [];
+  return rounds.length > 0 && rounds.every(function(r) { return r.status; });
+}
+
+// ---------- วาดหน้าจอ ----------
+function dhSetText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+function dhCountUp(el, target, dur, token) {
+  const end = Number(target) || 0;
+  const decimals = end % 1 ? 1 : 0;
+  const t0 = performance.now();
+  const step = function(t) {
+    if (token !== dhToken) return;
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = p < 1 ? Math.floor(end * e).toLocaleString('en-US') : dhFmtNum(end.toFixed(decimals));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function dhStandingOf(fullName) {
+  const m = window.f1DriverStandingsMap && window.f1DriverStandingsMap[fullName];
+  if (m) return { pts: m.points, pos: m.position };
+  let pts = null, pos = null;
+  document.querySelectorAll('#driverStandingsList .f1-standings-row').forEach(function(row) {
+    if ((row.getAttribute('onclick') || '').indexOf(fullName) >= 0) {
+      const a = row.querySelector('.col-pts'), b = row.querySelector('.col-pos');
+      if (a) pts = a.textContent.trim();
+      if (b) pos = b.textContent.trim();
+    }
+  });
+  return { pts: pts, pos: pos };
+}
+
+// ตัวเลขใหญ่ + สถิติ ตามช่วงเวลาที่เลือก
+function dhRenderNumbers(fullName, season, career, animate) {
+  const token = dhToken;
+  const big1 = document.getElementById('heroPos'), pts = document.getElementById('heroPoints');
+  const wait = function(el, on) { if (el) el.classList.toggle('dh-wait', !!on); };
+  let stats = null, ptsVal = null;
+  if (dhRange === 'career') {
+    dhSetText('dhBig1Unit', 'GPs');
+    big1.textContent = career ? career.gps : '–';
+    wait(big1, !career);
+    ptsVal = career ? career.points : null;
+    stats = career;
+  } else {
+    const st = dhStandingOf(fullName);
+    dhSetText('dhBig1Unit', 'POS');
+    big1.textContent = st.pos ? 'P' + String(st.pos).replace(/^P/, '') : '–';
+    wait(big1, false);
+    ptsVal = st.pts;
+    stats = season;
+  }
+  if (ptsVal == null) { pts.textContent = '–'; wait(pts, true); }
+  else {
+    wait(pts, false);
+    if (animate) dhCountUp(pts, String(ptsVal).replace(/,/g, ''), 900, token);
+    else pts.textContent = dhFmtNum(String(ptsVal).replace(/,/g, ''));
+  }
+  [['dhWins', 'wins'], ['dhPodiums', 'podiums'], ['dhPoles', 'poles']].forEach(function(p) {
+    const el = document.getElementById(p[0]);
+    const v = stats ? stats[p[1]] : null;
+    el.textContent = v == null ? '–' : v;
+    wait(el, v == null);
+  });
+}
+
+function dhBarHeight(points) {
+  const p = Math.min(25, Math.max(0, points));
+  for (let i = 1; i < DH_SCALE.length; i++) {
+    if (p <= DH_SCALE[i]) return ((i - 1) + (p - DH_SCALE[i - 1]) / (DH_SCALE[i] - DH_SCALE[i - 1])) / 10;
+  }
+  return 1;
+}
+
+function dhRenderChart(season) {
+  const box = document.getElementById('dhChart');
+  if (!box) return;
+  if (!season || !season.rounds.length) { box.innerHTML = '<div class="dh-msg">' + (season ? 'No races yet this season' : 'Couldn’t load results') + '</div>'; return; }
+  const today = new Date().toISOString().slice(0, 10);
+  let bars = '';
+  season.rounds.forEach(function(r, i) {
+    let cls = 'dh-bar', h = 0;
+    if (r.status) {
+      if (r.points > 0) h = dhBarHeight(r.points);
+      else cls += r.pos ? ' z' : ' dnf';
+    } else cls += (r.date && r.date > today) ? ' fut' : ' none';
+    bars += '<button type="button" class="' + cls + '" onclick="dhTapBar(' + i + ')"><i style="height:' + (h ? 'calc(' + (h * 100).toFixed(1) + '% )' : '5px') + '"></i></button>';
+  });
+  box.innerHTML = '<div class="dh-yl">' + DH_SCALE.slice(1).map(function(v) { return '<span>' + v + '</span>'; }).join('') + '</div>' +
+    '<div class="dh-bars">' + bars + '</div><div class="dh-x0">R</div>' +
+    '<div class="dh-xl">' + season.rounds.map(function(r) { return '<span>' + String(r.round).padStart(2, '0') + '</span>'; }).join('') + '</div>';
+  const lg = document.getElementById('dhLegend');
+  if (!lg) box.insertAdjacentHTML('afterend', '<div class="dh-lg" id="dhLegend"><span><i style="background:var(--dh-c)"></i>Points</span><span><i style="background:color-mix(in srgb,var(--dh-c) 45%,#000)"></i>No points</span><span><i style="background:#ef4444"></i>DNF</span><span><i style="background:#333"></i>Upcoming</span></div>');
+  box._rounds = season.rounds;
+}
+
+// แตะแท่ง: บอกสนาม + อันดับที่จบ
+function dhTapBar(i) {
+  const box = document.getElementById('dhChart');
+  const r = box && box._rounds && box._rounds[i];
+  if (!r) return;
+  const btns = box.querySelectorAll('.dh-bar');
+  const wasSel = btns[i].classList.contains('sel');
+  btns.forEach(function(b) { b.classList.remove('sel'); });
+  const old = box.querySelector('.dh-tip');
+  if (old) old.remove();
+  if (wasSel) return;
+  if (typeof triggerHaptic === 'function') triggerHaptic();
+  btns[i].classList.add('sel');
+  let line;
+  if (!r.status) line = r.date ? 'Upcoming · ' + dhFmtDate(r.date).replace(/ \d{4}$/, '') : 'Did not race';
+  else if (r.pos) line = 'Finished P' + r.pos + ' · +' + dhFmtNum(r.points) + ' PTS';
+  else line = r.status + (r.points ? ' · +' + dhFmtNum(r.points) + ' PTS' : '');
+  const bar = btns[i].getBoundingClientRect(), bx = box.getBoundingClientRect();
+  const fill = btns[i].querySelector('i').getBoundingClientRect();
+  const x = Math.min(bx.width - 70, Math.max(70, bar.left - bx.left + bar.width / 2));
+  box.insertAdjacentHTML('beforeend', '<div class="dh-tip" style="left:' + x + 'px;top:' + Math.max(-40, fill.top - bx.top - 46) + 'px"><b>R' + r.round + ' · ' + dhEsc(dhShortGp(r.name)) + '</b><br>' + dhEsc(line) + '</div>');
+}
+
+const DH_ICONS = {
+  flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+  medal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>'
+};
+
+function dhRenderInfo(fullName, dir, career, season) {
+  const box = document.getElementById('dhInfo');
+  if (!box) return;
+  const info = DRIVER_INFO[fullName] || {};
+  const num = (typeof DRIVER_NUMBERS !== 'undefined' && DRIVER_NUMBERS[fullName]) || (dir && dir.num) || '';
+  const code = (dir && dir.code) || String(fullName.split(' ').slice(-1)[0] || '').slice(0, 3).toUpperCase();
+  const logo = (typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[info.team]) ? getDriveDirectLink(TEAM_LOGOS[info.team]) : '';
+  const row = function(ic, b, small) { return '<div class="dh-row"><div class="ic">' + ic + '</div><div><b>' + b + '</b><small>' + small + '</small></div></div>'; };
+  const dash = '<span class="dh-wait">–</span>';
+  let titles = career ? career.titles : null;
+  if (career && dhSeasonOver(season) && String((dhStandingOf(fullName).pos || '')).replace(/^P/, '') === '1') titles++;
+  let html = row('<span class="dh-num">' + dhEsc(num) + '</span>', dhEsc(code), 'Driver Code');
+  html += row(logo ? '<img src="' + logo + '" alt="">' : '', dhEsc(info.team || ''), 'Team');
+  html += row(DH_ICONS.flag, career ? dhEsc(career.firstEntry || '–') : dash, 'First Entry');
+  html += row(DH_ICONS.medal, career ? (career.firstWin ? dhEsc(career.firstWin) : 'No wins yet') : dash, 'First Win');
+  html += row(DH_ICONS.trophy, titles == null ? dash : String(titles).padStart(2, '0'), 'World Championships');
+  if (dir && dir.dob) {
+    const age = dhAge(dir.dob);
+    html += row(DH_ICONS.cal, dhEsc(dhFmtDate(dir.dob)), 'Date of Birth' + (age != null ? ' · Age ' + age : ''));
+  }
+  const nat = dir && DH_NATION[dir.nat];
+  if (nat) html += row('<img class="flag" src="https://flagcdn.com/w80/' + nat[1] + '.png" alt="" onerror="this.remove()">', dhEsc(nat[0]), 'Country');
+  else if (dir && dir.nat) html += row('', dhEsc(dir.nat), 'Nationality');
+  box.innerHTML = html;
+}
+
+function dhUpdateRangeUi(career) {
+  const seasonLbl = APP_SEASON + ' Season';
+  const careerLbl = 'Since Debut' + (career && career.debut ? ' (' + career.debut + ')' : '');
+  dhSetText('dhMenuSeason', seasonLbl);
+  dhSetText('dhMenuCareer', careerLbl);
+  dhSetText('dhRangeLbl', dhRange === 'career' ? careerLbl : seasonLbl);
+  document.querySelectorAll('#dhMenu button').forEach(function(b) { b.classList.toggle('on', b.dataset.range === dhRange); });
+}
+
+function dhToggleMenu(e) {
+  if (e) e.stopPropagation();
+  const m = document.getElementById('dhMenu');
+  const open = !m.classList.contains('is-open');
+  m.classList.toggle('is-open', open);
+  document.getElementById('dhRangeBtn').setAttribute('aria-expanded', String(open));
+  if (open && typeof triggerHaptic === 'function') triggerHaptic();
+}
+function dhCloseMenu() {
+  const m = document.getElementById('dhMenu');
+  if (m && m.classList.contains('is-open')) { m.classList.remove('is-open'); document.getElementById('dhRangeBtn').setAttribute('aria-expanded', 'false'); }
+}
+document.addEventListener('click', function(e) { if (!e.target.closest || !e.target.closest('.dh-range')) dhCloseMenu(); });
+
+function dhSetRange(range) {
+  dhCloseMenu();
+  if (range === dhRange) return;
+  dhRange = range;
+  if (currentHeroDriver) dhLoad(currentHeroDriver, false);
+}
+
+// โหลดข้อมูลแล้ววาดใหม่ (ข้อมูลที่จำไว้ขึ้นทันที ส่วนที่ยังไม่มีจะขึ้นตามมา)
+async function dhLoad(fullName, animate) {
+  const token = ++dhToken;
+  const predict = isHeroInPredictMode;
+  const state = { season: null, career: null, dir: null };
+  const alive = function() { return token === dhToken && currentHeroDriver === fullName; };
+  const paint = function(first) {
+    if (!alive()) return;
+    dhUpdateRangeUi(state.career);
+    dhRenderNumbers(fullName, state.season, state.career, first && animate);
+    if (!predict) dhRenderInfo(fullName, state.dir, state.career, state.season);
+  };
+  paint(true);
+  if (!predict) { const c = document.getElementById('dhChart'); if (c) c.innerHTML = '<div class="dh-msg">Loading…</div>'; }
+  let dir;
+  try { dir = await dhDirectory(); } catch (e) { dir = null; }
+  if (!alive()) return;
+  const d = dir && dir[fullName];
+  state.dir = d || null;
+  if (!d) { paint(false); if (!predict) dhRenderChart(null); return; }
+  const seasonP = dhSeason(fullName, d.id).then(function(v) { state.season = v; }).catch(function() {});
+  const needCareer = !predict || dhRange === 'career';
+  const careerP = needCareer ? dhCareer(fullName, d.id).then(function(v) { state.career = v; }).catch(function() {}) : Promise.resolve();
+  await seasonP;
+  if (!alive()) return;
+  paint(false);
+  if (!predict) dhRenderChart(state.season);
+  await careerP;
+  if (!alive()) return;
+  paint(false);
+}
+
+// ใส่ชื่อ รูป สีทีม แล้วเปิดหน้า (ใช้ร่วมกันทั้งโหมดดูสถิติและโหมดทายผล)
+function dhShow(fullName, predictMode) {
+  const info = DRIVER_INFO[fullName];
+  if (!info) return false;
+  currentHeroDriver = fullName;
+  isHeroInPredictMode = !!predictMode;
   const radioBtn = document.getElementById('btnTeamRadio');
   if (radioBtn) radioBtn.style.setProperty('display', 'none', 'important');
 
-  const info = DRIVER_INFO[fullName];
-  if (!info) return;
-
-  currentHeroDriver = fullName;
-  isHeroInPredictMode = true;
-
-    let currentPts = "0";
-  let currentPos = "-";
-
-  // 1. ดึงจากตัวแปรกลางของ API ก่อน (แม่นยำ 100% แม้ตารางซ่อนอยู่)
-  if (window.f1DriverStandingsMap && window.f1DriverStandingsMap[fullName]) {
-    currentPts = window.f1DriverStandingsMap[fullName].points;
-    currentPos = window.f1DriverStandingsMap[fullName].position;
-  } else {
-    // 2. Fallback ดึงด้วย textContent แทน innerText
-    const standingRows = document.querySelectorAll('#driverStandingsList .f1-standings-row');
-    standingRows.forEach(function(row) {
-      const onclickAttr = row.getAttribute('onclick') || '';
-      const lastName = fullName.split(' ').slice(1).join(' ');
-      if (onclickAttr.includes(fullName) || (lastName && row.textContent.includes(lastName))) {
-        const ptsEl = row.querySelector('.col-pts');
-        const posEl = row.querySelector('.col-pos');
-        if (ptsEl) currentPts = ptsEl.textContent.trim();
-        if (posEl) currentPos = posEl.textContent.trim();
-      }
-    });
-
-    // 3. หากเปิดการ์ดเร็วกว่าที่ API โหลดเสร็จ ให้ดึงข้อมูลสดแล้ววิ่งเลขตามขึ้นมาทันที!
-    if ((!window.f1DriverStandingsMap || Object.keys(window.f1DriverStandingsMap).length === 0) && typeof fetchF1Standings === 'function') {
-      fetchF1Standings().then(function() {
-        const fresh = window.f1DriverStandingsMap && window.f1DriverStandingsMap[fullName];
-        if (fresh && currentHeroDriver === fullName) {
-          const hPos = document.getElementById('heroPos');
-          const hPts = document.getElementById('heroPoints');
-          if (hPos) hPos.textContent = 'P' + fresh.position;
-          if (hPts) animateCountUp(hPts, fresh.points, 900);
-        }
-      });
-    }
-  }
-
-
+  const content = document.getElementById('heroBgColor');
+  content.style.setProperty('--dh-c', info.color || '#888');
+  content.style.setProperty('--dh-a', DH_TEAM_ACCENT[info.team] || '#ffffff');
+  content.classList.toggle('is-predict', !!predictMode);
   const parts = fullName.split(' ');
-  document.getElementById('heroDriverFirstName').innerText = parts[0];
-  document.getElementById('heroDriverLastName').innerText = parts.slice(1).join(' ');
-  document.getElementById('heroTeamName').innerText = info.team;
-  document.getElementById('heroTeamLogo').src = getDriveDirectLink(TEAM_LOGOS[info.team] || '');
-  document.getElementById('heroDriverImg').src = getDriveDirectLink(info.heroImg || info.img);
-  document.getElementById('heroBgColor').style.background = 'linear-gradient(to bottom, #0a0e1c 0%, ' + info.color + '40 15%, #0a0e1c 65%)';
+  dhSetText('heroDriverFirstName', parts[0]);
+  dhSetText('heroDriverLastName', parts.slice(1).join(' '));
+  const img = document.getElementById('heroDriverImg');
+  img.src = getDriveDirectLink(info.heroImg || info.img);
+  document.getElementById('heroStandardStats').style.display = predictMode ? 'none' : 'block';
+  document.getElementById('heroPredictSection').style.display = predictMode ? 'block' : 'none';
+  const tip = document.querySelector('#dhChart .dh-tip');
+  if (tip) tip.remove();
+  dhCloseMenu();
 
-  const heroPtsEl = document.getElementById('heroPoints');
-  const heroPosEl = document.getElementById('heroPos');
-  if (heroPosEl) heroPosEl.innerText = 'P' + currentPos;
+  const modalEl = document.getElementById('driverHeroModal');
+  if (!window.driverHeroModalInstance) window.driverHeroModalInstance = new bootstrap.Modal(modalEl);
+  const opening = !modalEl.classList.contains('show');
+  const body = document.getElementById('dhBody');
+  if (body) body.scrollTop = 0;
+  if (opening) window.driverHeroModalInstance.show();
+  dhLoad(fullName, true);
 
-  const standardStatsEl = document.getElementById('heroStandardStats');
-  const predictSectionEl = document.getElementById('heroPredictSection');
-
-  if (standardStatsEl) {
-    standardStatsEl.style.display = 'flex';
-    standardStatsEl.style.marginTop = "35px";
-    standardStatsEl.style.flexDirection = "column";
-    standardStatsEl.style.alignItems = "flex-start";
-    standardStatsEl.style.gap = "15px";
-
-    if (heroPtsEl && heroPtsEl.parentElement) {
-      heroPtsEl.parentElement.style.fontSize = "4.5rem";
-      heroPtsEl.parentElement.style.lineHeight = "0.9";
-      heroPtsEl.parentElement.style.textAlign = "left";
-    }
-    if (heroPosEl) {
-      heroPosEl.style.fontSize = "4.5rem";
-      heroPosEl.style.lineHeight = "0.9";
-      heroPosEl.style.textAlign = "left";
-    }
+  // ตารางอันดับยังโหลดไม่เสร็จ: โหลดแล้ววาดตัวเลขใหม่
+  if (!(window.f1DriverStandingsMap && window.f1DriverStandingsMap[fullName]) && typeof fetchF1Standings === 'function') {
+    fetchF1Standings().then(function() { if (currentHeroDriver === fullName && dhRange === 'season') dhLoad(fullName, true); }).catch(function() {});
   }
+  return true;
+}
 
-  if (predictSectionEl) predictSectionEl.style.display = 'block';
-
+// เปิดจากหน้าทายผล: มีกราฟฟอร์ม 7 สนามล่าสุด + ปุ่มเลือกนักแข่ง
+function previewDriverBeforeSelect(fullName, isSwiping) {
+  if (!isSwiping) triggerHaptic();
+  if (!dhShow(fullName, true)) return;
+  const info = DRIVER_INFO[fullName];
   renderDriverRadar(fullName, info.color);
 
-    const btn = document.getElementById('btnConfirmHeroPick');
-    const slotLabels = {
+  const btn = document.getElementById('btnConfirmHeroPick');
+  const slotLabels = {
     'spPos1': '⚡ SPRINT P1', 'spPos2': '⚡ SPRINT P2', 'spPos3': '⚡ SPRINT P3', 'spPos4': '⚡ SPRINT P4',
     'pos1': (pairedSprintRaceId ? '🏁 MAIN P1' : 'P1'),
     'pos2': (pairedSprintRaceId ? '🏁 MAIN P2' : 'P2'),
@@ -691,82 +1017,10 @@ function previewDriverBeforeSelect(fullName, isSwiping) {
       }
     };
   }
-
-  const heroModalEl = document.getElementById('driverHeroModal');
-  if (!window.driverHeroModalInstance) {
-    window.driverHeroModalInstance = new bootstrap.Modal(heroModalEl);
-  }
-  if (!heroModalEl.classList.contains('show')) {
-    if (heroPtsEl) heroPtsEl.innerText = "0";
-    window.driverHeroModalInstance.show();
-    setTimeout(function() { animateCountUp(heroPtsEl, currentPts, 1400); }, 100);
-  } else {
-    animateCountUp(heroPtsEl, currentPts, 550);
-  }
 }
 
+// เปิดจากหน้าอันดับ / หน้าแรก / หน้าทีม: กราฟคะแนนรายสนาม + ข้อมูลนักแข่ง
 function openDriverHero(fullName, rowEl, isSwiping) {
   if (!isSwiping) triggerHaptic();
-  const info = DRIVER_INFO[fullName];
-  if (!info) return;
-
-  currentHeroDriver = fullName;
-  isHeroInPredictMode = false;
-
-  const radioBtn = document.getElementById('btnTeamRadio');
-  if (radioBtn) radioBtn.style.setProperty('display', 'none', 'important');
-
-    let pts = "0";
-  let pos = "-";
-  if (window.f1DriverStandingsMap && window.f1DriverStandingsMap[fullName]) {
-    pts = window.f1DriverStandingsMap[fullName].points;
-    pos = window.f1DriverStandingsMap[fullName].position;
-  } else if (rowEl) {
-    pts = rowEl.querySelector('.col-pts').textContent.trim();
-    pos = rowEl.querySelector('.col-pos').textContent.trim();
-  } else {
-    document.querySelectorAll('#driverStandingsList .f1-standings-row').forEach(function(r) {
-      const onclickAttr = r.getAttribute('onclick') || '';
-      if (onclickAttr.includes(fullName)) {
-        pts = r.querySelector('.col-pts').textContent.trim();
-        pos = r.querySelector('.col-pos').textContent.trim();
-      }
-    });
-  }
-
-  const parts = fullName.split(' ');
-  document.getElementById('heroDriverFirstName').innerText = parts[0];
-  document.getElementById('heroDriverLastName').innerText = parts.slice(1).join(' ');
-  document.getElementById('heroTeamName').innerText = info.team;
-  document.getElementById('heroTeamLogo').src = getDriveDirectLink(TEAM_LOGOS[info.team] || '');
-  document.getElementById('heroDriverImg').src = getDriveDirectLink(info.heroImg || info.img);
-
-  const heroPtsEl = document.getElementById('heroPoints');
-  const heroPosEl = document.getElementById('heroPos');
-  if (heroPosEl) heroPosEl.innerText = 'P' + pos;
-
-  const standardStatsEl = document.getElementById('heroStandardStats');
-  const predictSectionEl = document.getElementById('heroPredictSection');
-
-  if (standardStatsEl) {
-    standardStatsEl.style.display = 'block';
-    standardStatsEl.style.marginTop = "0px";
-    if (heroPtsEl && heroPtsEl.parentElement) heroPtsEl.parentElement.style.fontSize = "";
-    if (heroPosEl) heroPosEl.style.fontSize = "";
-  }
-  if (predictSectionEl) predictSectionEl.style.display = 'none';
-
-  document.getElementById('heroBgColor').style.background = 'linear-gradient(to bottom, #0a0e1c 0%, ' + info.color + '40 15%, #0a0e1c 65%)';
-
-  const heroModalEl = document.getElementById('driverHeroModal');
-  if (!window.driverHeroModalInstance) {
-    window.driverHeroModalInstance = new bootstrap.Modal(heroModalEl);
-  }
-  if (!heroModalEl.classList.contains('show')) {
-    if (heroPtsEl) heroPtsEl.innerText = "0";
-    window.driverHeroModalInstance.show();
-    setTimeout(function() { animateCountUp(heroPtsEl, pts, 1800); }, 20);
-  } else {
-    animateCountUp(heroPtsEl, pts, 600);
-  }
+  dhShow(fullName, false);
 }
