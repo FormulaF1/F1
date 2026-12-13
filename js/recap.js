@@ -143,8 +143,13 @@ function rcCompute(data) {
     // สตรีคน่าสนใจหลังสนามนี้
     names.forEach(function(n) { if (st[n].fire >= 3) events.push({ type: 'fire', player: n, n: st[n].fire }); });
 
+    // ตารางคะแนนรวมหลังสนามนี้ (ทุกคน รวมคนที่ไม่ได้ส่ง/ไม่ได้คะแนน)
+    const standings = names.map(function(n) {
+      return { player: n, score: scores[n], total: totals[n], rank: after[n], move: before[n] - after[n] };
+    }).sort(function(a, b) { return b.total - a.total || a.player.localeCompare(b.player); });
+
     summaries.push({
-      race: rc, sprint: sprint, kings: kings, best: best, events: events,
+      race: rc, sprint: sprint, kings: kings, best: best, events: events, standings: standings,
       rows: rc.picks.map(function(p) {
         return { player: p.player, score: Number(p.score) || 0, total: totals[p.player], move: before[p.player] - after[p.player] };
       }).sort(function(a, b) { return b.score - a.score || b.total - a.total; })
@@ -317,126 +322,213 @@ function rcFit(ctx, text, maxW) {
   return t === String(text) ? t : t.slice(0, -1) + '…';
 }
 
-// วาดการ์ด 1080×1350 (วาดบนพิกัด 390×488 แล้วขยาย)
+function rcTeamOf(player) {
+  const row = (Array.isArray(globalLeaderboard) ? globalLeaderboard : []).find(function(r) { return String(r[1]) === player; });
+  return row ? (row[4] || '') : '';
+}
+function rcLoadCors(src) {
+  return new Promise(function(res) {
+    if (!src) return res(null);
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function() { res(im); };
+    im.onerror = function() { res(null); };
+    im.src = src;
+  });
+}
+function rcHexA(hex, a) {
+  const h = String(hex || '#555555').replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(function(c) { return c + c; }).join('') : h.slice(0, 6), 16) || 0x555555;
+  return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+// วาดลายแถบแดงเฉียง
+function rcSlantBar(ctx, x1, x2, y, h, dir) {
+  ctx.fillStyle = '#e10600';
+  [0, 1].forEach(function(k) {
+    const yy = y + k * (h + 6);
+    ctx.beginPath();
+    if (dir > 0) { ctx.moveTo(x1, yy); ctx.lineTo(x2, yy); ctx.lineTo(x2 - h, yy + h); ctx.lineTo(x1, yy + h); }
+    else { ctx.moveTo(x1 + h, yy); ctx.lineTo(x2, yy); ctx.lineTo(x2, yy + h); ctx.lineTo(x1, yy + h); }
+    ctx.closePath(); ctx.fill();
+  });
+}
+
+// วาดการ์ดกว้าง 1080 สูงตามจำนวนผู้เล่น (แสดงทุกคน เรียงตามคะแนนรวมหลังสนามนี้)
 async function rcDrawCard(sum) {
-  const W = 390, H = 488, S = 1080 / W;
+  const W = 1080;
+  const rows = sum.standings || [];
+  const ROW_Y = 470, ROW_H = 84, ROW_GAP = 10;
+  const highlights = rcHighlights(sum);
+  const H = ROW_Y + 40 + rows.length * (ROW_H + ROW_GAP) + (highlights.length ? 70 : 10) + 110;
   const cv = document.createElement('canvas');
-  cv.width = 1080; cv.height = 1350;
+  cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  ctx.scale(S, S);
   try {
     await Promise.all([
-      document.fonts.load('900 30px "Titillium Web"'), document.fonts.load('700 12px "Titillium Web"'),
-      document.fonts.load('600 16px Kanit'), document.fonts.load('400 12px Kanit'), document.fonts.load('300 12px Kanit')
+      document.fonts.load('900 60px "Titillium Web"'), document.fonts.load('700 30px "Titillium Web"'), document.fonts.load('italic 700 30px "Titillium Web"'),
+      document.fonts.load('600 30px Kanit'), document.fonts.load('400 30px Kanit'), document.fonts.load('300 30px Kanit')
     ]);
   } catch (e) {}
   const race = sum.race;
-  const T = function(w, px) { return w + ' ' + px + 'px "Titillium Web", sans-serif'; };
+  const meta = (Array.isArray(globalRaces) ? globalRaces : []).find(function(r) { return r.id === race.id; }) || race;
+  const T = function(w, px) { return w + ' ' + px + 'px "Titillium Web", Kanit, sans-serif'; };
   const K = function(w, px) { return w + ' ' + px + 'px Kanit, sans-serif'; };
+  const L = 40, R = W - 40;
 
-  // พื้นหลัง
-  ctx.fillStyle = '#0b0b0f'; ctx.fillRect(0, 0, W, H);
-  let g = ctx.createRadialGradient(W * 0.85, 0, 0, W * 0.85, 0, W * 0.9);
-  g.addColorStop(0, '#8a1538'); g.addColorStop(1, 'rgba(138,21,56,0)');
+  // พื้นหลังดำ + แสงแดง + เส้นเฉียงจางๆ
+  ctx.fillStyle = '#0a0a0d'; ctx.fillRect(0, 0, W, H);
+  let g = ctx.createRadialGradient(W * 0.9, 0, 0, W * 0.9, 0, W);
+  g.addColorStop(0, 'rgba(160,10,20,0.55)'); g.addColorStop(1, 'rgba(160,10,20,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  g = ctx.createRadialGradient(0, H, 0, 0, H, W * 0.8);
-  g.addColorStop(0, 'rgba(225,6,0,0.22)'); g.addColorStop(1, 'rgba(225,6,0,0)');
+  g = ctx.createRadialGradient(0, H, 0, 0, H, W);
+  g.addColorStop(0, 'rgba(160,10,20,0.35)'); g.addColorStop(1, 'rgba(160,10,20,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.025)'; ctx.lineWidth = 14;
+  for (let x = -H; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke(); }
 
-  const L = 20, R = W - 20;
+  // หัว: ชื่อลีก + วันที่ + แถบแดง
   ctx.textBaseline = 'alphabetic';
-  // หัว
-  ctx.font = T(700, 10); ctx.fillStyle = '#e10600'; ctx.fillText('F1', L, 30);
-  const f1w = ctx.measureText('F1 ').width;
-  ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillText('PREDICT LEAGUE', L + f1w, 30);
-  const dl = race.deadline || ((globalRaces || []).find(function(r) { return r.id === race.id; }) || {}).deadline;
-  const rd = dl && typeof parseThaiDeadline === 'function' ? parseThaiDeadline(dl) : null;
+  ctx.font = T(700, 22); ctx.fillStyle = '#e10600'; ctx.fillText('F1', L, 46);
+  ctx.fillStyle = '#fff'; ctx.fillText('PREDICT LEAGUE', L + ctx.measureText('F1 ').width, 46);
+  const rd = meta.deadline && typeof parseThaiDeadline === 'function' ? parseThaiDeadline(meta.deadline) : null;
   if (rd && !isNaN(rd.getTime())) {
     const m = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     const sun = new Date(rd.getTime() + (rd.getDay() === 6 ? 1 : rd.getDay() === 5 ? 2 : 0) * 864e5);
-    ctx.textAlign = 'right'; ctx.fillText(sun.getDate() + ' ' + m[sun.getMonth()] + ' ' + sun.getFullYear(), R, 30); ctx.textAlign = 'left';
+    ctx.textAlign = 'right'; ctx.fillText(sun.getDate() + ' ' + m[sun.getMonth()] + ' ' + sun.getFullYear(), R, 46); ctx.textAlign = 'left';
   }
-  ctx.font = K(600, 11); ctx.fillStyle = 'rgba(255,255,255,0.65)';
-  ctx.fillText('ROUND ' + rcRoundOf(race) + (sum.sprint ? ' · SPRINT' : '') + ' · สรุปผลสนาม', L, 56);
+  rcSlantBar(ctx, L, 400, 66, 16, 1);
+  rcSlantBar(ctx, 680, R, 66, 16, -1);
+  ctx.font = 'italic ' + T(900, 64); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+  ctx.fillText(sum.sprint ? 'SPRINT' : 'RESULTS', W / 2, 108); ctx.textAlign = 'left';
+
+  // รอบ + ธง + ชื่อสนาม
   ctx.font = T(900, 30); ctx.fillStyle = '#fff';
-  ctx.fillText(rcFit(ctx, rcRaceTitle(race).toUpperCase(), R - L), L, 86);
+  const roundTxt = 'ROUND ' + rcRoundOf(race);
+  ctx.fillText(roundTxt, L, 166);
+  const flagCode = typeof getRaceFlagCode === 'function' ? getRaceFlagCode(meta) : '';
+  const flag = flagCode ? await rcLoadCors('https://flagcdn.com/w160/' + flagCode + '.png') : null;
+  if (flag) ctx.drawImage(flag, L + ctx.measureText(roundTxt).width + 16, 140, 48, 32);
+  let fs = 76;
+  const title = rcRaceTitle(race).toUpperCase().replace(/ GP$/, ' GRAND PRIX');
+  ctx.font = T(900, fs);
+  while (fs > 40 && ctx.measureText(title).width > R - L) { fs -= 2; ctx.font = T(900, fs); }
+  ctx.fillText(title, L, 166 + fs + 4);
 
   // ผู้ชนะสนาม
-  let y = 98;
-  rcRound(ctx, L, y, R - L, 54, 14);
-  g = ctx.createLinearGradient(L, 0, R, 0); g.addColorStop(0, 'rgba(255,204,0,0.16)'); g.addColorStop(1, 'rgba(255,204,0,0.02)');
-  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(255,204,0,0.35)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.font = K(400, 24); ctx.fillText('👑', L + 10, y + 36);
-  const kingName = sum.kings.length ? sum.kings.join(', ') : '–';
-  ctx.font = T(900, 28); const scW = ctx.measureText('+' + sum.best).width;
-  ctx.font = T(900, 11); const ptW = ctx.measureText(' PTS').width;
-  ctx.font = K(600, 17); ctx.fillStyle = '#fff'; ctx.fillText(rcFit(ctx, kingName, R - L - 70 - scW - ptW), L + 48, y + 24);
+  let y = 268;
+  g = ctx.createLinearGradient(L + 80, 0, R - 140, 0);
+  g.addColorStop(0, 'rgba(255,204,0,0.16)'); g.addColorStop(1, 'rgba(255,204,0,0.02)');
+  ctx.fillStyle = g; ctx.fillRect(L + 80, y, R - L - 200, 60);
+  ctx.font = K(400, 40); ctx.fillText('👑', L + 96, y + 45);
   const loc = rcRaceTitle(race).replace(/\s*(grand prix|gp)$/i, '');
-  const kingBadge = sum.kings.length ? rcState.stats.players[sum.kings[0]].gains.filter(function(x) { return x.raceId === race.id && x.key !== 'king'; })[0] : null;
-  ctx.font = K(300, 11); ctx.fillStyle = '#ffcc00';
-  ctx.fillText(rcFit(ctx, (sum.sprint ? 'Sprint Winner' : 'King of ' + loc) + (kingBadge ? ' · ' + RC_BADGE_MAP[kingBadge.key].icon + ' ปลดล็อก ' + RC_BADGE_MAP[kingBadge.key].name : ''), R - L - 70 - scW - ptW), L + 48, y + 42);
-  ctx.textAlign = 'right'; ctx.font = T(900, 11); ctx.fillText('PTS', R - 12, y + 36);
-  ctx.font = T(900, 28); ctx.fillText('+' + sum.best, R - 12 - ptW, y + 37); ctx.textAlign = 'left';
+  ctx.font = K(300, 24); ctx.fillStyle = '#ffcc00';
+  const kingLbl = sum.sprint ? 'Sprint Winner' : 'King of ' + loc;
+  ctx.fillText(kingLbl, L + 152, y + 39);
+  let kx = L + 152 + ctx.measureText(kingLbl).width + 22;
+  sum.kings.forEach(function(n, i) {
+    const icons = rcState.stats.players[n].gains.filter(function(x) { return x.raceId === race.id && x.key !== 'king'; }).map(function(x) { return RC_BADGE_MAP[x.key].icon; }).join('');
+    const txt = (i ? ', ' : '') + n.toUpperCase();
+    ctx.font = T(900, 30); ctx.fillStyle = '#fff';
+    if (kx + ctx.measureText(txt).width > R - 240) return;
+    ctx.fillText(txt, kx, y + 41); kx += ctx.measureText(txt).width + 6;
+    if (icons) { ctx.font = K(400, 26); ctx.fillText(icons, kx, y + 40); kx += ctx.measureText(icons).width + 4; }
+  });
+  if (!sum.kings.length) { ctx.font = T(900, 30); ctx.fillStyle = '#fff'; ctx.fillText('–', kx, y + 41); }
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffcc00';
+  ctx.font = T(900, 20); const ptsW = ctx.measureText('PTS').width; ctx.fillText('PTS', R - 130, y + 42);
+  ctx.font = T(900, 44); ctx.fillText('+' + sum.best, R - 136 - ptsW, y + 44); ctx.textAlign = 'left';
 
-  // ผลจริง P1–P4 + FL
-  y = 162;
+  // ผลจริง P1–P4 + FL: รูปบนพื้นสีทีม
+  y = 340;
   const slots = [['P1', race.p1], ['P2', race.p2], ['P3', race.p3], ['P4', race.p4]];
   if (!sum.sprint && race.fl) slots.push(['FL', race.fl]);
-  const gap = 6, cw = (R - L - gap * (slots.length - 1)) / slots.length;
-  const imgs = await Promise.all(slots.map(function(sl) {
-    const info = typeof DRIVER_INFO !== 'undefined' ? DRIVER_INFO[rcAppDriver(sl[1])] : null;
-    return rcLoadImg(info ? (info.pickImg || info.headshot) : '');
-  }));
+  const cw = (R - L) / 5;
+  const infos = slots.map(function(sl) { return typeof DRIVER_INFO !== 'undefined' ? DRIVER_INFO[rcAppDriver(sl[1])] : null; });
+  const imgs = await Promise.all(infos.map(function(info) { return rcLoadImg(info ? (info.pickImg || info.headshot) : ''); }));
   slots.forEach(function(sl, i) {
-    const x = L + i * (cw + gap);
-    rcRound(ctx, x, y, cw, 64, 10);
-    ctx.fillStyle = sl[0] === 'FL' ? 'rgba(160,32,240,0.15)' : 'rgba(255,255,255,0.06)'; ctx.fill();
+    const x = L + i * cw;
+    const color = infos[i] ? infos[i].color : '#555';
+    const bx = x + 26, bw = cw - 26, by = y + 20, bh = 110;
+    g = ctx.createLinearGradient(0, by, 0, by + bh);
+    g.addColorStop(0, rcHexA(color, 0)); g.addColorStop(1, rcHexA(color, 0.75));
+    ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh);
     if (imgs[i]) {
-      const ih = 42, iw = imgs[i].width / imgs[i].height * ih;
-      ctx.drawImage(imgs[i], x + cw / 2 - iw / 2, y + 5, iw, ih);
+      const ih = 124, iw = imgs[i].width / imgs[i].height * ih;
+      ctx.drawImage(imgs[i], bx + bw / 2 - iw / 2, by + bh - ih, iw, ih);
     }
-    ctx.font = 'italic ' + T(900, 11); ctx.fillStyle = sl[0] === 'FL' ? '#c77dff' : 'rgba(255,255,255,0.6)'; ctx.fillText(sl[0], x + 5, y + 13);
-    ctx.font = T(900, 10); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(rcCode(sl[1]), x + cw / 2, y + 58); ctx.textAlign = 'left';
+    ctx.font = 'italic ' + T(700, 36); ctx.fillStyle = sl[0] === 'FL' ? '#c77dff' : 'rgba(255,255,255,0.75)';
+    ctx.fillText(sl[0], x, y + 50);
   });
 
-  // ตารางคะแนนสนามนี้ Top 5
-  y = 244;
-  ctx.font = K(400, 9.5); ctx.fillStyle = 'rgba(255,255,255,0.4)';
-  ctx.fillText('อันดับสนามนี้', L, y);
-  ctx.textAlign = 'right'; ctx.fillText('ขยับ', R - 88, y); ctx.fillText('สนามนี้', R - 44, y); ctx.fillText('รวม', R, y); ctx.textAlign = 'left';
-  y += 6;
-  sum.rows.slice(0, 5).forEach(function(r, i) {
-    const cy = y + i * 27;
-    ctx.font = T(900, 13); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText(String(i + 1), L, cy + 18);
-    ctx.font = K(400, 13); ctx.fillStyle = '#fff'; ctx.fillText(rcFit(ctx, r.player, R - L - 150), L + 24, cy + 18);
-    ctx.font = T(700, 11); ctx.textAlign = 'right';
-    if (r.move > 0) { ctx.fillStyle = '#22c55e'; ctx.fillText('▲' + r.move, R - 88, cy + 18); }
-    else if (r.move < 0) { ctx.fillStyle = '#ef4444'; ctx.fillText('▼' + Math.abs(r.move), R - 88, cy + 18); }
-    else { ctx.fillStyle = '#777'; ctx.fillText('–', R - 88, cy + 18); }
-    ctx.font = T(900, 13); ctx.fillStyle = '#ffcc00'; ctx.fillText('+' + r.score, R - 44, cy + 18);
-    ctx.font = T(700, 13); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText(String(r.total), R, cy + 18);
+  // หัวคอลัมน์
+  const MX = 778, SX = 880, TX = 990;
+  ctx.font = K(600, 22); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+  ctx.fillText('ขยับ', MX, ROW_Y + 22); ctx.fillText('สนามนี้', SX, ROW_Y + 22); ctx.fillText('รวม', TX, ROW_Y + 22);
+  ctx.textAlign = 'left';
+
+  // แถวผู้เล่นทุกคน: รถทีม + พื้นสีทีม + ชื่อ / ขยับ / คะแนนสนามนี้ / คะแนนรวม
+  const teams = rows.map(function(r) { return rcTeamOf(r.player); });
+  const cars = await Promise.all(teams.map(function(t) { return rcLoadImg(typeof TEAM_CARS !== 'undefined' ? TEAM_CARS[t] : ''); }));
+  rows.forEach(function(r, i) {
+    const ry = ROW_Y + 34 + i * (ROW_H + ROW_GAP);
+    const color = (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[teams[i]]) || '#555555';
+    const rx = L, rw = 690;
+    rcRound(ctx, rx, ry, rw, ROW_H, 16);
+    g = ctx.createLinearGradient(rx, 0, rx + rw, 0);
+    g.addColorStop(0, rcHexA(color, 0.95)); g.addColorStop(0.55, rcHexA(color, 0.35)); g.addColorStop(1, 'rgba(20,20,26,0.95)');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); rcRound(ctx, rx, ry, rw, ROW_H, 16); ctx.clip();
+    if (cars[i]) {
+      const ch = ROW_H - 8, cw2 = Math.min(400, cars[i].width / cars[i].height * ch);
+      ctx.drawImage(cars[i], rx + 6, ry + ROW_H / 2 - (cw2 / cars[i].width * cars[i].height) / 2, cw2, cw2 / cars[i].width * cars[i].height);
+    }
+    ctx.restore();
+    let nfs = 48;
+    const nm = String(r.player).toUpperCase();
+    ctx.font = T(900, nfs);
+    while (nfs > 24 && ctx.measureText(nm).width > 290) { nfs -= 2; ctx.font = T(900, nfs); }
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 8;
+    ctx.fillText(nm, rx + rw - 22, ry + ROW_H / 2 + nfs * 0.36);
+    ctx.shadowBlur = 0;
+    ctx.textAlign = 'center';
+    if (r.move) {
+      ctx.font = T(900, 34); ctx.fillStyle = r.move > 0 ? '#22c55e' : '#ef4444';
+      ctx.fillText((r.move > 0 ? '▲' : '▼') + Math.abs(r.move), MX, ry + ROW_H / 2 + 12);
+    }
+    ctx.font = T(900, 50);
+    if (r.score) { ctx.fillStyle = '#39e75f'; ctx.fillText(String(r.score), SX, ry + ROW_H / 2 + 18); }
+    else { ctx.fillStyle = '#fff'; ctx.fillText('–', SX, ry + ROW_H / 2 + 18); }
+    rcRound(ctx, TX - 72, ry, 144, ROW_H, 16); ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(String(Math.round(r.total * 10) / 10), TX, ry + ROW_H / 2 + 18);
     ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(L, cy + 26, R - L, 1);
   });
 
-  // ไฮไลต์ (ต่อท้ายตาราง)
-  y = y + Math.min(5, sum.rows.length) * 27 + 14;
-  let hx = L;
-  ctx.font = K(400, 9.5);
-  rcHighlights(sum).forEach(function(t) {
-    const w = Math.min(R - hx, ctx.measureText(t).width + 18);
-    if (w < 40) return;
-    rcRound(ctx, hx, y, w, 20, 10); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(rcFit(ctx, t, w - 18), hx + 9, y + 14);
-    hx += w + 4;
-  });
+  // ไฮไลต์
+  y = ROW_Y + 34 + rows.length * (ROW_H + ROW_GAP) + 10;
+  if (highlights.length) {
+    let hx = L;
+    ctx.font = K(400, 24);
+    highlights.forEach(function(t) {
+      const w = Math.min(R - hx, ctx.measureText(t).width + 40);
+      if (w < 80) return;
+      rcRound(ctx, hx, y, w, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(rcFit(ctx, t, w - 40), hx + 20, y + 32);
+      hx += w + 10;
+    });
+    y += 70;
+  }
 
-  // แถบล่าง: สนามหน้า
-  ctx.fillStyle = '#e10600'; ctx.fillRect(0, H - 34, W, 34);
+  // ท้าย: สนามหน้า + แถบแดง
   const nx = rcNextRace();
-  ctx.font = K(600, 11); ctx.fillStyle = '#fff';
-  ctx.fillText(nx ? 'สนามหน้า: ' + rcRaceTitle(nx) : 'จบฤดูกาลแล้ว · ขอบคุณที่ร่วมทายผล', L, H - 13);
-  if (nx) { ctx.textAlign = 'right'; ctx.font = K(600, 10); ctx.fillText(rcThaiDeadline(nx), R, H - 13); ctx.textAlign = 'left'; }
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.font = K(600, 28);
+  ctx.fillText(nx ? 'สนามหน้า  ' + rcRaceTitle(nx) : 'จบฤดูกาลแล้ว · ขอบคุณที่ร่วมทายผล', W / 2, y + 30);
+  if (nx) { ctx.font = K(300, 20); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText(rcThaiDeadline(nx), W / 2, y + 60); }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#e10600';
+  rcRound(ctx, L, y + 20, 200, 8, 4); ctx.fill();
+  rcRound(ctx, R - 200, y + 20, 200, 8, 4); ctx.fill();
   return cv;
 }
 
@@ -456,7 +548,7 @@ async function openRaceShare(raceId) {
   if (typeof triggerHaptic === 'function') triggerHaptic();
   const el = document.createElement('div');
   el.className = 'rc-ov rc-ov-sheet';
-  el.innerHTML = '<div class="rc-sheet"><div class="rc-grab"></div><div class="rc-sheet-t">แชร์สรุปสนามลงกลุ่ม</div><div class="rc-sheet-s">สร้างเป็นรูป 1080×1350 พร้อมส่ง</div>' +
+  el.innerHTML = '<div class="rc-sheet"><div class="rc-grab"></div><div class="rc-sheet-t">แชร์สรุปสนามลงกลุ่ม</div><div class="rc-sheet-s">สร้างเป็นรูปพร้อมส่ง (คะแนนรวมทุกคน)</div>' +
     '<div class="rc-prev"><div class="text-secondary small py-5 text-center">กำลังสร้างการ์ด...</div></div>' +
     '<button type="button" class="rc-btn rc-btn-line" data-act="share" disabled>💬 แชร์ไป LINE / แอปอื่น</button>' +
     '<div class="rc-row"><button type="button" class="rc-btn rc-btn-g" data-act="save" disabled>⬇️ บันทึกรูป</button><button type="button" class="rc-btn rc-btn-g" data-act="copy" disabled>📋 คัดลอกข้อความ</button></div></div>';
