@@ -5936,7 +5936,7 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 .dh-row small { display: block; font-size: 0.8rem; color: rgba(255, 255, 255, 0.8); }
 .dh-num { font-family: 'Titillium Web', sans-serif; font-style: italic; font-weight: 900; font-size: 2.1rem; color: var(--dh-c, #fff); line-height: 1; }
 /* โหมดทายผล */
-.dh-content .driver-radar-container { margin-top: 26px; }
+.dh-content .driver-radar-container { margin-top: 56px; } /* ระยะห่างกราฟฟอร์ม 7 สนาม (หน้าทายผล) จากสถิติด้านบน */
 .dh-cta { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; padding: 40px 14px calc(14px + env(safe-area-inset-bottom, 0px)); text-align: center; background: linear-gradient(transparent, #000 45%); }
 .dh-content.is-predict .dh-cta { display: block; }
 .dh-cta .btn { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1.05rem; letter-spacing: 0.5px; border-radius: 14px; padding: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
