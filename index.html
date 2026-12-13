@@ -604,6 +604,8 @@
         </div>
 
         <div id="cmPanePaddock">
+          <!-- แชร์สรุปสนามลงกลุ่ม (เฉพาะสนามที่ประกาศผลแล้ว) -->
+          <button type="button" class="rc-share-btn" id="cmShareBtn" style="display: none;" onclick="openRaceShareFromCommunity()"><i class="fa-solid fa-share-nodes"></i> แชร์สรุปสนามลงกลุ่ม</button>
           <!-- THE PADDOCK PICKS: ตัวเต็งของกลุ่มในแต่ละตำแหน่ง -->
           <div class="pd-sec cm-sec"><span>THE PADDOCK PICKS</span><em id="cmPicksNote"></em></div>
           <div class="pd-grid cm-grid" id="cmGrid"></div>
@@ -1409,6 +1411,7 @@
   <script src="js/race-intel.js"></script>
   <script src="js/standings.js"></script>
   <script src="js/community.js"></script>
+  <script src="js/recap.js"></script>
   <script src="js/news.js"></script>
   <script src="js/radio.js"></script>
   <script src="js/schedule.js"></script>

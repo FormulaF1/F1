@@ -48,7 +48,7 @@ function ixLaps(key) {
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 400, height: 900 }, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => localStorage.setItem('f1_player_name', 'Alice'));
+  await ctx.addInitScript(() => { localStorage.setItem('f1_player_name', 'Alice'); if (!sessionStorage.getItem('rcInit')) { sessionStorage.setItem('rcInit', '1'); localStorage.setItem('f1_badges_seen_Alice', '{}'); } });
   const p = await ctx.newPage(); const errs = [];
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text()); });
   p.on('pageerror', e => errs.push(e.message));
@@ -69,6 +69,11 @@ function ixLaps(key) {
  { player: 'Jidapa', p1:'Lando Norris', p2:'Max Verstappen', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 5 },
  { player: 'Tor', p1:'Max Verstappen', p2:'Lando Norris', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 3 },
  { player: 'Beam', p1:'Charles Leclerc', p2:'Lewis Hamilton', p3:'George Russell', p4:'Oscar Piastri', fl:'George Russell', score: 0 }] }); }
+      if (body.action === 'getSeasonRecap') { const A = ['Lando Norris', 'Oscar Piastri', 'Max Verstappen', 'Charles Leclerc']; const pk = (pl, a, sc) => ({ player: pl, p1: a[0], p2: a[1], p3: a[2], p4: a[3], fl: a[0], score: sc });
+        return J({ success: true, races: [['R19-MAIN', 'Mexico', [pk('Alice', A, 12), pk('Bob', [A[1], A[0], A[3], A[2]], 4), pk('Cara', ['Lewis Hamilton', 'George Russell', 'Kimi Antonelli', 'Oliver Bearman'], 0)]],
+          ['R20-MAIN', 'Brazil', [pk('Alice', [A[1], A[0], A[2], A[3]], 5), pk('Bob', A, 9), pk('Cara', [A[0], A[2], A[1], A[3]], 2)]],
+          ['R21-MAIN', 'Las Vegas', [pk('Alice', [A[0], A[2], A[1], A[3]], 3), pk('Bob', [A[2], A[3], A[0], A[1]], 0), pk('Cara', A, 9)]]]
+          .map(([id, n, picks]) => ({ id, name: n, type: 'Main', p1: A[0], p2: A[1], p3: A[2], p4: A[3], fl: A[0], gap: false, picks })) }); }
       if (body.action === 'getUserSavedPrediction') return J(global.__saved ? { found: true, submittedAt: '10/12/2026 20:15:00', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: '', p4: '', fl: '' } : { found: false });
       return J({ success: true, data: [] }); }
     if (url.includes('/2025.json')) return J({ MRData: { RaceTable: { Races: [{ round: '2', raceName: 'Chinese Grand Prix', Circuit: { circuitId: 'shanghai' } }, { round: '6', raceName: 'Miami Grand Prix', Circuit: { circuitId: 'miami' } }] } } });
@@ -106,6 +111,10 @@ function ixLaps(key) {
   const check = (ok, msg) => { console.log((ok ? '✅ ' : '❌ ') + msg); if (!ok) fail.push(msg); };
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(5000);
   await p.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); });
+  // 🏅 เหรียญใหม่: ป๊อปอัป BADGE UNLOCKED
+  check(/GRAND SLAM/.test(await p.locator('.rc-pop').first().textContent().catch(() => '')), 'BADGE: ป๊อปอัปเหรียญใหม่ (Grand Slam)');
+  await p.evaluate(() => document.querySelectorAll('.rc-ov').forEach(e => e.remove()));
+  check((await p.locator('.lbx-card .rc-fire').first().textContent().catch(() => '')).includes('3'), 'BADGE: ตารางคะแนนแสดง 🔥3 (ได้คะแนน 3 สนามติด)');
 
   check(await p.locator('.lbx-card').count() > 0, 'STANDINGS: แสดงอันดับผู้เล่น');
 
@@ -162,7 +171,13 @@ function ixLaps(key) {
   await p.evaluate(() => showTab('tab-community', document.querySelectorAll('.f1-nav-link')[4])); await p.waitForTimeout(800);
   await p.evaluate(() => setRaceContext('R06-MAIN')); await p.waitForTimeout(3000);
   check(await p.locator('#commContent .pred-ticket').count() === 4, 'COMMUNITY (ปิดรับแล้ว): แสดงโพยครบ 4 ใบ');
+  check(await p.locator('#cmShareBtn').isVisible(), 'แชร์สรุปสนาม: มีปุ่มในสนามที่ประกาศผลแล้ว');
+  await p.evaluate(() => openRaceShare('R21-MAIN')); await p.waitForTimeout(2500);
+  check(await p.locator('.rc-prev img').count() === 1 && await p.locator('.rc-sheet [data-act="share"]:not([disabled])').count() === 1, 'แชร์สรุปสนาม: สร้างรูปการ์ดได้ ปุ่มแชร์พร้อม');
+  if (process.env.RC_SHOT) { const src = await p.locator('.rc-prev img').getAttribute('src'); const b64 = await p.evaluate(async u => { const r = await fetch(u); const bl = await r.blob(); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(',')[1]); fr.readAsDataURL(bl); }); }, src); fs.writeFileSync(process.env.RC_SHOT, Buffer.from(b64, 'base64')); }
+  await p.evaluate(() => document.querySelectorAll('.rc-ov').forEach(e => e.remove()));
   await p.evaluate(() => setRaceContext('R22-MAIN')); await p.waitForTimeout(3000);
+  check(!(await p.locator('#cmShareBtn').isVisible()), 'แชร์สรุปสนาม: ไม่มีปุ่มในสนามที่ยังไม่ประกาศผล');
   check(await p.locator('#cmOpenArt .cm-chip').count() === 4, 'COMMUNITY (เปิดรับอยู่): แสดงชิปชื่อคนส่งแล้ว 4 คน');
 
   // Driver Hero แบบใหม่
@@ -179,6 +194,11 @@ function ixLaps(key) {
   await p.locator('#dhMenu button[data-range="2025"]').click(); await p.waitForTimeout(1500);
   check((await p.locator('#heroPos').textContent()).trim() === 'P2' && (await p.locator('#heroPoints').textContent()).trim() === '421' && (await p.locator('#dhWins').textContent()).trim() === '1' && await p.locator('#dhChart .dh-bar').count() === 2 && /2025/.test(await p.locator('#dhRangeLbl').textContent()), 'DRIVER HERO: เลือก 2025 แสดงอันดับ/คะแนนสุดท้าย + กราฟปีนั้น');
   await p.evaluate(() => { dhSetRange('season'); bootstrap.Modal.getInstance(document.getElementById('driverHeroModal')).hide(); }); await p.waitForTimeout(600);
+
+  await p.evaluate(() => showPlayerStats('Alice')); await p.waitForTimeout(2000);
+  check(await p.locator('#statsBody .rc-bd').count() === 8 && await p.locator('#statsBody .rc-bd:not(.lk)').count() >= 2, 'BADGE: โปรไฟล์แสดงเหรียญ 8 แบบ มีที่ปลดล็อกแล้ว');
+  if (process.env.RC_PROF) await p.locator('#statsModal .modal-content').screenshot({ path: process.env.RC_PROF });
+  await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('statsModal')).hide()); await p.waitForTimeout(500);
 
   check(errs.length === 0, 'ไม่มี JavaScript error' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   await b.close();

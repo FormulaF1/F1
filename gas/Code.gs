@@ -72,6 +72,9 @@ function doPost(e) {
       case "getPlayerStats":
         result = getPlayerStats(req.playerName);
         break;
+      case "getSeasonRecap":
+        result = getSeasonRecap();
+        break;
       case "adminUpdateRaceSettings":
         result = adminUpdateRaceSettings(req.pin, req.raceId, req.newDeadline, req.newStatus);
         break;
@@ -1076,6 +1079,67 @@ function getPlayerStats(playerName) {
   return { playerName, rank, totalScore, exactHits, flHits, history };
 }
 
+// 🏅 ข้อมูลทุกสนามที่ตัดคะแนนแล้ว (ผลจริง + โพยทุกคน + คะแนน) สำหรับการ์ดสรุปสนาม / Badge / Streak
+// สนามที่ตัดคะแนนแล้วปิดรับไปแล้ว โพยเปิดเผยในหน้า Community อยู่แล้ว จึงส่งได้ทั้งหมด
+function getSeasonRecap() {
+  const cache = CacheService.getScriptCache();
+  const cached = safeParse(cache.get("season_recap_v1"));
+  if (cached) return cached;
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const rSheet = ss.getSheetByName("Races");
+  const predSheet = ss.getSheetByName("Predictions");
+  const pSheet = ss.getSheetByName("Players");
+
+  const canonical = {};
+  if (pSheet && pSheet.getLastRow() > 1) {
+    pSheet.getRange(2, 2, pSheet.getLastRow() - 1, 1).getValues().forEach(r => {
+      const n = String(r[0] || "").trim();
+      if (n) canonical[n.toLowerCase()] = n;
+    });
+  }
+
+  const races = [];
+  const calcIds = {};
+  if (rSheet && rSheet.getLastRow() > 1) {
+    const rData = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, 13).getValues();
+    rData.forEach(r => {
+      const id = String(r[0] || "").trim();
+      if (!id || String(r[4] || "").trim().toUpperCase() !== "CALCULATED") return;
+      calcIds[id] = true;
+      races.push({
+        id: id, name: String(r[1] || id), type: String(r[2] || "Main"),
+        p1: String(r[6] || ""), p2: String(r[7] || ""), p3: String(r[8] || ""), p4: String(r[9] || ""),
+        fl: String(r[10] || ""), gap: usesGapScoring_(r[3])
+      });
+    });
+  }
+
+  const picks = {};
+  if (predSheet && predSheet.getLastRow() > 1 && races.length) {
+    const pData = predSheet.getRange(2, 1, predSheet.getLastRow() - 1, 9).getValues();
+    pData.forEach(r => {
+      const raceId = String(r[2] || "").trim();
+      const raw = String(r[1] || "").trim();
+      if (!calcIds[raceId] || !raw) return;
+      const player = canonical[raw.toLowerCase()] || raw;
+      picks[raceId] = picks[raceId] || {};
+      // ส่งซ้ำหลายครั้ง: ใช้แถวล่าสุด
+      picks[raceId][player] = {
+        player: player,
+        p1: unsealDriverPick_(r[3]), p2: unsealDriverPick_(r[4]), p3: unsealDriverPick_(r[5]), p4: unsealDriverPick_(r[6]),
+        fl: unsealDriverPick_(r[7]),
+        score: r[8] !== "" && !isNaN(Number(r[8])) ? Number(r[8]) : 0
+      };
+    });
+  }
+  races.forEach(rc => { rc.picks = picks[rc.id] ? Object.keys(picks[rc.id]).map(k => picks[rc.id][k]) : []; });
+
+  const out = { success: true, races: races };
+  try { cache.put("season_recap_v1", JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
+
 // =========================================================
 // 🛡️ ADMIN PANEL CONTROLLERS
 // =========================================================
@@ -1548,7 +1612,8 @@ function clearF1ServerCache() {
     "F1_INIT_DATA_V1",
     "cache_track_info",
     "cache_track_media",
-    "cache_driver_stats"
+    "cache_driver_stats",
+    "season_recap_v1"
   ]);
 }
 
