@@ -309,6 +309,7 @@ function loadCommunityPredictions() {
   const isCalculated = meta.key === 'done';
 
   fillCommunityHero(raceId);
+  if (typeof rcUpdateShareBtn === 'function') rcUpdateShareBtn();
   cmSetStatus(meta.key === 'done' ? 'results' : meta.key);
   cmSetPassCount(null);
   if (meta.key === 'open' || meta.key === 'upcoming') {

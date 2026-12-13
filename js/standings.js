@@ -331,6 +331,8 @@ function showPlayerStats(playerName) {
       </div>
     `;
     body.innerHTML = html;
+    // 🏅 สตรีค + เหรียญ (js/recap.js) ใต้กล่องสถิติ
+    if (typeof recapInsertProfile === 'function') recapInsertProfile(res.playerName || playerName, body.querySelector('.telemetry-grid'));
 
     // 🏁 คะแนนรายสนาม: แสดงเฉพาะเมื่อเปิดสถิติของตัวเอง แตะแต่ละสนามเพื่อเปิดหน้าตรวจคะแนน
     const myName = localStorage.getItem('f1_player_name') || '';
@@ -584,7 +586,8 @@ function buildGainHtml(last) {
 
 // ชื่อผู้เล่น + ลูกศรอันดับที่ขยับต่อท้ายชื่อ
 function buildNameHtml(cls, name, delta) {
-  return '<div class="' + cls + '"><span class="lbx-name-txt">' + escapeHtml(name) + '</span>' + buildMoveHtml(delta) + '</div>';
+  const extras = typeof recapNameExtras === 'function' ? recapNameExtras(name) : ''; // 🔥สตรีค + เหรียญล่าสุด (js/recap.js)
+  return '<div class="' + cls + '"><span class="lbx-name-txt">' + escapeHtml(name) + '</span>' + extras + buildMoveHtml(delta) + '</div>';
 }
 
 function renderLeagueStandings(lbContainer, podiumContainer) {

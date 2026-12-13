@@ -26,6 +26,7 @@
 | `js/race-intel.js` | RACE INTEL (ข้อมูลช่วยทาย): วิเคราะห์รอบซ้อมจาก OpenF1 · ปุ่มในหน้า PREDICT, ส่วนในแท็บ TRACK, หน้าเต็มจอ |
 | `js/standings.js` | หน้าอันดับ: คะแนนลีก, ตรวจคะแนน, สถิติผู้เล่น, WDC/WCC |
 | `js/community.js` | หน้า Community: โพยของทั้งลีก |
+| `js/recap.js` | การ์ดสรุปสนามสำหรับแชร์ลงกลุ่ม (วาดรูป 1080×1350 ในเครื่อง), เหรียญ (Badge) และสตรีค: คำนวณจาก `getSeasonRecap` ใน Code.gs, ป๊อปอัปเมื่อได้เหรียญใหม่, 🔥 ในตารางคะแนน |
 | `js/news.js` | ข่าว Paddock |
 | `js/radio.js` | Pit Wall Radio (แชท AI) |
 | `js/schedule.js` | หน้าตารางแข่งและตารางเวลาสุดสัปดาห์ |
