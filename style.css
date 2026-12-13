@@ -5870,7 +5870,7 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 @keyframes dhDrift2 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, 30px) scale(1.1); } 100% { transform: translate(15px, -10px) scale(0.92); } }
 @media (prefers-reduced-motion: reduce) { .dh-aura { animation: none; } }
 .dh-photo {
-  position: absolute; z-index: 2; right: -27%; top: 90px; width: 108%; max-width: 560px; height: auto;
+  position: absolute; z-index: 2; right: -19%; top: 90px; width: 108%; max-width: 560px; height: auto;
   filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)); animation: scaleInHero 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .dh-stage-fade { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 320px; background: linear-gradient(180deg, transparent, #000 80%); }
