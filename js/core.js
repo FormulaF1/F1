@@ -167,7 +167,44 @@ function registerSecretClick() {
   } 
 }
 
-function openAdminModal() { adminModalInstance.show(); } 
+// ---------- โหลดสคริปต์เฉพาะตอนต้องใช้ (ไม่ต้องโหลดตอนเปิดแอป) ----------
+const lazyScriptCache = {};
+function loadScriptOnce(src) {
+  if (lazyScriptCache[src]) return lazyScriptCache[src];
+  const p = new Promise(function(resolve, reject) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = function() { resolve(); };
+    s.onerror = function() { delete lazyScriptCache[src]; s.remove(); reject(new Error('โหลด ' + src + ' ไม่สำเร็จ')); };
+    document.head.appendChild(s);
+  });
+  lazyScriptCache[src] = p;
+  return p;
+}
+// Chart.js ใช้แค่กราฟสถิติผู้เล่นและกราฟฟอร์มนักแข่ง
+const CHART_JS_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js';
+function ensureChartJs() {
+  return typeof Chart !== 'undefined' ? Promise.resolve() : loadScriptOnce(CHART_JS_URL);
+}
+// แผงแอดมิน (js/admin.js) ใช้แค่แอดมิน: โหลดตอนเปิดแผงครั้งแรก
+let adminReady = null;
+function ensureAdminJs() {
+  if (!adminReady) {
+    adminReady = loadScriptOnce('js/admin.js').then(function() {
+      if (globalRaces.length > 0 && document.getElementById('adMediaRace')) {
+        document.getElementById('adMediaRace').value = globalRaces[0].id;
+        onAdminMediaRaceChange();
+      }
+    });
+    adminReady.catch(function() { adminReady = null; });
+  }
+  return adminReady;
+}
+
+function openAdminModal() {
+  ensureAdminJs().then(function() { adminModalInstance.show(); })
+    .catch(function() { showToast('โหลดแผงแอดมินไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); });
+} 
 function openRegisterModal() { regModalInstance.show(); } 
 function openLoginGateModal() { loginGateModalInstance.show(); }
 
@@ -411,7 +448,7 @@ function renderUI(data) {
 
   ['selCommRace','adminRace','adRaceDead','adRaceCheck','adMediaRace','selCenterRace','sel2025Race', 'selFinishedRace'].forEach(function(id) { let el = document.getElementById(id); if(el) el.innerHTML = allRaceOpts; });
 
-  if (globalRaces.length > 0) { document.getElementById('adMediaRace').value = globalRaces[0].id; onAdminMediaRaceChange(); }
+  if (globalRaces.length > 0 && typeof onAdminMediaRaceChange === 'function') { document.getElementById('adMediaRace').value = globalRaces[0].id; onAdminMediaRaceChange(); }
 
   const lbContainer = document.getElementById('lbListContainer'); 
   const podiumContainer = document.getElementById('podiumContainer');

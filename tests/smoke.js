@@ -9,12 +9,15 @@ const ROOT = path.join(__dirname, '..');
 const NM = process.env.LOCAL_NODE_MODULES || ''; // ใช้ไฟล์ Bootstrap ในเครื่องแทน CDN (ถ้าเน็ตบล็อก CDN)
 const names = ['Australia','China','Japan','Miami','Canada','Monaco','Barcelona','Austria','Great Britain','Belgium','Hungary','Netherlands','Italy','Spain Madrid','Azerbaijan','Bahrain','Singapore','United States','Mexico','Brazil','Las Vegas','Qatar','Abu Dhabi'];
 const races = [];
+// เวลาปิดรับของสนามที่เปิดอยู่ อิงเวลาปัจจุบัน (รูปแบบเวลาไทย 'YYYY-MM-DD HH:mm') กันชุดทดสอบพังเมื่อวันที่ผ่านไป
+const thaiTime = ms => new Date(ms + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+const DAY = 24 * 3600e3;
 names.forEach((n, i) => {
   const r = 'R' + String(i + 1).padStart(2, '0');
   const st = i < 21 ? 'CALCULATED' : (i === 21 ? 'OPEN' : 'UPCOMING');
   const mon = String(Math.min(12, 3 + Math.floor(i / 2.3))).padStart(2, '0');
-  const dl = i === 21 ? '2026-12-13 18:00' : (i === 22 ? '2026-12-20 18:00' : '2026-' + mon + '-0' + (1 + i % 8) + ' 18:00');
-  if (i === 5 || i === 21) races.push({ id: r + '-SPRINT', name: n + ' (Sprint)', type: 'Sprint', status: st, deadline: i === 21 ? '2026-12-12 15:00' : dl, trackInfo: {} });
+  const dl = i === 21 ? thaiTime(Date.now() + DAY) : (i === 22 ? thaiTime(Date.now() + 8 * DAY) : '2026-' + mon + '-0' + (1 + i % 8) + ' 18:00');
+  if (i === 5 || i === 21) races.push({ id: r + '-SPRINT', name: n + ' (Sprint)', type: 'Sprint', status: st, deadline: i === 21 ? thaiTime(Date.now() - DAY) : dl, trackInfo: {} });
   races.push({ id: r + '-MAIN', name: n, type: 'Main', status: st, deadline: dl, trackInfo: {} });
 });
 const D = { ANT: ['Andrea Kimi', 'Antonelli', 'mercedes'], RUS: ['George', 'Russell', 'mercedes'], PIA: ['Oscar', 'Piastri', 'mclaren'], NOR: ['Lando', 'Norris', 'mclaren'], VER: ['Max', 'Verstappen', 'red_bull'], LEC: ['Charles', 'Leclerc', 'ferrari'], HAM: ['Lewis', 'Hamilton', 'ferrari'] };
@@ -91,6 +94,18 @@ function ixLaps(key) {
   await p.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); });
 
   check(await p.locator('.lbx-card').count() > 0, 'STANDINGS: แสดงอันดับผู้เล่น');
+
+  // ไอคอน: ทุกชื่อ fa-xxx ที่โค้ดใช้ต้องมีใน css/icons.css (ถ้าไม่มี ให้รัน tools/build-icons.py ใหม่)
+  const iconCss = fs.readFileSync(path.join(ROOT, 'css/icons.css'), 'utf8');
+  const iconSrc = ['index.html', 'api-service.js', 'data-config.js'].concat(fs.readdirSync(path.join(ROOT, 'js')).map(f => 'js/' + f)).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  const missingIcons = [...new Set(iconSrc.match(/(?<![\w-])fa-[a-z0-9]+(?:-[a-z0-9]+)*/g))].filter(n => !iconCss.includes('.' + n + '::before') && !iconCss.includes('.' + n + '{') && !iconCss.includes('.' + n + ','));
+  check(missingIcons.length === 0, 'ไอคอน: มีครบทุกตัวที่ใช้' + (missingIcons.length ? ' (ขาด ' + missingIcons.join(', ') + ' → รัน tools/build-icons.py)' : ''));
+  check(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('900 16px "Font Awesome 6 Free"'))), 'ไอคอน: โหลดฟอนต์ไอคอนจากในแอปได้');
+  check(await p.evaluate(() => typeof Chart === 'undefined' && typeof handleAdminSubmit === 'undefined'), 'โหลดช้า: Chart.js และ admin.js ยังไม่โหลดตอนเปิดแอป');
+  await p.evaluate(() => openAdminModal()); await p.waitForTimeout(1200);
+  check(await p.evaluate(() => typeof handleAdminSubmit === 'function' && document.getElementById('adminModal').classList.contains('show')), 'แอดมิน: กดเปิดแผงแล้วโหลด admin.js และแสดงแผงได้');
+  await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('adminModal')).hide()); await p.waitForTimeout(600);
+  check(await p.evaluate(() => ensureChartJs().then(() => typeof Chart === 'function')), 'กราฟ: โหลด Chart.js เมื่อต้องใช้ได้');
 
   await p.evaluate(() => showTab('tab-pred', document.querySelectorAll('.f1-nav-link')[1])); await p.waitForTimeout(2000);
   check(await p.locator('#tab-pred .pd-slot').count() >= 4, 'PREDICT: มีช่อง P1-P4');

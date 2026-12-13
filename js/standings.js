@@ -274,7 +274,8 @@ function showPlayerStats(playerName) {
   const body = document.getElementById('statsBody');
   body.innerHTML = '<div class="text-center py-5"><i class="fa-solid fa-spinner fa-spin text-danger fs-1 mb-3"></i><div class="text-secondary small f1-font" style="letter-spacing:1px;">GATHERING TELEMETRY...</div></div>';
 
-  callGAS("getPlayerStats", { playerName: playerName }).then(function(res) {
+  ensureChartJs().catch(function() {}); // เริ่มโหลด Chart.js คู่กับข้อมูล
+  callGAS("getPlayerStats", { playerName: playerName }).then(async function(res) {
     let pTeam = "F1";
     const match = globalLeaderboard.find(r => String(r[1]).toLowerCase() === playerName.toLowerCase());
     if (match) pTeam = match[4] || "F1";
@@ -339,7 +340,9 @@ function showPlayerStats(playerName) {
     }
 
     // การวาดกราฟผ่าน Chart.js
-    if (res.history && res.history.length > 0) {
+    let chartOk = true;
+    try { await ensureChartJs(); } catch (e) { chartOk = false; }
+    if (chartOk && res.history && res.history.length > 0 && document.getElementById('playerTelemetryChart')) {
       if (playerChartInstance) {
         playerChartInstance.destroy();
       }

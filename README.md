@@ -8,6 +8,7 @@
 |---|---|
 | `index.html` | โครงหน้าเว็บทั้งหมด |
 | `style.css` | หน้าตา สี ฟอนต์ |
+| `css/icons.css` + `assets/fonts/` | ไอคอน Font Awesome ตัดเหลือเฉพาะที่ใช้ (สร้างด้วย `tools/build-icons.py`) |
 | `data-config.js` | ข้อมูลนักแข่ง ทีม เบอร์รถ โลโก้ รูปสนาม (แก้รายชื่อนักแข่งที่นี่) |
 | `api-service.js` | เชื่อมต่อ Google Apps Script, OpenF1, Jolpica |
 | `service-worker.js` | แคชไฟล์ให้แอปเปิดได้เร็ว/ออฟไลน์ |
@@ -29,7 +30,7 @@
 | `js/radio.js` | Pit Wall Radio (แชท AI) |
 | `js/schedule.js` | หน้าตารางแข่งและตารางเวลาสุดสัปดาห์ |
 | `js/team-hero.js` | หน้าต่างรายละเอียดทีม |
-| `js/admin.js` | แผงแอดมิน: ตั้งค่าสนาม, ตัดคะแนน, ส่งออกรูปโพย |
+| `js/admin.js` | แผงแอดมิน: ตั้งค่าสนาม, ตัดคะแนน, ส่งออกรูปโพย (โหลดตอนเปิดแผงครั้งแรกเท่านั้น) |
 
 ### `assets/` รูปภาพ (WebP)
 
@@ -55,6 +56,8 @@
 - ทุกไฟล์ใน `js/` ใช้ตัวแปรและฟังก์ชันร่วมกัน (global) ฟังก์ชันที่อยู่ไฟล์หนึ่งเรียกใช้จากอีกไฟล์ได้
 - ลำดับ `<script>` ใน `index.html` สำคัญ: `data-config.js` → `api-service.js` → `js/core.js` → ไฟล์อื่น
 - เพิ่มไฟล์ JS ใหม่ ต้องเพิ่มทั้งใน `index.html` และรายการ `APP_SHELL_FILES` ใน `service-worker.js`
+- โหลดเฉพาะตอนต้องใช้: `js/admin.js` (เปิดแผงแอดมิน) และ Chart.js (เปิดกราฟ) ผ่าน `loadScriptOnce` / `ensureAdminJs` / `ensureChartJs` ใน `js/core.js` จึงไม่มีใน `<script>` ของ `index.html`
+- **ไอคอนใหม่:** ถ้าใช้ไอคอน `fa-xxx` ที่ไม่เคยใช้มาก่อน ต้องรัน `tools/build-icons.py` ใหม่ (วิธีรันอยู่บนหัวไฟล์) ไม่งั้นไอคอนจะไม่ขึ้น · ชุดทดสอบจะแจ้งว่าขาดตัวไหน
 
 ## ขึ้นฤดูกาลใหม่
 

@@ -24,7 +24,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700;800&family=Kanit:wght@300;400;600&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Titillium+Web:ital,wght@0,300;0,400;0,700;0,900;1,700&family=Doto:wght@900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <!-- ไอคอน Font Awesome: ตัดเหลือเฉพาะที่ใช้ (สร้างใหม่ด้วย tools/build-icons.py เมื่อเพิ่มไอคอน) -->
+  <link rel="stylesheet" href="css/icons.css">
   
   <link rel="stylesheet" href="style.css">
   
@@ -1397,8 +1398,7 @@
 
  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   
-  <!-- เพิ่ม Chart.js สำหรับกราฟ Telemetry -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
+  <!-- Chart.js และ js/admin.js โหลดเฉพาะตอนต้องใช้ (ดู loadScriptOnce ใน js/core.js) -->
   
   <!-- เรียงลำดับการโหลดไฟล์ JavaScript ของเรา (ห้ามสลับลำดับ: data-config → api-service → js/core.js → ไฟล์หน้าอื่นๆ) -->
   <script src="data-config.js"></script>
@@ -1417,7 +1417,6 @@
   <script src="js/radio.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/team-hero.js"></script>
-  <script src="js/admin.js"></script>
   <script src="js/pwa.js"></script>
   
   <script>

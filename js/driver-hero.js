@@ -458,6 +458,8 @@ async function renderDriverRadar(fullName, teamColor) {
     return colorCode;
   });
 
+  try { await ensureChartJs(); } catch (e) { return; }
+  if (!canvasEl.isConnected) return;
   if (heroRadarChartInstance) {
     heroRadarChartInstance.destroy();
     heroRadarChartInstance = null;
