@@ -375,16 +375,13 @@ async function rcDrawCard(sum) {
   const K = function(w, px) { return w + ' ' + px + 'px Kanit, sans-serif'; };
   const L = 40, R = W - 40;
 
-  // พื้นหลังดำ + แสงแดง + เส้นเฉียงจางๆ
-  ctx.fillStyle = '#0a0a0d'; ctx.fillRect(0, 0, W, H);
-  let g = ctx.createRadialGradient(W * 0.9, 0, 0, W * 0.9, 0, W);
-  g.addColorStop(0, 'rgba(160,10,20,0.55)'); g.addColorStop(1, 'rgba(160,10,20,0)');
+  // พื้นหลังดำสนิท + ไล่เฉดสีประจำสนามจางๆ ที่มุมบนขวา
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const mainId = String(race.id).replace(/-SPRINT$/i, '-MAIN');
+  const trackColor = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[mainId] && CIRCUIT_INFO[mainId].color) || '#e10600';
+  let g = ctx.createRadialGradient(W, 0, 0, W, 0, W * 0.95);
+  g.addColorStop(0, rcHexA(trackColor, 0.32)); g.addColorStop(1, rcHexA(trackColor, 0));
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  g = ctx.createRadialGradient(0, H, 0, 0, H, W);
-  g.addColorStop(0, 'rgba(160,10,20,0.35)'); g.addColorStop(1, 'rgba(160,10,20,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,255,255,0.025)'; ctx.lineWidth = 14;
-  for (let x = -H; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke(); }
 
   // หัว: ชื่อลีก + วันที่ + แถบแดง
   ctx.textBaseline = 'alphabetic';
@@ -450,7 +447,7 @@ async function rcDrawCard(sum) {
     const color = infos[i] ? infos[i].color : '#555';
     const bx = x + 26, bw = cw - 26, by = y + 20, bh = 110;
     g = ctx.createLinearGradient(0, by, 0, by + bh);
-    g.addColorStop(0, rcHexA(color, 0)); g.addColorStop(1, rcHexA(color, 0.75));
+    g.addColorStop(0, rcHexA(color, 0)); g.addColorStop(1, rcHexA(color, 0.22)); // สีทีมนักแข่งจางๆ
     ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh);
     if (imgs[i]) {
       const ih = 124, iw = imgs[i].width / imgs[i].height * ih;
