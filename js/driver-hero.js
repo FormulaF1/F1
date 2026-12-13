@@ -568,12 +568,6 @@ async function renderDriverRadar(fullName, teamColor) {
 const DH_API = 'https://api.jolpi.ca/ergast/f1/';
 const DH_STORE = 'f1_dh_v1_';
 const DH_SCALE = [0, 1, 2, 4, 6, 8, 10, 12, 15, 18, 25]; // แกนคะแนนแบบ F1 เว้นระยะเท่ากัน
-// สีรองของทีม (แสงดวงที่ 2 ด้านหลังรูป)
-const DH_TEAM_ACCENT = {
-  'Red Bull Racing': '#ffcc00', 'Ferrari': '#ffd000', 'McLaren': '#47c7fc', 'Mercedes': '#c8ccce',
-  'Aston Martin': '#cedc00', 'Alpine': '#0093cc', 'Williams': '#00a3e0', 'VCARB': '#ffffff',
-  'Haas': '#e10600', 'Audi': '#9ea4a8', 'Cadillac': '#ffffff'
-};
 // สัญชาติ (Jolpica) -> ชื่อประเทศ + รหัสธง
 const DH_NATION = {
   Dutch: ['Netherlands', 'nl'], British: ['United Kingdom', 'gb'], Monegasque: ['Monaco', 'mc'], Spanish: ['Spain', 'es'],
@@ -627,7 +621,37 @@ function dhCached(key, ttl, loader) {
   dhMem[key] = { at: 0, pending: pending };
   return pending;
 }
-function dhGet(path) { return fetchJolpicaCached(DH_API + path); }
+// Jolpica จำกัดความถี่ (~4 ครั้ง/วินาที) และคำขอข้อมูลตลอดอาชีพตอบช้า
+// จึงยิงทีละคิว เว้นระยะ รอได้นานขึ้น และลองใหม่เมื่อโดนจำกัดหรือหมดเวลา
+let dhQueue = Promise.resolve();
+function dhSleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+async function dhFetchOnce(url) {
+  const ctrl = new AbortController();
+  const t = setTimeout(function() { ctrl.abort(); }, 15000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) { const e = new Error('Jolpica HTTP ' + res.status); e.status = res.status; throw e; }
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+function dhGet(path) {
+  const url = DH_API + path;
+  if (dhMem['u:' + url]) return dhMem['u:' + url];
+  const job = dhQueue.then(async function() {
+    for (let attempt = 0; ; attempt++) {
+      try { return await dhFetchOnce(url); }
+      catch (e) {
+        if (attempt >= 2 || (e.status && e.status !== 429 && e.status < 500)) throw e;
+        await dhSleep(e.status === 429 ? 2000 * (attempt + 1) : 800);
+      }
+    }
+  });
+  // คำขอถัดไปเริ่มหลังคำขอนี้เริ่มไป 300ms (ไม่ต้องรอให้เสร็จ)
+  dhQueue = dhQueue.then(function() { return dhSleep(300); });
+  const done = job.catch(function(e) { delete dhMem['u:' + url]; throw e; });
+  dhMem['u:' + url] = done;
+  return done;
+}
 function dhTotal(json) { return parseInt(json && json.MRData && json.MRData.total, 10) || 0; }
 function dhRaces(json) { return (json && json.MRData && json.MRData.RaceTable && json.MRData.RaceTable.Races) || []; }
 
@@ -684,17 +708,16 @@ function dhSeason(appName, id) {
 // สถิติตลอดอาชีพ + ข้อมูลแข่งครั้งแรก / ชนะครั้งแรก / แชมป์โลก
 function dhCareer(appName, id) {
   return dhCached('c_' + id, 12 * 3600e3, async function() {
-    // แบ่ง 2 รอบ ไม่ยิงพร้อมกันเกินไป (Jolpica จำกัดความถี่)
-    const [all, wins, standings] = await Promise.all([
-      dhGet('drivers/' + id + '/results.json?limit=1'),
-      dhGet('drivers/' + id + '/results/1.json?limit=1'),
-      dhGet('drivers/' + id + '/driverStandings.json?limit=100')
+    const soft = function(path) { return dhGet(path).catch(function() { return null; }); };
+    const all = await dhGet('drivers/' + id + '/results.json?limit=1');
+    const [wins, p2, p3, poles, standings] = await Promise.all([
+      soft('drivers/' + id + '/results/1.json?limit=1'),
+      soft('drivers/' + id + '/results/2.json?limit=1'),
+      soft('drivers/' + id + '/results/3.json?limit=1'),
+      soft('drivers/' + id + '/qualifying/1.json?limit=1'),
+      soft('drivers/' + id + '/driverStandings.json?limit=100')
     ]);
-    const [p2, p3, poles] = await Promise.all([
-      dhGet('drivers/' + id + '/results/2.json?limit=1'),
-      dhGet('drivers/' + id + '/results/3.json?limit=1'),
-      dhGet('drivers/' + id + '/qualifying/1.json?limit=1')
-    ]);
+    if (!wins || !p2 || !p3 || !poles || !standings) throw new Error('career partial');
     const lists = (standings && standings.MRData && standings.MRData.StandingsTable && standings.MRData.StandingsTable.StandingsLists) || [];
     let points = 0, titles = 0;
     lists.forEach(function(l) {
@@ -801,7 +824,7 @@ function dhRenderChart(season) {
       if (r.points > 0) h = dhBarHeight(r.points);
       else cls += r.pos ? ' z' : ' dnf';
     } else cls += (r.date && r.date > today) ? ' fut' : ' none';
-    bars += '<button type="button" class="' + cls + '" onclick="dhTapBar(' + i + ')"><i style="height:' + (h ? 'calc(' + (h * 100).toFixed(1) + '% )' : '5px') + '"></i></button>';
+    bars += '<button type="button" class="' + cls + '" onclick="dhTapBar(' + i + ')"><i style="height:' + (h ? 'calc(' + (h * 100).toFixed(1) + '% )' : '4px') + '"></i></button>';
   });
   box.innerHTML = '<div class="dh-yl">' + DH_SCALE.slice(1).map(function(v) { return '<span>' + v + '</span>'; }).join('') + '</div>' +
     '<div class="dh-bars">' + bars + '</div><div class="dh-x0">R</div>' +
@@ -940,7 +963,6 @@ function dhShow(fullName, predictMode) {
 
   const content = document.getElementById('heroBgColor');
   content.style.setProperty('--dh-c', info.color || '#888');
-  content.style.setProperty('--dh-a', DH_TEAM_ACCENT[info.team] || '#ffffff');
   content.classList.toggle('is-predict', !!predictMode);
   const parts = fullName.split(' ');
   dhSetText('heroDriverFirstName', parts[0]);
