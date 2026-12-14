@@ -292,42 +292,33 @@ function showPlayerStats(playerName) {
     const logoUrl = TEAM_LOGOS[pTeam] ? getDriveDirectLink(TEAM_LOGOS[pTeam]) : "";
     const avatarHtml = logoUrl ? ('<img src="' + logoUrl + '" alt="Team">') : '<i class="fa-solid fa-user-astronaut text-secondary"></i>';
 
+    const myName = localStorage.getItem('f1_player_name') || '';
+    const isMe = !!myName && myName.toLowerCase() === String(playerName).toLowerCase();
+    const rankNum = Number(res.rank);
+    const rankTxt = (res.rank === undefined || res.rank === null || res.rank === '' || res.rank === '-') ? '–' : (isNaN(rankNum) ? String(res.rank) : 'P' + rankNum);
+    const numOr = function(v) { return (v === undefined || v === null || v === '') ? '–' : v; };
+
     let html = `
-      <div class="stats-super-license" style="--team-color: ${teamColor}; text-align: left;">
-        
-        <!-- 1. Super License Header -->
-        <div class="sl-header mb-3">
-          <div class="sl-avatar">
-            ${avatarHtml}
-          </div>
-          <div class="sl-info">
-            <div class="sl-name">${escapeHtml(res.playerName)}</div>
-            <div class="sl-team" style="color: ${teamColor};">${escapeHtml(pTeam)}</div>
-          </div>
+      <div class="stats-super-license ps-v2" style="--team-color: ${teamColor}; text-align: left;">
 
-          <div class="sl-rank">
-            <span class="sl-rank-lbl">CURRENT RANK</span>
-            <span class="sl-rank-val">${res.rank}</span>
+        <!-- 1. หัวโปรไฟล์: โลโก้ ชื่อ อันดับ คะแนน + ป้ายเล็ก -->
+        <div class="ps-hero">
+          <div class="ps-logo">${avatarHtml}</div>
+          <div class="ps-name">${escapeHtml(res.playerName || playerName)}</div>
+          <div class="ps-team" style="color: ${teamColor};">${escapeHtml(pTeam)}</div>
+          <div class="ps-kpi">
+            <div><b>${escapeHtml(rankTxt)}</b><small>RANK</small></div>
+            <div><b class="is-pts">${escapeHtml(String(numOr(res.totalScore)))}</b><small>POINTS</small></div>
+          </div>
+          <div class="ps-chips">
+            <span>🎯 ถูกเป๊ะ <b>${escapeHtml(String(numOr(res.exactHits)))}</b></span>
+            <span>⚡ FL <b>${escapeHtml(String(numOr(res.flHits)))}</b></span>
+            <span class="ps-chip-fire">🔥 ติดกัน <b>–</b></span>
+            <button type="button" class="ps-chip-bd">🏅 <b>–</b></button>
           </div>
         </div>
 
-        <!-- 2. Telemetry Bento Box -->
-        <div class="telemetry-grid mb-3">
-          <div class="telemetry-widget border-yellow">
-            <div class="widget-head"><i class="fa-solid fa-trophy text-warning"></i> <span>TOTAL SCORE</span></div>
-            <div class="widget-value text-warning fs-3">${res.totalScore} <span class="fs-6 text-secondary">PTS</span></div>
-          </div>
-          <div class="telemetry-widget border-blue">
-            <div class="widget-head"><i class="fa-solid fa-crosshairs text-info"></i> <span>EXACT HITS</span></div>
-            <div class="widget-value text-info fs-3">${res.exactHits} <span class="fs-6 text-secondary">Times</span></div>
-          </div>
-          <div class="telemetry-widget border-purple" style="grid-column: span 2;">
-            <div class="widget-head"><i class="fa-solid fa-bolt text-purple"></i> <span>FASTEST LAP PREDICTIONS</span></div>
-            <div class="widget-value text-purple fs-4">${res.flHits} <span class="fs-6 text-secondary">Successful Picks</span></div>
-          </div>
-        </div>
-
-        <!-- 3. Telemetry Line Chart -->
+        <!-- 2. Telemetry Line Chart -->
         <div class="d-flex align-items-center mb-2">
           <i class="fa-solid fa-chart-area text-danger me-2"></i>
           <span class="f1-font fw-bold text-white" style="letter-spacing: 0.5px; font-size: 0.9rem;">RACE-BY-RACE TELEMETRY</span>
@@ -336,18 +327,38 @@ function showPlayerStats(playerName) {
         <div class="chart-container" style="position: relative; height: 220px; width: 100%; background: #0a0a0e; border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 10px 5px;">
           <canvas id="playerTelemetryChart"></canvas>
         </div>
+
+        <!-- 3. แท็บใต้กราฟ: เหรียญ / สตรีค / รายสนาม (รายสนามเฉพาะของตัวเอง) -->
+        <div class="ps-tabs${isMe ? '' : ' is-2'}" role="tablist">
+          <button type="button" class="active" data-tab="badges">เหรียญ</button>
+          <button type="button" data-tab="streak">สตรีค</button>
+          ${isMe ? '<button type="button" data-tab="races">รายสนาม</button>' : ''}
+        </div>
+        <div class="ps-pane" data-ps="badges"><div class="ps-empty">กำลังโหลดเหรียญ...</div></div>
+        <div class="ps-pane d-none" data-ps="streak"><div class="ps-empty">กำลังโหลด...</div></div>
+        ${isMe ? '<div class="ps-pane d-none" data-ps="races">' + (buildMyRaceBreakdownList(res.history) || '<div class="ps-empty">ยังไม่มีสนามที่คิดคะแนนแล้ว</div>') + '</div>' : ''}
       </div>
     `;
     body.innerHTML = html;
-    // 🏅 สตรีค + เหรียญ (js/recap.js) ใต้กล่องสถิติ
-    if (typeof recapInsertProfile === 'function') recapInsertProfile(res.playerName || playerName, body.querySelector('.telemetry-grid'));
-
-    // 🏁 คะแนนรายสนาม: แสดงเฉพาะเมื่อเปิดสถิติของตัวเอง แตะแต่ละสนามเพื่อเปิดหน้าตรวจคะแนน
-    const myName = localStorage.getItem('f1_player_name') || '';
-    if (myName && myName.toLowerCase() === String(playerName).toLowerCase()) {
-      const slBox = body.querySelector('.stats-super-license');
-      if (slBox) slBox.insertAdjacentHTML('beforeend', buildMyRaceBreakdownList(res.history));
-    }
+    const psRoot = body.querySelector('.ps-v2');
+    const psShowTab = function(tab) {
+      psRoot.querySelectorAll('.ps-tabs button').forEach(function(btn) { btn.classList.toggle('active', btn.getAttribute('data-tab') === tab); });
+      psRoot.querySelectorAll('.ps-pane').forEach(function(pn) { pn.classList.toggle('d-none', pn.getAttribute('data-ps') !== tab); });
+    };
+    psRoot.querySelector('.ps-tabs').addEventListener('click', function(e) {
+      const btn = e.target.closest('button[data-tab]');
+      if (!btn) return;
+      triggerHaptic();
+      psShowTab(btn.getAttribute('data-tab'));
+    });
+    psRoot.querySelector('.ps-chip-bd').addEventListener('click', function() {
+      triggerHaptic();
+      psShowTab('badges');
+      const tabs = psRoot.querySelector('.ps-tabs');
+      if (tabs && tabs.scrollIntoView) tabs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    // 🏅 เหรียญ + 🔥 สตรีค (js/recap.js)
+    if (typeof recapFillProfile === 'function') recapFillProfile(res.playerName || playerName, psRoot);
 
     // การวาดกราฟผ่าน Chart.js
     let chartOk = true;

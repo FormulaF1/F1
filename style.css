@@ -6071,3 +6071,42 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 #btnPred.is-drs { background: linear-gradient(90deg, #00e676, #00a152) !important; color: #00170a !important; border-color: #00e676 !important; }
 .drs-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; background: #00e676; color: #002a10; font: italic 900 0.62rem/1.4 'Titillium Web', sans-serif; letter-spacing: 0.5px; vertical-align: middle; box-shadow: 0 0 10px rgba(0, 230, 118, 0.45); }
 .cm-chip.is-drs { border-color: rgba(0, 230, 118, 0.6) !important; }
+
+/* =========================================================
+   PLAYER CAREER STATS (แบบ C): หัวโปรไฟล์ตรงกลาง + แท็บใต้กราฟ
+   ========================================================= */
+.ps-v2 { --ps-pad: var(--bs-modal-padding, 1rem); }
+.ps-hero { margin: calc(-1 * var(--ps-pad)) calc(-1 * var(--ps-pad)) 18px; padding: 20px 16px 16px; text-align: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team-color) 38%, transparent), transparent); }
+.ps-logo { width: 58px; height: 58px; margin: 0 auto; border-radius: 50%; background: #000; display: grid; place-items: center; overflow: hidden;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--team-color) 45%, transparent); }
+.ps-logo img { width: 76%; height: 76%; object-fit: contain; }
+.ps-logo i { font-size: 1.5rem; }
+.ps-name { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1.75rem; line-height: 1.05; margin-top: 8px; color: #fff; text-transform: uppercase; word-break: break-word; }
+.ps-team { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; }
+.ps-kpi { display: flex; justify-content: center; gap: 30px; margin-top: 12px; }
+.ps-kpi b { display: block; font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 2.1rem; line-height: 1; color: #fff; }
+.ps-kpi b.is-pts { color: #ffcc00; }
+.ps-kpi small { font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 0.66rem; letter-spacing: 1.5px; color: #999; }
+.ps-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+.ps-chips > * { background: rgba(255, 255, 255, 0.07); border: 0; border-radius: 20px; padding: 4px 11px; font-family: 'Kanit', sans-serif; font-weight: 400; font-size: 0.76rem; color: #ccc; line-height: 1.4; }
+.ps-chips b { font-weight: 600; color: #fff; }
+.ps-chip-bd { cursor: pointer; }
+.ps-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(255, 255, 255, 0.05); border-radius: 11px; padding: 3px; margin: 16px 0 12px; scroll-margin-top: 10px; }
+.ps-tabs.is-2 { grid-template-columns: repeat(2, 1fr); }
+.ps-tabs button { border: 0; background: transparent; color: #999; font-family: 'Kanit', sans-serif; font-weight: 500; font-size: 0.85rem; padding: 7px 0; border-radius: 9px; transition: background 0.2s, color 0.2s; }
+.ps-tabs button.active { background: #e10600; color: #fff; }
+.ps-pane { min-height: 60px; }
+.ps-pane .lbx-bd-head { display: none; }
+.ps-empty { text-align: center; color: #888; font-size: 0.8rem; padding: 18px 0; }
+.ps-badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 4px; }
+.ps-badges .ps-bd { background: transparent; border: 0; padding: 2px 0 0; border-radius: 12px; color: inherit; display: flex; flex-direction: column; align-items: center; }
+.ps-badges .ps-bd .rc-m { position: relative; width: 46px; height: 46px; font-size: 1.35rem; transition: transform 0.15s; }
+.ps-badges .ps-bd.is-sel .rc-m { transform: scale(1.1); box-shadow: inset 0 0 0 2px var(--bc), 0 0 14px color-mix(in srgb, var(--bc) 50%, transparent); }
+.ps-badges .ps-bd.lk.is-sel .rc-m { opacity: 0.6; }
+.ps-badges .ps-bd .rc-x { top: -4px; right: -6px; }
+.ps-badges .ps-bd b { font-size: 0.66rem; font-weight: 400; margin-top: 5px; }
+.ps-badges .ps-bd .rc-pg { display: block; width: 70%; margin: 4px auto 0; height: 3px; }
+.ps-bd-desc { margin-top: 12px; background: rgba(255, 255, 255, 0.04); border-radius: 10px; padding: 8px 12px; font-family: 'Kanit', sans-serif; font-weight: 300; font-size: 0.75rem; color: #aaa; text-align: center; line-height: 1.5; }
+.ps-bd-desc b { font-weight: 600; color: #fff; }
+.ps-bd-desc .ok { color: #22c55e; font-weight: 500; }
