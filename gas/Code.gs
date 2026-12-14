@@ -1695,26 +1695,24 @@ function adminSetupNewSeasonCalendar(pin, seasonYear) {
     races.forEach(r => {
       const roundPadded = String(parseInt(r.round, 10)).padStart(2, '0');
 
+      // เวลาปิดรับ: 1 ชม. ก่อน Qualifying
+      // สุดสัปดาห์ที่มี Sprint: Sprint และ Main ปิดพร้อมกัน 1 ชม. ก่อน Sprint Qualifying (วันศุกร์)
+      // (ถ้าใช้เวลา Qualifying วันเสาร์ Sprint จะแข่งจบไปแล้ว)
+      const toDl = function(sess) {
+        if (!sess || !sess.date || !sess.time) return "";
+        const dt = new Date(`${sess.date}T${sess.time}`);
+        return isNaN(dt.getTime()) ? "" : Utilities.formatDate(new Date(dt.getTime() - 3600000), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
+      };
+      let mainDl = toDl(r.Qualifying);
       if (r.Sprint) {
-        let sprintDl = "";
-        const sq = r.SprintQualifying || r.SprintShootout;
-        if (sq && sq.date && sq.time) {
-          const sqDt = new Date(`${sq.date}T${sq.time}`);
-          if (!isNaN(sqDt.getTime())) {
-            sprintDl = Utilities.formatDate(new Date(sqDt.getTime() - 3600000), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
-          }
-        }
-        newRows.push([`R${roundPadded}-SPRINT`, `${r.raceName} (Sprint)`, "Sprint", sprintDl, "CLOSED", "", "", "", "", "", ""]);
-      }
-
-      let mainDl = "";
-      if (r.Qualifying && r.Qualifying.date && r.Qualifying.time) {
-        const qDt = new Date(`${r.Qualifying.date}T${r.Qualifying.time}`);
-        if (!isNaN(qDt.getTime())) {
-          mainDl = Utilities.formatDate(new Date(qDt.getTime() - 3600000), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
-        }
+        const sprintDl = toDl(r.SprintQualifying || r.SprintShootout);
+        if (sprintDl && (!mainDl || sprintDl < mainDl)) mainDl = sprintDl;
       }
       const initialStatus = newRows.length === 0 ? "OPEN" : "CLOSED";
+
+      if (r.Sprint) {
+        newRows.push([`R${roundPadded}-SPRINT`, `${r.raceName} (Sprint)`, "Sprint", mainDl, initialStatus, "", "", "", "", "", ""]);
+      }
       newRows.push([`R${roundPadded}-MAIN`, r.raceName, "Main", mainDl, initialStatus, "", "", "", "", "", ""]);
     });
 
@@ -2131,6 +2129,7 @@ function listPlayersWithoutPin() {
 const AUTO_OPEN_DAYS_AHEAD = 7;      // เปิดรับคำทายเมื่อเหลือไม่เกิน 7 วันก่อนปิดรับ
 const AUTO_CALC_AFTER_HOURS = 36;    // ตัดคะแนนหลังปิดรับ 36 ชม. (แข่งจบแล้ว และผลทางการนิ่งแล้ว)
 const AUTO_CALC_GIVE_UP_DAYS = 14;   // เลยไป 14 วันยังไม่มีผล (เช่น สนามถูกยกเลิก) ให้เลิกพยายาม
+const AUTO_CALC_SPRINT_WEEKEND_EXTRA_HOURS = 24; // สุดสัปดาห์ Sprint ปิดรับวันศุกร์ (เร็วขึ้น 1 วัน) จึงรอ Main เพิ่มอีก 24 ชม.
 
 function autoRaceManager() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -2141,13 +2140,18 @@ function autoRaceManager() {
   const log = [];
 
   // 1) ดึงผลทางการ + ตัดคะแนน สำหรับสนามที่ปิดรับไปแล้วอย่างน้อย 36 ชม. และยังไม่ได้ตัดคะแนน
+  //    (Main ของสุดสัปดาห์ที่มี Sprint รอเพิ่มอีก 24 ชม. ให้ผลทางการนิ่งก่อน)
+  const sprintRounds = {};
+  rows.forEach(r => { const rid = String(r[0] || "").trim().toUpperCase(); if (/-SPRINT$/.test(rid)) sprintRounds[rid.replace(/-SPRINT$/, "")] = true; });
   rows.forEach(r => {
     const id = String(r[0] || "").trim();
     const status = String(r[4] || "").trim().toUpperCase();
     const dl = r[3] ? new Date(r[3]) : null;
     if (!id || status === "CALCULATED" || !dl || isNaN(dl.getTime())) return;
     const since = now - dl.getTime();
-    if (since < AUTO_CALC_AFTER_HOURS * 3600000 || since > AUTO_CALC_GIVE_UP_DAYS * 86400000) return;
+    const isSprintWeekendMain = /-MAIN$/i.test(id) && sprintRounds[id.toUpperCase().replace(/-MAIN$/, "")];
+    const waitHours = AUTO_CALC_AFTER_HOURS + (isSprintWeekendMain ? AUTO_CALC_SPRINT_WEEKEND_EXTRA_HOURS : 0);
+    if (since < waitHours * 3600000 || since > AUTO_CALC_GIVE_UP_DAYS * 86400000) return;
 
     const fetched = fetchOfficialResults_(id);
     if (!fetched.success || !fetched.data) return; // ผลทางการยังไม่ออก ลองใหม่รอบหน้า
