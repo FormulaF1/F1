@@ -124,6 +124,13 @@ function ixLaps(key) {
   const iconCss = fs.readFileSync(path.join(ROOT, 'css/icons.css'), 'utf8');
   const iconSrc = ['index.html', 'api-service.js', 'data-config.js'].concat(fs.readdirSync(path.join(ROOT, 'js')).map(f => 'js/' + f)).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
   const missingIcons = [...new Set(iconSrc.match(/(?<![\w-])fa-[a-z0-9]+(?:-[a-z0-9]+)*/g))].filter(n => !iconCss.includes('.' + n + '::before') && !iconCss.includes('.' + n + '{') && !iconCss.includes('.' + n + ','));
+  // ไฟล์หน้าตา css/*.css: ทุกไฟล์ที่ index.html โหลดต้องมีจริง และอยู่ในรายการแคชออฟไลน์ของ service-worker.js (wide.css ต้องท้ายสุด)
+  { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(ROOT, 'service-worker.js'), 'utf8');
+    const cssLinks = [...html.matchAll(/<link rel="stylesheet" href="(css\/[\w-]+\.css)">/g)].map(m => m[1]);
+    const bad = cssLinks.filter(f => !fs.existsSync(path.join(ROOT, f)) || !sw.includes("'./" + f + "'"));
+    const onDisk = fs.readdirSync(path.join(ROOT, 'css')).filter(f => f.endsWith('.css')).map(f => 'css/' + f);
+    const unlinked = onDisk.filter(f => !cssLinks.includes(f));
+    check(cssLinks.length >= 12 && !bad.length && !unlinked.length && cssLinks[cssLinks.length - 1] === 'css/wide.css', 'หน้าตา: ไฟล์ css ครบ ลิงก์ครบ อยู่ในแคชออฟไลน์ และ wide.css โหลดท้ายสุด' + (bad.length ? ' (มีปัญหา: ' + bad.join(', ') + ')' : '') + (unlinked.length ? ' (ไม่ได้ลิงก์: ' + unlinked.join(', ') + ')' : '')); }
   check(missingIcons.length === 0, 'ไอคอน: มีครบทุกตัวที่ใช้' + (missingIcons.length ? ' (ขาด ' + missingIcons.join(', ') + ' → รัน tools/build-icons.py)' : ''));
   check(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('900 16px "Font Awesome 6 Free"'))), 'ไอคอน: โหลดฟอนต์ไอคอนจากในแอปได้');
   check(await p.evaluate(() => typeof Chart === 'undefined' && typeof handleAdminSubmit === 'undefined'), 'โหลดช้า: Chart.js และ admin.js ยังไม่โหลดตอนเปิดแอป');

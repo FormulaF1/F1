@@ -7,7 +7,7 @@
 | ไฟล์ | หน้าที่ |
 |---|---|
 | `index.html` | โครงหน้าเว็บทั้งหมด |
-| `style.css` | หน้าตา สี ฟอนต์ |
+| `css/*.css` | หน้าตา แยกตามหน้า: `base` (สี ฟอนต์ ปุ่ม ทั้งแอป) · `nav` · `home` · `schedule` · `predict` · `community` · `track` · `standings` · `hero` · `recap` · `admin` · `wide` (iPad/PC) — ลำดับ `<link>` ใน index.html สำคัญ ไฟล์หลังทับไฟล์ก่อน และ `wide.css` ต้องอยู่ท้ายสุด |
 | `css/icons.css` + `assets/fonts/` | ไอคอน Font Awesome ตัดเหลือเฉพาะที่ใช้ (สร้างด้วย `tools/build-icons.py`) |
 | `data-config.js` | ข้อมูลนักแข่ง ทีม เบอร์รถ โลโก้ รูปสนาม (แก้รายชื่อนักแข่งที่นี่) |
 | `api-service.js` | เชื่อมต่อ Google Apps Script, OpenF1, Jolpica |
