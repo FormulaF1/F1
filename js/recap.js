@@ -469,27 +469,41 @@ async function rcDrawCard(sum) {
   // แถวผู้เล่นทุกคน: รถทีม + พื้นสีทีม + ชื่อ / ขยับ / คะแนนสนามนี้ / คะแนนรวม
   const teams = rows.map(function(r) { return rcTeamOf(r.player); });
   const cars = await Promise.all(teams.map(function(t) { return rcLoadImg(typeof TEAM_CARS !== 'undefined' ? TEAM_CARS[t] : ''); }));
+  const logos = await Promise.all(teams.map(function(t) { return rcLoadImg(typeof TEAM_LOGOS !== 'undefined' ? TEAM_LOGOS[t] : ''); }));
   rows.forEach(function(r, i) {
     const ry = ROW_Y + 34 + i * (ROW_H + ROW_GAP);
     const color = (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[teams[i]]) || '#555555';
     const rx = L, rw = 690;
+    // พื้น: สีทีมเข้มด้านซ้าย ค่อยๆ จางเป็นสีดำทางขวา
     rcRound(ctx, rx, ry, rw, ROW_H, 16);
+    ctx.fillStyle = '#0a0a0d'; ctx.fill();
     g = ctx.createLinearGradient(rx, 0, rx + rw, 0);
-    g.addColorStop(0, rcHexA(color, 0.95)); g.addColorStop(0.55, rcHexA(color, 0.35)); g.addColorStop(1, 'rgba(20,20,26,0.95)');
+    g.addColorStop(0, rcHexA(color, 0.95)); g.addColorStop(0.3, rcHexA(color, 0.6)); g.addColorStop(0.75, rcHexA(color, 0.12)); g.addColorStop(1, rcHexA(color, 0));
     ctx.fillStyle = g; ctx.fill();
     ctx.save(); rcRound(ctx, rx, ry, rw, ROW_H, 16); ctx.clip();
+    // ลายน้ำโลโก้ทีม (ขวาสุด จางๆ)
+    if (logos[i]) {
+      const lh = ROW_H * 1.5, lw = logos[i].width / logos[i].height * lh;
+      ctx.globalAlpha = 0.16;
+      ctx.drawImage(logos[i], rx + rw - lw * 0.8, ry + ROW_H / 2 - lh / 2, lw, lh);
+      ctx.globalAlpha = 1;
+    }
+    // รถทีม ต่อจากชื่อ
     if (cars[i]) {
-      const ch = ROW_H - 8, cw2 = Math.min(400, cars[i].width / cars[i].height * ch);
-      ctx.drawImage(cars[i], rx + 6, ry + ROW_H / 2 - (cw2 / cars[i].width * cars[i].height) / 2, cw2, cw2 / cars[i].width * cars[i].height);
+      const maxW = 380, ch0 = ROW_H - 10;
+      let cw2 = cars[i].width / cars[i].height * ch0, ch2 = ch0;
+      if (cw2 > maxW) { cw2 = maxW; ch2 = cw2 / cars[i].width * cars[i].height; }
+      ctx.drawImage(cars[i], rx + 300, ry + ROW_H / 2 - ch2 / 2, cw2, ch2);
     }
     ctx.restore();
+    // ชื่อผู้เล่นชิดซ้าย
     let nfs = 48;
     const nm = rcCleanName(r.player).toUpperCase();
     ctx.font = T(900, nfs);
-    while (nfs > 24 && ctx.measureText(nm).width > 290) { nfs -= 2; ctx.font = T(900, nfs); }
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
+    while (nfs > 24 && ctx.measureText(nm).width > 270) { nfs -= 2; ctx.font = T(900, nfs); }
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
     ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 8;
-    ctx.fillText(nm, rx + rw - 22, ry + ROW_H / 2 + nfs * 0.36);
+    ctx.fillText(nm, rx + 24, ry + ROW_H / 2 + nfs * 0.36);
     ctx.shadowBlur = 0;
     ctx.textAlign = 'center';
     if (r.move) {
