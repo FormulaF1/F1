@@ -3663,7 +3663,7 @@ html, body {
 }
 
 .bb-th-row-lead {
-  width: 44px;
+  width: 52px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -5928,7 +5928,7 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 /* ข้อมูลนักแข่ง */
 .dh-info { margin-top: 14px; }
 .dh-row { display: flex; align-items: center; gap: 18px; padding: 15px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
-.dh-row .ic { width: 40px; display: grid; place-items: center; flex: none; }
+.dh-row .ic { width: 52px; display: grid; place-items: center; flex: none; }
 .dh-row .ic svg { width: 28px; height: 28px; }
 .dh-row .ic img { width: 38px; max-height: 30px; object-fit: contain; }
 .dh-row .ic .flag { width: 38px; height: 26px; border-radius: 5px; object-fit: cover; }
@@ -6008,3 +6008,5 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 /* เลขรถสไตล์ประจำตัวนักแข่ง: ใช้รูปเป็น mask สีตาม color ของกล่องที่ครอบ */
 .dnum { display: inline-block; height: 0.82em; max-width: 2.6em; vertical-align: -0.04em; background-color: currentColor; -webkit-mask: var(--dnum-src) center / contain no-repeat; mask: var(--dnum-src) center / contain no-repeat; }
 .th-h2h-num .dnum { height: 0.9em; }
+/* เลขกว้าง (เช่น 30, 44) ย่อให้พอดีช่องไอคอน ไม่ทับข้อความ */
+.dh-row .ic .dnum, .bb-th-row-lead .dnum { max-width: 52px; }
