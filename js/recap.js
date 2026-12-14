@@ -145,7 +145,8 @@ function rcCompute(data) {
 
     // ตารางคะแนนรวมหลังสนามนี้ (ทุกคน รวมคนที่ไม่ได้ส่ง/ไม่ได้คะแนน)
     const standings = names.map(function(n) {
-      return { player: n, score: scores[n], total: totals[n], rank: after[n], move: before[n] - after[n] };
+      const pk = rc.picks.find(function(p) { return p.player === n; });
+      return { player: n, score: scores[n], total: totals[n], rank: after[n], move: before[n] - after[n], drs: !!(pk && pk.drs) };
     }).sort(function(a, b) { return b.total - a.total || a.player.localeCompare(b.player); });
 
     summaries.push({
@@ -505,6 +506,14 @@ async function rcDrawCard(sum) {
     ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 8;
     ctx.fillText(nm, rx + 24, ry + ROW_H / 2 + nfs * 0.36);
     ctx.shadowBlur = 0;
+    // ใช้การ์ด DRS BOOST สนามนี้: ป้ายเขียวต่อท้ายชื่อ
+    if (r.drs) {
+      const px = rx + 24 + ctx.measureText(nm).width + 12, pw = 66, ph = 30, py = ry + ROW_H / 2 - ph / 2;
+      rcRound(ctx, px, py, pw, ph, 7); ctx.fillStyle = '#00e676'; ctx.fill();
+      ctx.font = T(900, 20); ctx.fillStyle = '#002a10'; ctx.textAlign = 'center';
+      ctx.fillText('DRS×2', px + pw / 2, py + ph / 2 + 7);
+      ctx.textAlign = 'left';
+    }
     ctx.textAlign = 'center';
     if (r.move) {
       ctx.font = T(900, 34); ctx.fillStyle = r.move > 0 ? '#22c55e' : '#ef4444';

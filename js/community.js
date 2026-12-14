@@ -181,7 +181,7 @@ function cmShowLoading(on) {
 
 // ระหว่างเปิดรับ/ยังไม่เปิด/ไม่มีคนทาย: ภาพรถบนโค้ง + (ชิปชื่อคนที่ส่งแล้ว หรือ NO PICKS)
 // names: array = รายชื่อคนส่งโพยแล้ว (คำทายยังซ่อนอยู่) / null = ไม่มีรายชื่อ ให้แสดง NO PICKS + msg
-function cmShowOpenArt(on, msg, names) {
+function cmShowOpenArt(on, msg, names, drsNames) {
   if (on) cmShowLoading(false);
   const art = cmEl('cmOpenArt');
   if (art) art.style.display = on ? '' : 'none';
@@ -189,7 +189,8 @@ function cmShowOpenArt(on, msg, names) {
   if (noteBox && on) {
     if (Array.isArray(names) && names.length) {
       noteBox.innerHTML = '<div class="cm-chips">' + names.map(function(n) {
-        return '<span class="cm-chip"><i class="fa-solid fa-lock"></i>' + escapeHtml(n) + '</span>';
+        const drs = Array.isArray(drsNames) && drsNames.indexOf(n) !== -1;
+        return '<span class="cm-chip' + (drs ? ' is-drs' : '') + '"><i class="fa-solid fa-lock"></i>' + escapeHtml(n) + (drs ? drsPillHtml() : '') + '</span>';
       }).join('') + '</div><small>ส่งโพยแล้ว ' + names.length + ' คน · คำทายจะเปิดเมื่อหมดเวลาทายผล</small>';
     } else {
       const text = Array.isArray(names) ? 'ยังไม่มีใครส่งโพยสนามนี้' : (msg || 'โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล');
@@ -289,7 +290,7 @@ function cmTicketHtml(p, index, isCalculated) {
     return '<div class="ticket-pick-item"><span class="ticket-pos-pill' + cls + '">' + lbl + '</span><span class="ticket-driver-dot" style="background:' + cmDriverColor(name) + '"></span><span class="ticket-driver-txt">' + escapeHtml(getShortDriverName(name)) + '</span></div>';
   };
   return '<div class="pred-ticket"><div class="ticket-main">' +
-      '<div class="ticket-player-header"><div class="ticket-player-name"><i class="fa-solid fa-id-badge text-danger me-2"></i>' + escapeHtml(playerName) + '</div>' +
+      '<div class="ticket-player-header"><div class="ticket-player-name"><i class="fa-solid fa-id-badge text-danger me-2"></i>' + escapeHtml(playerName) + (p.drs ? drsPillHtml() : '') + '</div>' +
       '<span class="ticket-pass-tag">PASS #' + passNum + '</span></div>' +
       '<div class="ticket-picks-grid">' + pick(' p1', 'P1', p1) + pick(' p2', 'P2', p2) + pick(' p3', 'P3', p3) + pick('', 'P4', p4) + '</div>' +
       (fl ? '<div class="ticket-fl-bar"><i class="fa-solid fa-bolt"></i><span>FL: ' + escapeHtml(getShortDriverName(fl)) + '</span></div>' : '') +
@@ -338,7 +339,7 @@ function loadCommunityPredictions() {
       // ยังเปิดรับ: แสดงแค่จำนวนคนส่งโพย (ต้องใช้ Code.gs ที่ส่งรายชื่อ submitted มาด้วย)
       const names = res && Array.isArray(res.submitted) ? res.submitted : null;
       cmSetPassCount(names ? names.length : null);
-      cmShowOpenArt(true, '', names);
+      cmShowOpenArt(true, '', names, res && res.drs);
       return;
     }
 

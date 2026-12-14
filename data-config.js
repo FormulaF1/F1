@@ -228,8 +228,9 @@ const SCORING_RULES = {
 };
 const GAP_SCORING = {
   FROM_SEASON: 2027,
-  main:   { gap: [4, 2, 1], grandSlam: 5, fl: 2 }, // เป๊ะ 4 / คลาด 1 อันดับ 2 / คลาด 2 อันดับ 1
-  sprint: { gap: [2, 1],    grandSlam: 2, fl: 0 }
+  main:   { gap: [4, 2],    grandSlam: 5, fl: 2 }, // เป๊ะ 4 / คลาด 1 อันดับ 2 / คลาด 2 อันดับขึ้นไป 0
+  sprint: { gap: [2, 1],    grandSlam: 2, fl: 0 },
+  drsMultiplier: 2       // DRS BOOST: คะแนน P1-P4 ของ Main x2 (Grand Slam / FL ไม่คูณ)
 };
 
 // ==========================================

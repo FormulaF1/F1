@@ -148,7 +148,7 @@ async function callGAS(action, payload = {}, options = { useCache: false, ttl: 3
       if (!response.ok) throw new Error(`GAS HTTP ${response.status}`);
       const result = await response.json();
 
-      if (["submitPrediction", "registerPlayer", "saveResultAndCalculate", "adminUpdateRaceSettings", "adminSaveTrackMediaLinks"].includes(action)) {
+      if (["submitPrediction", "setDrsBoost", "registerPlayer", "saveResultAndCalculate", "adminUpdateRaceSettings", "adminSaveTrackMediaLinks"].includes(action)) {
         apiCache.clear();
       } else if (options.useCache && result && result.success !== false) {
         apiCache.set(cacheKey, { data: result, timestamp: Date.now() });
