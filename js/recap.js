@@ -550,8 +550,11 @@ async function openRaceShare(raceId) {
   el.className = 'rc-ov rc-ov-sheet';
   el.innerHTML = '<div class="rc-sheet"><div class="rc-grab"></div><div class="rc-sheet-t">แชร์สรุปสนามลงกลุ่ม</div><div class="rc-sheet-s">สร้างเป็นรูปพร้อมส่ง (คะแนนรวมทุกคน)</div>' +
     '<div class="rc-prev"><div class="text-secondary small py-5 text-center">กำลังสร้างการ์ด...</div></div>' +
-    '<button type="button" class="rc-btn rc-btn-line" data-act="share" disabled>💬 แชร์ไป LINE / แอปอื่น</button>' +
-    '<div class="rc-row"><button type="button" class="rc-btn rc-btn-g" data-act="save" disabled>⬇️ บันทึกรูป</button><button type="button" class="rc-btn rc-btn-g" data-act="copy" disabled>📋 คัดลอกข้อความ</button></div></div>';
+    '<div class="rc-acts">' +
+    '<button type="button" class="rc-ac" data-act="save" disabled><b><i class="fa-solid fa-download"></i></b>Save</button>' +
+    '<button type="button" class="rc-ac rc-ac-p" data-act="share" disabled><b><i class="fa-solid fa-share-nodes"></i></b>Share</button>' +
+    '<button type="button" class="rc-ac" data-act="copy" disabled><b><i class="fa-regular fa-copy"></i></b>Copy</button>' +
+    '</div></div>';
   document.body.appendChild(el);
   requestAnimationFrame(function() { el.classList.add('is-open'); });
   const close = function() { el.classList.remove('is-open'); setTimeout(function() { el.remove(); }, 250); };
