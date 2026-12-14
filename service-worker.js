@@ -2,9 +2,9 @@
 // 🏎️ F1 PREDICTOR 2026 - SERVICE WORKER (PWA ENGINE v5)
 // ====================================================================
 
-const APP_CACHE_NAME = 'f1-app-shell-v79';
-const IMG_CACHE_NAME = 'f1-media-cache-v79';
-const CDN_CACHE_NAME = 'f1-cdn-assets-v79';
+const APP_CACHE_NAME = 'f1-app-shell-v80';
+const IMG_CACHE_NAME = 'f1-media-cache-v80';
+const CDN_CACHE_NAME = 'f1-cdn-assets-v80';
 const ACTIVE_CACHES = [APP_CACHE_NAME, IMG_CACHE_NAME, CDN_CACHE_NAME];
 const MAX_IMAGE_CACHE_ITEMS = 120;
 
@@ -12,7 +12,18 @@ const MAX_IMAGE_CACHE_ITEMS = 120;
 const APP_SHELL_FILES = [
   './',
   './index.html',
-  './style.css',
+  './css/base.css',
+  './css/nav.css',
+  './css/home.css',
+  './css/schedule.css',
+  './css/predict.css',
+  './css/community.css',
+  './css/track.css',
+  './css/standings.css',
+  './css/hero.css',
+  './css/recap.css',
+  './css/admin.css',
+  './css/wide.css',
   './css/icons.css',
   './assets/fonts/fa-solid-900.woff2',
   './assets/fonts/fa-regular-400.woff2',
@@ -177,7 +188,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 🎯 กฎที่ 4: ไฟล์ระบบของคุณเอง (index.html, style.css, *.js, manifest.json)
+  // 🎯 กฎที่ 4: ไฟล์ระบบของคุณเอง (index.html, css/*.css, *.js, manifest.json)
   // ใช้กลยุทธ์ Network-First: ดึงโค้ดใหม่จาก GitHub Pages เสมอเมื่อมีเน็ต (ไม่ติดแคชเก่า) 
   // และอัปเดตลงแคชไว้เผื่อตอนผู้เล่นออฟไลน์
   event.respondWith(
