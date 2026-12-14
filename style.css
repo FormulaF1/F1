@@ -6036,17 +6036,17 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 /* =========================================================
    🟢 DRS BOOST (หน้าทาย): พวงมาลัย F1 + สวิตช์ · ไม่มีกรอบ
    ========================================================= */
-.pd-drs { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
-.pd-drs-wheel { position: relative; flex: none; width: 62%; padding: 0; border: 0; background: none; container-type: inline-size; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pd-drs { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+.pd-drs-wheel { position: relative; flex: none; width: 46%; max-width: 230px; padding: 0; border: 0; background: none; container-type: inline-size; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pd-drs-wheel img { display: block; width: 100%; height: auto; filter: brightness(0.62) saturate(0.55); transition: filter 0.35s; }
 .pd-drs-scr { position: absolute; left: 33.7%; top: 11.8%; width: 32.7%; height: 28.8%; display: flex; align-items: center; justify-content: center; gap: 3%; overflow: hidden; border-radius: 2px; }
 .pd-drs-scr b { position: relative; font: italic 900 11.5cqw/1 'Titillium Web', sans-serif; letter-spacing: -0.03em; color: transparent; -webkit-text-stroke: 1px #5a5a62; transition: color 0.3s, text-shadow 0.3s; }
 .pd-drs-scr em { font: italic 900 5cqw/1 'Titillium Web', sans-serif; color: #5a5a62; align-self: center; margin-top: 2%; }
 .pd-drs-leds { position: absolute; left: 34.3%; top: 6.4%; width: 31.8%; display: flex; justify-content: space-between; pointer-events: none; }
 .pd-drs-leds i { width: 4.6%; aspect-ratio: 1; border-radius: 50%; background: #141418; box-shadow: inset 0 0 0 1px #2e2e35; transition: opacity 0.3s; }
-.pd-drs-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.pd-drs-sw { position: relative; width: 84px; height: 36px; border-radius: 20px; border: 1px solid #3a3a40; background: #1e1e23; padding: 0 12px 0 0; display: flex; align-items: center; justify-content: flex-end; font: 700 0.62rem 'Kanit', sans-serif; letter-spacing: 1px; color: #777; transition: background 0.25s; }
-.pd-drs-sw::before { content: ''; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #666; transition: left 0.25s, background 0.25s; }
+.pd-drs-side { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.pd-drs-sw { position: relative; width: 60px; height: 26px; border-radius: 14px; border: 1px solid #3a3a40; background: #1e1e23; padding: 0 8px 0 0; display: flex; align-items: center; justify-content: flex-end; font: 700 0.5rem 'Kanit', sans-serif; letter-spacing: 1px; color: #777; transition: background 0.25s; }
+.pd-drs-sw::before { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #666; transition: left 0.25s, background 0.25s; }
 .pd-drs-sw:disabled { opacity: 0.5; }
 .pd-drs-cap { font: 300 0.66rem/1.4 'Kanit', sans-serif; color: #999; }
 .pd-drs-cap b { display: block; font-weight: 600; font-size: 0.74rem; color: #ddd; letter-spacing: 0.5px; }
@@ -6062,8 +6062,8 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 .pd-drs.is-on .pd-drs-scr b::before { content: ''; position: absolute; right: 100%; top: 28%; width: 45%; height: 44%; margin-right: 2px; background: repeating-linear-gradient(180deg, #00e676 0 1.5px, transparent 1.5px 5px); -webkit-mask: linear-gradient(90deg, transparent, #000); mask: linear-gradient(90deg, transparent, #000); }
 .pd-drs.is-on .pd-drs-scr em { color: #fff; }
 .pd-drs.is-on .pd-drs-leds i { opacity: 0; }
-.pd-drs.is-on .pd-drs-sw { background: #00e676; border-color: #00e676; color: #003d17; justify-content: flex-start; padding: 0 0 0 14px; }
-.pd-drs.is-on .pd-drs-sw::before { left: 52px; background: #fff; }
+.pd-drs.is-on .pd-drs-sw { background: #00e676; border-color: #00e676; color: #003d17; justify-content: flex-start; padding: 0 0 0 9px; }
+.pd-drs.is-on .pd-drs-sw::before { left: 37px; background: #fff; }
 .pd-drs.is-on .pd-drs-cap b { color: #00e676; }
 .pd-drs.is-used .pd-drs-wheel, .pd-drs.is-locked .pd-drs-wheel { cursor: default; }
 .pd-drs.is-busy .pd-drs-sw::before { animation: pdDrsPulse 0.8s infinite alternate; }
