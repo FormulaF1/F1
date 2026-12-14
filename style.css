@@ -5947,7 +5947,7 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
    ========================================================= */
 .rc-fire { font-family: 'Titillium Web', sans-serif; font-weight: 700; font-size: 0.68rem; color: #ff8a00; background: rgba(255, 106, 0, 0.16); border-radius: 10px; padding: 0 6px; margin-left: 6px; white-space: nowrap; vertical-align: middle; }
 .rc-mini { font-size: 0.8rem; margin-left: 4px; vertical-align: middle; }
-.rc-share-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 14px; padding: 11px; border: 0; border-radius: 13px; background: #06c755; color: #fff; font-family: 'Kanit', sans-serif; font-weight: 600; font-size: 0.95rem; }
+.rc-share-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 18px 0 6px; letter-spacing: 1px; padding: 11px; border: 0; border-radius: 13px; background: #06c755; color: #fff; font-family: 'Kanit', sans-serif; font-weight: 600; font-size: 0.95rem; }
 .rc-share-btn:active { transform: scale(0.98); }
 
 .rc-prof { text-align: left; margin-bottom: 16px; }
