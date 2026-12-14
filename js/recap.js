@@ -291,14 +291,20 @@ function rcThaiDeadline(race) {
 }
 
 // ไฮไลต์สูงสุด 3 อย่าง
+// ชื่อผู้เล่นบนการ์ด: ตัดอิโมจิ/สัญลักษณ์ที่ใส่ไว้ในชื่อออก (ถ้าตัดแล้วว่างใช้ชื่อเดิม)
+function rcCleanName(n) {
+  const t = String(n || '').replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0E\uFE0F\u20E3]/gu, '').replace(/\s+/g, ' ').trim();
+  return t || String(n || '');
+}
+
 function rcHighlights(sum) {
   const out = [];
   const seen = {};
   const add = function(t, who) { if (out.length < 3 && !seen[who + t]) { seen[who + t] = 1; out.push(t); } };
-  sum.events.filter(function(e) { return e.type === 'grand_slam' || e.type === 'sprint_master'; }).forEach(function(e) { add('🎯 ' + e.player + ' P1–P4 เป๊ะ', e.player); });
-  sum.events.filter(function(e) { return e.type === 'lone_wolf'; }).forEach(function(e) { add('🐺 ' + e.player + ' คนเดียวทาย ' + rcCode(e.driver) + ' P' + e.pos, e.player); });
-  sum.events.filter(function(e) { return e.type === 'comeback'; }).forEach(function(e) { add('🚀 ' + e.player + ' ขึ้น ' + e.up + ' อันดับ', e.player); });
-  sum.events.filter(function(e) { return e.type === 'fire'; }).sort(function(a, b) { return b.n - a.n; }).slice(0, 1).forEach(function(e) { add('🔥 ' + e.player + ' ' + e.n + ' สนามติด', e.player); });
+  sum.events.filter(function(e) { return e.type === 'grand_slam' || e.type === 'sprint_master'; }).forEach(function(e) { add('🎯 ' + rcCleanName(e.player) + ' P1–P4 เป๊ะ', e.player); });
+  sum.events.filter(function(e) { return e.type === 'lone_wolf'; }).forEach(function(e) { add('🐺 ' + rcCleanName(e.player) + ' คนเดียวทาย ' + rcCode(e.driver) + ' P' + e.pos, e.player); });
+  sum.events.filter(function(e) { return e.type === 'comeback'; }).forEach(function(e) { add('🚀 ' + rcCleanName(e.player) + ' ขึ้น ' + e.up + ' อันดับ', e.player); });
+  sum.events.filter(function(e) { return e.type === 'fire'; }).sort(function(a, b) { return b.n - a.n; }).slice(0, 1).forEach(function(e) { add('🔥 ' + rcCleanName(e.player) + ' ' + e.n + ' สนามติด', e.player); });
   return out;
 }
 
@@ -424,7 +430,7 @@ async function rcDrawCard(sum) {
   let kx = L + 152 + ctx.measureText(kingLbl).width + 22;
   sum.kings.forEach(function(n, i) {
     const icons = rcState.stats.players[n].gains.filter(function(x) { return x.raceId === race.id && x.key !== 'king'; }).map(function(x) { return RC_BADGE_MAP[x.key].icon; }).join('');
-    const txt = (i ? ', ' : '') + n.toUpperCase();
+    const txt = (i ? ', ' : '') + rcCleanName(n).toUpperCase();
     ctx.font = T(900, 30); ctx.fillStyle = '#fff';
     if (kx + ctx.measureText(txt).width > R - 240) return;
     ctx.fillText(txt, kx, y + 41); kx += ctx.measureText(txt).width + 6;
@@ -457,11 +463,8 @@ async function rcDrawCard(sum) {
     ctx.fillText(sl[0], x, y + 50);
   });
 
-  // หัวคอลัมน์
+  // ตำแหน่งคอลัมน์: ขยับ / คะแนนสนามนี้ / คะแนนรวม (ไม่มีหัวคอลัมน์)
   const MX = 778, SX = 880, TX = 990;
-  ctx.font = K(600, 22); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-  ctx.fillText('ขยับ', MX, ROW_Y + 22); ctx.fillText('สนามนี้', SX, ROW_Y + 22); ctx.fillText('รวม', TX, ROW_Y + 22);
-  ctx.textAlign = 'left';
 
   // แถวผู้เล่นทุกคน: รถทีม + พื้นสีทีม + ชื่อ / ขยับ / คะแนนสนามนี้ / คะแนนรวม
   const teams = rows.map(function(r) { return rcTeamOf(r.player); });
@@ -481,7 +484,7 @@ async function rcDrawCard(sum) {
     }
     ctx.restore();
     let nfs = 48;
-    const nm = String(r.player).toUpperCase();
+    const nm = rcCleanName(r.player).toUpperCase();
     ctx.font = T(900, nfs);
     while (nfs > 24 && ctx.measureText(nm).width > 290) { nfs -= 2; ctx.font = T(900, nfs); }
     ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
