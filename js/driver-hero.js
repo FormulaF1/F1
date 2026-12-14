@@ -153,7 +153,7 @@ async function loadRecent7RacesHistory() {
   // 1. เช็กแคชสดใน localStorage ก่อน (อายุแคช 30 นาที เปิดปุ๊บติดปั๊บ 0ms!)
   let staleBackup = null;
   try {
-    const raw = localStorage.getItem("f1_last7_form_v2") || localStorage.getItem("f1_last7_form_v1");
+    const raw = localStorage.getItem("f1_last7_form_v3");
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.labels) && parsed.labels.length > 0 && parsed.driverMap) {
@@ -173,32 +173,39 @@ async function loadRecent7RacesHistory() {
       driverMap[name] = [];
     });
 
-    // ⚡ ชั้นที่ 1: ดึงจาก Jolpica 2026 Results (ไม่เคยล็อกช่วงถ่ายทอดสด + แม่นยำเฉพาะ Main GP 100%)
+    // ⚡ ชั้นที่ 1: ดึงจาก Jolpica Results (ไม่เคยล็อกช่วงถ่ายทอดสด + แม่นยำเฉพาะ Main GP)
+    // ยิงทีละคำขอ + ลองซ้ำ (Jolpica จำกัดความถี่ ถ้ายิงพร้อมกันหลายอันหน้าเก่าอาจหาย เหลือแค่ ~4 สนาม)
+    let expectedRounds = 0;
+    const jolGet = async (url, tries) => {
+      for (let i = 0; i < tries; i++) {
+        try {
+          const c = new AbortController();
+          const tid = setTimeout(() => c.abort(), 5000);
+          const r = await fetch(url, { signal: c.signal }).finally(() => clearTimeout(tid));
+          if (r.ok) return await r.json();
+        } catch (e) {}
+        if (i < tries - 1) await new Promise(res => setTimeout(res, 700 * (i + 1)));
+      }
+      return null;
+    };
     try {
-      const ctrl1 = new AbortController();
-      const t1 = setTimeout(() => ctrl1.abort(), 4000);
-      const headResp = await fetch(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=1`, { signal: ctrl1.signal }).finally(() => clearTimeout(t1));
-      if (headResp.ok) {
-        const headJson = await headResp.json();
+      const headJson = await jolGet(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=1`, 2);
+      if (headJson) {
         const totalRows = parseInt(headJson?.MRData?.total || "0", 10);
 
         if (totalRows > 0) {
-          // ดึงเฉพาะช่วงท้ายฤดูกาล (~9 สนามล่าสุด = ~200 แถว) จบใน 2 คำขอขนานกัน!
+          // ดึงช่วงท้ายฤดูกาล (~9 สนามล่าสุด = ~200 แถว) ทีละหน้า
           const startOffset = Math.max(0, totalRows - 200);
           const offsets = [startOffset];
           if (startOffset + 100 < totalRows) offsets.push(startOffset + 100);
 
-          const pages = await Promise.all(offsets.map(off => {
-            const c = new AbortController();
-            const tid = setTimeout(() => c.abort(), 4500);
-            return fetch(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=100&offset=${off}`, { signal: c.signal })
-              .then(r => r.ok ? r.json() : null)
-              .catch(() => null)
-              .finally(() => clearTimeout(tid));
-          }));
+          const pages = [];
+          for (const off of offsets) {
+            pages.push(await jolGet(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=100&offset=${off}`, 3));
+          }
 
           const roundsMap = {};
-          pages.forEach(p => {
+          const addRaces = p => {
             const rList = p?.MRData?.RaceTable?.Races || [];
             rList.forEach(r => {
               const rk = Number(r.round);
@@ -209,13 +216,30 @@ async function loadRecent7RacesHistory() {
                 roundsMap[rk].Results.push(...r.Results);
               }
             });
-          });
+          };
+          pages.forEach(addRaces);
 
-          // คัดเฉพาะสนามที่มีผลนักแข่งครบอย่างน้อย 15 คัน (ป้องกันสนามตัดขาดจากหน้า offset แรก) แล้วตัดเอา 7 สนามล่าสุด
-          const sortedRounds = Object.values(roundsMap)
-            .filter(r => r.Results.length >= 15)
+          // หน้าล่าสุดต้องได้ (ไม่งั้นไม่รู้ว่าสนามล่าสุดคือสนามไหน) แล้วเติมสนามที่ขาด/ไม่ครบทีละสนาม
+          const lastRound = pages[pages.length - 1] ? Math.max(0, ...Object.keys(roundsMap).map(Number)) : 0;
+          if (lastRound > 0) {
+            const wanted = [];
+            for (let rk = Math.max(1, lastRound - 6); rk <= lastRound; rk++) wanted.push(rk);
+            expectedRounds = wanted.length;
+            for (const rk of wanted) {
+              if (roundsMap[rk] && roundsMap[rk].Results.length >= 15) continue;
+              const one = await jolGet(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/${rk}/results.json?limit=40`, 2);
+              const race = one?.MRData?.RaceTable?.Races?.[0];
+              if (race && Array.isArray(race.Results)) {
+                roundsMap[rk] = { round: rk, raceName: race.raceName || "", locality: race.Circuit?.Location?.locality || "", Results: race.Results.slice() };
+              }
+            }
+          }
+
+          // คัดเฉพาะสนามที่มีผลนักแข่งครบอย่างน้อย 15 คัน แล้วเอา 7 สนามล่าสุด
+          const sortedRounds = lastRound > 0 ? Object.values(roundsMap)
+            .filter(r => r.round > lastRound - 7 && r.Results.length >= 15)
             .sort((a, b) => a.round - b.round)
-            .slice(-7);
+            .slice(-7) : [];
 
           if (sortedRounds.length > 0) {
             sortedRounds.forEach((race, idx) => {
@@ -328,9 +352,11 @@ async function loadRecent7RacesHistory() {
 
     // หากได้ข้อมูลสดใหม่ บันทึกลง localStorage ทันที
     if (labels.length > 0) {
-      const payload = { labels, driverMap, timestamp: Date.now() };
-      recent7RacesCache = payload;
-      try { localStorage.setItem("f1_last7_form_v2", JSON.stringify(payload)); } catch (e) {}
+      // ได้ไม่ครบ 7 สนาม (บางคำขอล้ม): ใช้ไปก่อน แต่ไม่จำไว้ยาว ให้ลองดึงใหม่ในอีก ~2 นาที
+      const complete = !expectedRounds || labels.length >= expectedRounds;
+      const payload = { labels, driverMap, timestamp: complete ? Date.now() : Date.now() - 1800000 + 120000 };
+      if (complete) recent7RacesCache = payload;
+      try { localStorage.setItem("f1_last7_form_v3", JSON.stringify(payload)); } catch (e) {}
       return payload;
     }
 
