@@ -395,8 +395,22 @@
             <div class="pd-grid" id="pdGridMain"></div>
 
             <div id="flWrapper">
-              <div class="pd-sec pd-sec-fl"><span><i class="fa-solid fa-bolt"></i> FASTEST LAP (+1 คะแนน)</span></div>
+              <div class="pd-sec pd-sec-fl"><span><i class="fa-solid fa-bolt"></i> FASTEST LAP (<span id="pdFlPts">+1</span> คะแนน)</span></div>
               <div class="pd-fl" id="card-posFL" onclick="openDriverSelector('posFL')"></div>
+            </div>
+
+            <!-- DRS BOOST: การ์ดคูณ 2 (เฉพาะ Main ฤดูกาลที่ใช้กติกาใหม่) แสดงเมื่อ Code.gs ส่งสถานะการ์ดมา -->
+            <div class="pd-drs" id="pdDrs" style="display: none;">
+              <button type="button" class="pd-drs-wheel" onclick="pdDrsToggle()" aria-label="DRS BOOST">
+                <img src="assets/ui/drs-wheel.webp" alt="" loading="lazy" decoding="async">
+                <span class="pd-drs-leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="pd-drs-scr"><b>DRS</b><em>×2</em></span>
+              </button>
+              <div class="pd-drs-side">
+                <button type="button" class="pd-drs-sw" id="pdDrsSw" role="switch" aria-checked="false" aria-label="DRS BOOST" onclick="pdDrsToggle()"><span>OFF</span></button>
+                <div class="pd-drs-cap" id="pdDrsCap"></div>
+                <div class="pd-drs-chips" id="pdDrsChips"></div>
+              </div>
             </div>
           </div>
 
@@ -1131,7 +1145,7 @@
                       <select id="adP6" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
-                  <div class="col-12"><div class="small text-secondary">P5–P6 ใช้คิดคะแนน "คลาด 1–2 อันดับ" ของกติกาใหม่ (ฤดูกาล 2027) · ปุ่มดึงผลจริง API เติมให้อัตโนมัติ</div></div>
+                  <div class="col-12"><div class="small text-secondary">P5 ใช้คิดคะแนน "คลาด 1 อันดับ" ของ P4 ตามกติกาใหม่ (ฤดูกาล 2027) · ปุ่มดึงผลจริง API เติมให้อัตโนมัติ</div></div>
                 </div>
 
                 <div id="adminDupWarning" class="admin-dup-alert mb-3" style="display: none;">
@@ -1407,6 +1421,7 @@
   <script src="js/race-context.js"></script>
   <script src="js/home.js"></script>
   <script src="js/predict.js"></script>
+  <script src="js/drs.js"></script>
   <script src="js/driver-hero.js"></script>
   <script src="js/race-center.js"></script>
   <script src="js/race-intel.js"></script>

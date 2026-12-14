@@ -64,7 +64,7 @@ function ixLaps(key) {
     if (url.includes('script.google.com')) { let body = {}; try { body = JSON.parse(route.request().postData() || '{}'); } catch (e) {}
       if (body.action === 'getInitData') return J({ success: true, players: ['Alice','Bob','Cara'], races, leaderboard: [[1, 'Alice', 30, 5, 'Ferrari']] });
       if (body.action === 'getRaceBreakdown') { const sp = /SPRINT/.test(body.raceId); return J({ actual: { name: body.raceId, p1: 'Lando Norris', p2: 'Charles Leclerc', p3: 'Max Verstappen', p4: 'Lewis Hamilton', fl: sp ? '' : 'Lando Norris' }, userPred: { p1: 'Lando Norris', p2: 'Max Verstappen', p3: 'Charles Leclerc', p4: 'Lewis Hamilton', fl: sp ? '' : 'Lando Norris', score: sp ? 4 : 5 } }); }
-      if (body.action === 'getCommunityPredictions') { if (/R05/.test(body.raceId)) return J({ locked: true, predictions: [] }); if (/R22/.test(body.raceId)) return J({ locked: false, msg: 'ซ่อนไว้', submitted: ['Pond','Tor','Beam','Jidapa'] }); return J({ locked: true, predictions: [
+      if (body.action === 'getCommunityPredictions') { if (/R05/.test(body.raceId)) return J({ locked: true, predictions: [] }); if (/R22/.test(body.raceId)) return J({ locked: false, msg: 'ซ่อนไว้', submitted: ['Pond','Tor','Beam','Jidapa'], drs: ['Tor'] }); return J({ locked: true, predictions: [
  { player: 'Pond', p1:'Lando Norris', p2:'Charles Leclerc', p3:'Max Verstappen', p4:'Lewis Hamilton', fl:'Lando Norris', score: 9 },
  { player: 'Jidapa', p1:'Lando Norris', p2:'Max Verstappen', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 5 },
  { player: 'Tor', p1:'Max Verstappen', p2:'Lando Norris', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 3 },
@@ -74,6 +74,7 @@ function ixLaps(key) {
           ['R20-MAIN', 'Brazil', [pk('Alice', [A[1], A[0], A[2], A[3]], 5), pk('Bob', A, 9), pk('Cara', [A[0], A[2], A[1], A[3]], 2)]],
           ['R21-MAIN', 'Las Vegas', [pk('Alice', [A[0], A[2], A[1], A[3]], 3), pk('Bob', [A[2], A[3], A[0], A[1]], 0), pk('Cara', A, 9)]]]
           .map(([id, n, picks]) => ({ id, name: n, type: 'Main', p1: A[0], p2: A[1], p3: A[2], p4: A[3], fl: A[0], gap: false, picks })) }); }
+      if (body.action === 'setDrsBoost') return J({ success: true, msg: body.on ? 'เปิด DRS BOOST แล้ว!' : 'ยกเลิก DRS BOOST แล้ว', drs: { allowed: true, half: 1, from: 1, to: 12, active: !!body.on, usedOn: '', available: true, cardsLeft: body.on ? 1 : 2, usedHalves: { 1: body.on ? body.raceId : '', 2: '' } } });
       if (body.action === 'getUserSavedPrediction') return J(global.__saved ? { found: true, submittedAt: '10/12/2026 20:15:00', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: '', p4: '', fl: '' } : { found: false });
       return J({ success: true, data: [] }); }
     if (url.includes('/2025.json')) return J({ MRData: { RaceTable: { Races: [{ round: '2', raceName: 'Chinese Grand Prix', Circuit: { circuitId: 'shanghai' } }, { round: '6', raceName: 'Miami Grand Prix', Circuit: { circuitId: 'miami' } }] } } });
@@ -180,6 +181,23 @@ function ixLaps(key) {
   await p.evaluate(() => setRaceContext('R22-MAIN')); await p.waitForTimeout(3000);
   check(!(await p.locator('#cmShareBtn').isVisible()), 'แชร์สรุปสนาม: ไม่มีปุ่มในสนามที่ยังไม่ประกาศผล');
   check(await p.locator('#cmOpenArt .cm-chip').count() === 4, 'COMMUNITY (เปิดรับอยู่): แสดงชิปชื่อคนส่งแล้ว 4 คน');
+  check(await p.locator('#cmOpenArt .cm-chip.is-drs .drs-pill').count() === 1, 'DRS BOOST: หน้า Community แสดงป้าย DRS ทันทีที่มีคนกดใช้');
+  check(await p.evaluate(() => { const a = { p1: 'Lando Norris', p2: 'Charles Leclerc', p3: 'Max Verstappen', p4: 'Lewis Hamilton', p5: 'Oscar Piastri', fl: 'Lando Norris' };
+    const off2 = calculateGapScore(a, { p1: 'Max Verstappen', p2: 'x', p3: 'y', p4: 'z' }, false).total;
+    const drs = calculateGapScore(a, { p1: 'Lando Norris', p2: 'Max Verstappen', p3: 'Charles Leclerc', p4: 'Oscar Piastri', fl: 'Lando Norris', drs: true }, false).total;
+    const gs = calculateGapScore(a, { p1: 'Lando Norris', p2: 'Charles Leclerc', p3: 'Max Verstappen', p4: 'Lewis Hamilton', fl: 'Lando Norris', drs: true }, false).total;
+    return off2 === 0 && drs === (4 + 2 + 2 + 2) * 2 + 2 && gs === 32 + 5 + 2; }), 'กติกาใหม่: คลาด 2 อันดับ = 0 / DRS คูณ 2 เฉพาะ P1–P4 (สูงสุด 39)');
+  await p.evaluate(() => showTab('tab-pred', document.querySelectorAll('.f1-nav-link')[1])); await p.waitForTimeout(800);
+  await p.evaluate(() => { currentDeadline = new Date(Date.now() + 864e5); switchPredictTab('main', true); pdDrsReset('R22-MAIN');
+    pdDrsSetInfo('R22-MAIN', { allowed: true, half: 1, from: 1, to: 12, active: false, usedOn: '', available: true, cardsLeft: 2, usedHalves: { 1: '', 2: '' } }, true); });
+  check(await p.locator('#pdDrs').isVisible() && !(await p.locator('#pdDrs.is-on').count()), 'DRS BOOST: หน้าทายแสดงพวงมาลัย (ยังไม่ใช้)');
+  await p.locator('#pdDrsSw').click(); await p.waitForTimeout(800);
+  check(await p.locator('#pdDrs.is-on').count() === 1 && await p.locator('#btnPred.is-drs').count() === 1 && /เหลือ 1/.test(await p.locator('#pdDrsChips').textContent()), 'DRS BOOST: กดแล้วเปิด ปุ่มส่งเป็นสีเขียว การ์ดเหลือ 1');
+  if (process.env.DRS_SHOT) { await p.locator('#pdDrs').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.locator('#pdPaneMain').screenshot({ path: process.env.DRS_SHOT }); }
+  await p.evaluate(() => pdDrsSetInfo('R22-MAIN', { allowed: true, half: 1, from: 1, to: 12, active: false, usedOn: 'R05-MAIN', available: false, cardsLeft: 1, usedHalves: { 1: 'R05-MAIN', 2: '' } }, true));
+  check(await p.locator('#pdDrs.is-used').count() === 1 && await p.locator('#pdDrsSw[disabled]').count() === 1, 'DRS BOOST: การ์ดครึ่งนี้ใช้กับสนามอื่นแล้ว กดไม่ได้');
+  await p.evaluate(() => pdDrsSetInfo('R22-MAIN', { allowed: false }, true));
+  check(!(await p.locator('#pdDrs').isVisible()), 'DRS BOOST: ซ่อนในสนามที่ใช้ไม่ได้ (Sprint / ฤดูกาลเก่า)');
 
   // Driver Hero แบบใหม่
   await p.evaluate(() => openDriverHero('Max Verstappen')); await p.waitForTimeout(2500);

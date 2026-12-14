@@ -22,7 +22,7 @@ function scoreDriverKey(name) {
   return parts.length ? parts[parts.length - 1] : '';
 }
 
-// Gap System (ฤดูกาล 2027+): เป๊ะ / คลาด 1 อันดับ / คลาด 2 อันดับ + Grand Slam + FL
+// Gap System (ฤดูกาล 2027+): เป๊ะ / คลาด 1 อันดับ + Grand Slam + FL · DRS BOOST: คะแนน P1-P4 x2
 function calculateGapScore(actual, pred, isSprint) {
   const rules = isSprint ? GAP_SCORING.sprint : GAP_SCORING.main;
   const posOf = {};
@@ -54,6 +54,11 @@ function calculateGapScore(actual, pred, isSprint) {
     else if (sl.pts > 0) details[sl.key] = { pts: sl.pts, status: 'PARTIAL', label: '↕️ คลาด ' + sl.gap + ' อันดับ (+' + sl.pts + ')' };
     else details[sl.key] = { pts: 0, status: 'MISS', label: '❌ พลาด (0)' };
   });
+  if (pred.drs && !isSprint) {
+    const mul = GAP_SCORING.drsMultiplier || 2;
+    details.drs = { pts: total * (mul - 1), label: '🟢 DRS BOOST ×' + mul + ' (P1–P4 ' + total + ' → ' + (total * mul) + ')' };
+    total *= mul;
+  }
   if (exact === 4) {
     total += rules.grandSlam;
     details.grandSlam = { pts: rules.grandSlam, label: '🏆 GRAND SLAM (+' + rules.grandSlam + ')' };
@@ -196,7 +201,7 @@ async function openBreakdownModal(raceId) {
       try {
         const savedPred = await callGAS("getUserSavedPrediction", { raceId: raceId, playerName: playerName, pin: localStorage.getItem('f1_player_pin') || '' });
         if (savedPred && savedPred.found) {
-          pred = { p1: savedPred.p1, p2: savedPred.p2, p3: savedPred.p3, p4: savedPred.p4, fl: savedPred.fl };
+          pred = { p1: savedPred.p1, p2: savedPred.p2, p3: savedPred.p3, p4: savedPred.p4, fl: savedPred.fl, drs: !!(savedPred.drs && savedPred.drs.active) };
         } else {
           const commRes = await callGAS("getCommunityPredictions", { raceId: raceId });
           const allP = commRes?.data || commRes?.predictions || [];
@@ -250,6 +255,9 @@ async function openBreakdownModal(raceId) {
 
     if (!isSprint) {
       html += renderMatchRow('fl', '⚡ Fastest Lap', act.fl, pred ? (pred.fl || pred.posFL) : '');
+    }
+    if (pred && calc.details.drs) {
+      html += '<div class="p-2 mb-2 rounded bg-black text-center" style="border:1px solid #00e676"><span class="score-pill-exact" style="color:#00e676">' + calc.details.drs.label + '</span></div>';
     }
     if (pred && calc.details.grandSlam) {
       html += '<div class="p-2 mb-2 rounded bg-black border border-success text-center"><span class="score-pill-exact">' + calc.details.grandSlam.label + '</span></div>';
