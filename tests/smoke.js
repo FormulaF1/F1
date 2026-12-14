@@ -74,6 +74,7 @@ function ixLaps(key) {
           ['R20-MAIN', 'Brazil', [pk('Alice', [A[1], A[0], A[2], A[3]], 5), pk('Bob', A, 9), pk('Cara', [A[0], A[2], A[1], A[3]], 2)]],
           ['R21-MAIN', 'Las Vegas', [pk('Alice', [A[0], A[2], A[1], A[3]], 3), pk('Bob', [A[2], A[3], A[0], A[1]], 0), pk('Cara', A, 9)]]]
           .map(([id, n, picks]) => ({ id, name: n, type: 'Main', p1: A[0], p2: A[1], p3: A[2], p4: A[3], fl: A[0], gap: false, picks })) }); }
+      if (body.action === 'getPlayerStats') return J({ success: true, playerName: body.playerName, rank: 2, totalScore: 83, exactHits: 7, flHits: 3, history: [{ race: 'Mexico', score: 12 }, { race: 'Brazil', score: 5 }, { race: 'Las Vegas', score: 3 }] });
       if (body.action === 'setDrsBoost') return J({ success: true, msg: body.on ? 'เปิด DRS BOOST แล้ว!' : 'ยกเลิก DRS BOOST แล้ว', drs: { allowed: true, half: 1, from: 1, to: 12, active: !!body.on, usedOn: '', available: true, cardsLeft: body.on ? 1 : 2, usedHalves: { 1: body.on ? body.raceId : '', 2: '' } } });
       if (body.action === 'getUserSavedPrediction') return J(global.__saved ? { found: true, submittedAt: '10/12/2026 20:15:00', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: '', p4: '', fl: '' } : { found: false });
       return J({ success: true, data: [] }); }
@@ -222,7 +223,20 @@ function ixLaps(key) {
 
   await p.evaluate(() => showPlayerStats('Alice')); await p.waitForTimeout(2000);
   check(await p.locator('#statsBody .rc-bd').count() === 8 && await p.locator('#statsBody .rc-bd:not(.lk)').count() >= 2, 'BADGE: โปรไฟล์แสดงเหรียญ 8 แบบ มีที่ปลดล็อกแล้ว');
+  check((await p.locator('.ps-kpi').textContent()).replace(/\s+/g, '') === 'P2RANK83POINTS' && /3\/8|\d\/8/.test(await p.locator('.ps-chip-bd').textContent()), 'STATS: หัวโปรไฟล์แสดง P2 / 83 + ป้ายเหรียญ');
+  check(await p.locator('.ps-tabs button').count() === 3 && await p.locator('#playerTelemetryChart').count() === 1, 'STATS: ตัวเอง มี 3 แท็บใต้กราฟ');
   if (process.env.RC_PROF) await p.locator('#statsModal .modal-content').screenshot({ path: process.env.RC_PROF });
+  await p.locator('.ps-bd').first().click(); await p.waitForTimeout(200);
+  check(/Grand Slam/.test(await p.locator('.ps-bd-desc').textContent()), 'STATS: แตะเหรียญขึ้นคำอธิบาย');
+  await p.locator('.ps-tabs button[data-tab="streak"]').click(); await p.waitForTimeout(200);
+  check(await p.locator('[data-ps="streak"] .rc-sk').isVisible() && !(await p.locator('[data-ps="badges"]').isVisible()), 'STATS: แท็บสตรีค');
+  if (process.env.RC_PROF2) await p.locator('#statsModal .modal-content').screenshot({ path: process.env.RC_PROF2 });
+  await p.locator('.ps-tabs button[data-tab="races"]').click(); await p.waitForTimeout(200);
+  check(await p.locator('[data-ps="races"] .lbx-bd-item').count() >= 1, 'STATS: แท็บรายสนาม');
+  if (process.env.RC_PROF3) await p.locator('#statsModal .modal-content').screenshot({ path: process.env.RC_PROF3 });
+  await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('statsModal')).hide()); await p.waitForTimeout(500);
+  await p.evaluate(() => showPlayerStats('Bob')); await p.waitForTimeout(1500);
+  check(await p.locator('.ps-tabs button').count() === 2, 'STATS: โปรไฟล์คนอื่นมี 2 แท็บ (ไม่มีรายสนาม)');
   await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('statsModal')).hide()); await p.waitForTimeout(500);
 
   check(errs.length === 0, 'ไม่มี JavaScript error' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));

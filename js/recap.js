@@ -194,41 +194,72 @@ function recapNameExtras(name) {
   return html;
 }
 
-// ---------- โปรไฟล์ผู้เล่น: สตรีค + เหรียญ ----------
-function rcProfileHtml(name) {
-  const s = rcState.stats.players[name] || { badges: {}, counts: { p1: 0, fl: 0 }, fire: 0, p1Streak: 0, p1Best: 0 };
-  const dots = '<div class="rc-dots">' + [0, 1, 2, 3, 4].map(function(i) { return '<i class="' + (i < Math.min(5, s.fire) ? '' : 'o') + '"></i>'; }).join('') + '</div>';
-  let got = 0;
+// ---------- โปรไฟล์ผู้เล่น: สตรีค + เหรียญ (แท็บใต้กราฟใน PLAYER CAREER STATS) ----------
+function rcPlayerOf(name) {
+  return (rcState.stats && rcState.stats.players[name]) || { badges: {}, counts: { p1: 0, fl: 0 }, fire: 0, p1Streak: 0, p1Best: 0 };
+}
+function rcBadgeProgress(s, b) {
+  const cur = b.key === 'sniper' ? s.counts.p1 : b.key === 'fastest' ? s.counts.fl : b.key === 'on_fire' ? s.fire : 0;
+  return { cur: Math.min(cur, b.need), pct: Math.min(100, Math.round(cur / b.need * 100)) };
+}
+// เหรียญ 8 ใบแบบไอคอน: ที่ยังไม่ได้เป็นสีเทา + แถบความคืบหน้า แตะแล้วขึ้นคำอธิบาย
+function rcBadgesHtml(name) {
+  const s = rcPlayerOf(name);
   const cells = RC_BADGES.map(function(b) {
     const n = s.badges[b.key] || 0;
-    if (n) got++;
-    let prog = '';
-    if (!n) {
-      const cur = b.key === 'sniper' ? s.counts.p1 : b.key === 'fastest' ? s.counts.fl : b.key === 'on_fire' ? s.fire : 0;
-      const pct = Math.min(100, Math.round(cur / b.need * 100));
-      prog = '<div class="rc-pg"><i style="width:' + pct + '%"></i></div><small>' + Math.min(cur, b.need) + '/' + b.need + '</small>';
-    }
-    return '<div class="rc-bd' + (n ? '' : ' lk') + '">' + (n > 1 ? '<span class="rc-x">×' + n + '</span>' : '') +
-      '<div class="rc-m" style="--bc:' + b.color + '">' + b.icon + '</div><b>' + rcEsc(b.name) + '</b><small>' + rcEsc(b.desc) + '</small>' + prog + '</div>';
+    const pg = rcBadgeProgress(s, b);
+    return '<button type="button" class="rc-bd ps-bd' + (n ? '' : ' lk') + '" data-bd="' + b.key + '">' +
+      '<span class="rc-m" style="--bc:' + b.color + '">' + b.icon + (n > 1 ? '<span class="rc-x">×' + n + '</span>' : '') + '</span>' +
+      '<b>' + rcEsc(b.name) + '</b>' +
+      (!n && pg.pct > 0 ? '<span class="rc-pg"><i style="width:' + pg.pct + '%"></i></span>' : '') + '</button>';
   }).join('');
-  return '<div class="rc-prof">' +
-    '<div class="rc-sk">' +
-      '<div class="' + (s.fire >= 3 ? 'hot' : '') + '"><div class="e">🔥</div><b>' + s.fire + '</b><small>ได้คะแนนติดกัน</small>' + dots + '</div>' +
-      '<div><div class="e">🎯</div><b>' + s.p1Streak + '</b><small>P1 ถูกติดกัน<br>(สถิติ ' + s.p1Best + ')</small></div>' +
-    '</div>' +
-    '<div class="rc-bh">BADGES <span>' + got + ' / ' + RC_BADGES.length + ' ปลดล็อกแล้ว</span></div>' +
-    '<div class="rc-grid">' + cells + '</div></div>';
+  return '<div class="ps-badges">' + cells + '</div><div class="ps-bd-desc">แตะเหรียญเพื่อดูรายละเอียด</div>';
 }
-
-function recapInsertProfile(name, afterEl) {
-  if (!afterEl) return;
-  const holder = document.createElement('div');
-  holder.className = 'rc-prof-holder';
-  holder.innerHTML = '<div class="text-secondary small py-2">กำลังโหลดเหรียญ...</div>';
-  afterEl.insertAdjacentElement('afterend', holder);
+function rcBadgeDescHtml(name, key) {
+  const b = RC_BADGE_MAP[key];
+  if (!b) return '';
+  const s = rcPlayerOf(name);
+  const n = s.badges[key] || 0;
+  let st;
+  if (n) st = '<span class="ok">ได้แล้ว' + (n > 1 ? ' ' + n + ' ครั้ง' : '') + '</span>';
+  else if (b.need > 1) st = '<span>ยังไม่ได้ · ' + rcBadgeProgress(s, b).cur + '/' + b.need + '</span>';
+  else st = '<span>ยังไม่ได้</span>';
+  return b.icon + ' <b>' + rcEsc(b.name) + '</b> · ' + rcEsc(b.desc) + ' · ' + st;
+}
+function rcStreakHtml(name) {
+  const s = rcPlayerOf(name);
+  const dots = '<div class="rc-dots">' + [0, 1, 2, 3, 4].map(function(i) { return '<i class="' + (i < Math.min(5, s.fire) ? '' : 'o') + '"></i>'; }).join('') + '</div>';
+  return '<div class="rc-sk">' +
+    '<div class="' + (s.fire >= 3 ? 'hot' : '') + '"><div class="e">🔥</div><b>' + s.fire + '</b><small>ได้คะแนนติดกัน</small>' + dots + '</div>' +
+    '<div><div class="e">🎯</div><b>' + s.p1Streak + '</b><small>P1 ถูกติดกัน<br>(สถิติ ' + s.p1Best + ')</small></div>' +
+  '</div>';
+}
+// เติมแท็บเหรียญ/สตรีค และป้าย 🔥/🏅 ในหัวโปรไฟล์ เมื่อโหลดสรุปฤดูกาลเสร็จ
+function recapFillProfile(name, root) {
+  if (!root) return;
+  const bdPane = root.querySelector('[data-ps="badges"]');
+  const skPane = root.querySelector('[data-ps="streak"]');
   loadSeasonRecap().then(function() {
-    if (holder.isConnected) holder.innerHTML = rcProfileHtml(name);
-  }).catch(function() { if (holder.isConnected) holder.innerHTML = ''; });
+    if (!root.isConnected) return;
+    const s = rcPlayerOf(name);
+    const got = RC_BADGES.filter(function(b) { return s.badges[b.key]; }).length;
+    if (bdPane) bdPane.innerHTML = rcBadgesHtml(name);
+    if (skPane) skPane.innerHTML = rcStreakHtml(name);
+    const fire = root.querySelector('.ps-chip-fire b'), bdc = root.querySelector('.ps-chip-bd b');
+    if (fire) fire.textContent = s.fire;
+    if (bdc) bdc.textContent = got + '/' + RC_BADGES.length;
+    if (bdPane) bdPane.addEventListener('click', function(e) {
+      const btn = e.target.closest('.ps-bd');
+      if (!btn) return;
+      if (typeof triggerHaptic === 'function') triggerHaptic();
+      bdPane.querySelectorAll('.ps-bd.is-sel').forEach(function(x) { x.classList.remove('is-sel'); });
+      btn.classList.add('is-sel');
+      const d = bdPane.querySelector('.ps-bd-desc');
+      if (d) d.innerHTML = rcBadgeDescHtml(name, btn.getAttribute('data-bd'));
+    });
+  }).catch(function() {
+    [bdPane, skPane].forEach(function(el) { if (el && el.isConnected) el.innerHTML = '<div class="ps-empty">โหลดข้อมูลไม่สำเร็จ</div>'; });
+  });
 }
 
 // ---------- ป๊อปอัปเมื่อได้เหรียญใหม่ ----------
