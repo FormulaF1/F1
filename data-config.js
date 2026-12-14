@@ -308,7 +308,9 @@ function driverNumHtml(num) {
   const n = raw.replace(/^0+(?=\d)/, '');
   const r = DRIVER_NUM_ART[n];
   if (!r) return raw || '--';
-  return '<span class="dnum" role="img" aria-label="' + n + '" style="--dnum-src:url(assets/drivers/numbers/' + n + '.svg);aspect-ratio:' + r + '"></span>';
+  // ใช้ที่อยู่เต็ม: url() ในตัวแปร CSS จะอ้างอิงจากโฟลเดอร์ของไฟล์ css (css/) ไม่ใช่หน้าเว็บ
+  const src = typeof document !== 'undefined' ? new URL('assets/drivers/numbers/' + n + '.svg', document.baseURI).href : 'assets/drivers/numbers/' + n + '.svg';
+  return '<span class="dnum" role="img" aria-label="' + n + '" style="--dnum-src:url(&quot;' + src + '&quot;);aspect-ratio:' + r + '"></span>';
 }
 
 // ข้อมูลเจาะลึกทีมผู้ผลิตทั้ง 11 ทีม ฤดูกาล 2026 (สำหรับหน้า Constructor Detail Modal สไตล์ BoxBox)
