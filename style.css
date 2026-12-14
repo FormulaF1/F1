@@ -6010,3 +6010,25 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 .th-h2h-num .dnum { height: 0.9em; }
 /* เลขกว้าง (เช่น 30, 44) ย่อให้พอดีช่องไอคอน ไม่ทับข้อความ */
 .dh-row .ic .dnum, .bb-th-row-lead .dnum { max-width: 52px; }
+
+/* =========================================================
+   จอใหญ่ (iPad / PC): แสดงทุกหน้าเป็น "แอปมือถือกลางจอ" กว้างเท่าหน้าหลัก (540px)
+   ด้านข้างเป็นสีดำ บนมือถือไม่มีผล
+   ========================================================= */
+@media (min-width: 600px) {
+  html, body { background-color: #000; }
+  .modal-dialog.modal-fullscreen { max-width: 540px; margin-left: auto; margin-right: auto; }
+  .modal-dialog.modal-fullscreen .modal-content { overflow-x: hidden; }
+  #driverHeroModal #heroBgColor,
+  .bb-team-modal-content,
+  .bb-news-modal-content,
+  .bb-news-bottom-bar,
+  .ix-page {
+    left: calc(50% - 270px) !important;
+    right: calc(50% - 270px) !important;
+    width: auto !important;
+  }
+  .modal-backdrop.show { opacity: 0.85; }
+  .bb-team-back-btn { left: calc(50% - 270px + 18px) !important; }
+  .bb-news-close-btn { right: calc(50% - 270px + 18px) !important; }
+}
