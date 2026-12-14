@@ -64,10 +64,10 @@ function ixLaps(key) {
     if (url.includes('script.google.com')) { let body = {}; try { body = JSON.parse(route.request().postData() || '{}'); } catch (e) {}
       if (body.action === 'getInitData') return J({ success: true, players: ['Alice','Bob','Cara'], races, leaderboard: [[1, 'Alice', 30, 5, 'Ferrari']] });
       if (body.action === 'getRaceBreakdown') { const sp = /SPRINT/.test(body.raceId); return J({ actual: { name: body.raceId, p1: 'Lando Norris', p2: 'Charles Leclerc', p3: 'Max Verstappen', p4: 'Lewis Hamilton', fl: sp ? '' : 'Lando Norris' }, userPred: { p1: 'Lando Norris', p2: 'Max Verstappen', p3: 'Charles Leclerc', p4: 'Lewis Hamilton', fl: sp ? '' : 'Lando Norris', score: sp ? 4 : 5 } }); }
-      if (body.action === 'getCommunityPredictions') { if (/R05/.test(body.raceId)) return J({ locked: true, predictions: [] }); if (/R22/.test(body.raceId)) return J({ locked: false, msg: 'ซ่อนไว้', submitted: ['Pond','Tor','Beam','Jidapa'], drs: ['Tor'] }); return J({ locked: true, predictions: [
+      if (body.action === 'getCommunityPredictions') { if (/R05/.test(body.raceId)) return J({ locked: true, predictions: [] }); if (/R22/.test(body.raceId)) return J({ locked: false, msg: 'ซ่อนไว้', submitted: ['Pond','Tor','Beam','Jidapa'] }); return J({ locked: true, predictions: [
  { player: 'Pond', p1:'Lando Norris', p2:'Charles Leclerc', p3:'Max Verstappen', p4:'Lewis Hamilton', fl:'Lando Norris', score: 9 },
  { player: 'Jidapa', p1:'Lando Norris', p2:'Max Verstappen', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 5 },
- { player: 'Tor', p1:'Max Verstappen', p2:'Lando Norris', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 3 },
+ { player: 'Tor', p1:'Max Verstappen', p2:'Lando Norris', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 3, drs: true },
  { player: 'Beam', p1:'Charles Leclerc', p2:'Lewis Hamilton', p3:'George Russell', p4:'Oscar Piastri', fl:'George Russell', score: 0 }] }); }
       if (body.action === 'getSeasonRecap') { const A = ['Lando Norris', 'Oscar Piastri', 'Max Verstappen', 'Charles Leclerc']; const pk = (pl, a, sc) => ({ player: pl, p1: a[0], p2: a[1], p3: a[2], p4: a[3], fl: a[0], score: sc });
         return J({ success: true, races: [['R19-MAIN', 'Mexico', [pk('Alice', A, 12), pk('Bob', [A[1], A[0], A[3], A[2]], 4), pk('Cara', ['Lewis Hamilton', 'George Russell', 'Kimi Antonelli', 'Oliver Bearman'], 0)]],
@@ -173,6 +173,7 @@ function ixLaps(key) {
   await p.evaluate(() => showTab('tab-community', document.querySelectorAll('.f1-nav-link')[4])); await p.waitForTimeout(800);
   await p.evaluate(() => setRaceContext('R06-MAIN')); await p.waitForTimeout(3000);
   check(await p.locator('#commContent .pred-ticket').count() === 4, 'COMMUNITY (ปิดรับแล้ว): แสดงโพยครบ 4 ใบ');
+  check(await p.locator('#commContent .pred-ticket .drs-pill').count() === 1, 'DRS BOOST: หลังปิดรับ ป้าย DRS×2 ขึ้นบนโพยของคนที่ใช้');
   check(await p.locator('#cmShareBtn').isVisible(), 'แชร์สรุปสนาม: มีปุ่มในสนามที่ประกาศผลแล้ว');
   await p.evaluate(() => openRaceShare('R21-MAIN')); await p.waitForTimeout(2500);
   check(await p.locator('.rc-prev img').count() === 1 && await p.locator('.rc-sheet [data-act="share"]:not([disabled])').count() === 1, 'แชร์สรุปสนาม: สร้างรูปการ์ดได้ ปุ่มแชร์พร้อม');
@@ -182,7 +183,7 @@ function ixLaps(key) {
   await p.evaluate(() => setRaceContext('R22-MAIN')); await p.waitForTimeout(3000);
   check(!(await p.locator('#cmShareBtn').isVisible()), 'แชร์สรุปสนาม: ไม่มีปุ่มในสนามที่ยังไม่ประกาศผล');
   check(await p.locator('#cmOpenArt .cm-chip').count() === 4, 'COMMUNITY (เปิดรับอยู่): แสดงชิปชื่อคนส่งแล้ว 4 คน');
-  check(await p.locator('#cmOpenArt .cm-chip.is-drs .drs-pill').count() === 1, 'DRS BOOST: หน้า Community แสดงป้าย DRS ทันทีที่มีคนกดใช้');
+  check(await p.locator('#cmOpenArt .cm-chip').count() > 0 && await p.locator('#cmOpenArt .drs-pill').count() === 0, 'DRS BOOST: ระหว่างเปิดรับ ไม่แสดงป้าย DRS ในหน้า Community (ซ่อนจนปิดรับ)');
   check(await p.evaluate(() => { const a = { p1: 'Lando Norris', p2: 'Charles Leclerc', p3: 'Max Verstappen', p4: 'Lewis Hamilton', p5: 'Oscar Piastri', fl: 'Lando Norris' };
     const off2 = calculateGapScore(a, { p1: 'Max Verstappen', p2: 'x', p3: 'y', p4: 'z' }, false).total;
     const drs = calculateGapScore(a, { p1: 'Lando Norris', p2: 'Max Verstappen', p3: 'Charles Leclerc', p4: 'Oscar Piastri', fl: 'Lando Norris', drs: true }, false).total;

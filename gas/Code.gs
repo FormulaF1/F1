@@ -225,7 +225,7 @@ function scorePrediction_(picks, fl, actual, isSprint, gapMode, drs) {
 // =========================================================
 // 🟢 DRS BOOST: การ์ดคูณ 2 คนละ 2 ใบต่อฤดูกาล (ครึ่งฤดูกาลละ 1 ใบ ตามจำนวนสนาม Main)
 // เก็บที่ชีต Predictions คอลัมน์ J ("DRS" = ใช้การ์ดกับสนามนั้น) · ใช้ได้เฉพาะ Main ฤดูกาลที่ใช้ Gap System
-// กด/ยกเลิกได้จนปิดรับคำทาย · คนอื่นเห็นทันที · ครึ่งแรกไม่ใช้ = การ์ดหมดอายุ
+// กด/ยกเลิกได้จนปิดรับคำทาย · คนอื่นเห็นหลังปิดรับ · ครึ่งแรกไม่ใช้ = การ์ดหมดอายุ
 // =========================================================
 const DRS_BOOST = { multiplier: 2, mark: "DRS" };
 const PRED_COLS = 10; // A-J (J = DRS BOOST)
@@ -1049,17 +1049,16 @@ function getCommunityPredictions(raceId) {
   const isLocked = (status !== "OPEN") || (deadline && !isNaN(deadline.getTime()) && now > deadline);
   if (!isLocked) {
     // ยังเปิดรับอยู่: ส่งเฉพาะ "ชื่อ" คนที่ส่งโพยแล้ว (ไม่ส่งคำทาย) ให้หน้า Community แสดงจำนวน/รายชื่อ
-    // DRS BOOST เปิดเผยทันทีที่กด (ตามกติกา) จึงส่งรายชื่อคนที่เปิด DRS ด้วย
-    const submitted = [], drsOn = [];
+    // DRS BOOST ซ่อนไว้เหมือนคำทาย เปิดเผยหลังปิดรับ (ไม่ส่งรายชื่อคนที่เปิด DRS)
+    const submitted = [];
     const pRows = readPredRows_(predSheet);
     for (let i = 0; i < pRows.length; i++) {
       if (String(pRows[i][2]).trim() === String(raceId).trim()) {
         const name = String(pRows[i][1] || "").trim();
         if (name && submitted.indexOf(name) === -1) submitted.push(name);
-        if (name && isDrsRow_(pRows[i]) && drsOn.indexOf(name) === -1) drsOn.push(name);
       }
     }
-    return { locked: false, msg: "ข้อมูลถูกเข้ารหัสไว้จนกว่าจะถึงเวลาปิดรับคำทาย (Parc Fermé)", submitted: submitted, drs: drsOn };
+    return { locked: false, msg: "ข้อมูลถูกเข้ารหัสไว้จนกว่าจะถึงเวลาปิดรับคำทาย (Parc Fermé)", submitted: submitted };
   }
   // ✅ พอหมดเวลาปุ๊บ ปลดล็อกรหัสใน Google Sheets กลับเป็นชื่อนักแข่งปกติให้อัตโนมัติ!
   autoUnsealRaceInSheetIfLocked_(ss, raceId);
