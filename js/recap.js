@@ -453,12 +453,23 @@ async function rcDrawCard(sum) {
     const x = L + i * cw;
     const color = infos[i] ? infos[i].color : '#555';
     const bx = x + 26, bw = cw - 26, by = y + 20, bh = 110;
+    // พื้น: ดำด้านบน ค่อยๆ ไล่เป็นสีทีมเข้มด้านล่าง
     g = ctx.createLinearGradient(0, by, 0, by + bh);
-    g.addColorStop(0, rcHexA(color, 0)); g.addColorStop(1, rcHexA(color, 0.22)); // สีทีมนักแข่งจางๆ
+    g.addColorStop(0, rcHexA(color, 0)); g.addColorStop(0.45, rcHexA(color, 0.18)); g.addColorStop(1, rcHexA(color, 0.85));
     ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh);
     if (imgs[i]) {
       const ih = 124, iw = imgs[i].width / imgs[i].height * ih;
       ctx.drawImage(imgs[i], bx + bw / 2 - iw / 2, by + bh - ih, iw, ih);
+    }
+    // ทับส่วนล่างของรูปด้วยสีทีมให้กลืน แล้ววางชื่อย่อ 3 ตัว
+    g = ctx.createLinearGradient(0, by + bh - 46, 0, by + bh);
+    g.addColorStop(0, rcHexA(color, 0)); g.addColorStop(1, rcHexA(color, 0.95));
+    ctx.fillStyle = g; ctx.fillRect(bx, by + bh - 46, bw, 46);
+    if (sl[1]) {
+      ctx.font = T(900, 20); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 6;
+      ctx.fillText(rcCode(sl[1]), bx + bw / 2, by + bh - 9);
+      ctx.shadowBlur = 0; ctx.textAlign = 'left';
     }
     ctx.font = 'italic ' + T(700, 36); ctx.fillStyle = sl[0] === 'FL' ? '#c77dff' : 'rgba(255,255,255,0.75)';
     ctx.fillText(sl[0], x, y + 50);
@@ -484,9 +495,11 @@ async function rcDrawCard(sum) {
     ctx.save(); rcRound(ctx, rx, ry, rw, ROW_H, 16); ctx.clip();
     // ลายน้ำโลโก้ทีม (ขวาสุด จางๆ)
     if (logos[i]) {
-      const lh = ROW_H * 1.5, lw = logos[i].width / logos[i].height * lh;
+      // ย่อให้อยู่ในแถวทั้งหมด ไม่ล้นขอบ
+      let lh = ROW_H - 20, lw = logos[i].width / logos[i].height * lh;
+      if (lw > 150) { lw = 150; lh = lw / logos[i].width * logos[i].height; }
       ctx.globalAlpha = 0.16;
-      ctx.drawImage(logos[i], rx + rw - lw * 0.8, ry + ROW_H / 2 - lh / 2, lw, lh);
+      ctx.drawImage(logos[i], rx + rw - lw - 16, ry + ROW_H / 2 - lh / 2, lw, lh);
       ctx.globalAlpha = 1;
     }
     // รถทีม ต่อจากชื่อ
@@ -494,7 +507,7 @@ async function rcDrawCard(sum) {
       const maxW = 380, ch0 = ROW_H - 10;
       let cw2 = cars[i].width / cars[i].height * ch0, ch2 = ch0;
       if (cw2 > maxW) { cw2 = maxW; ch2 = cw2 / cars[i].width * cars[i].height; }
-      ctx.drawImage(cars[i], rx + 300, ry + ROW_H / 2 - ch2 / 2, cw2, ch2);
+      ctx.drawImage(cars[i], rx + 255, ry + ROW_H / 2 - ch2 / 2, cw2, ch2);
     }
     ctx.restore();
     // ชื่อผู้เล่นชิดซ้าย
