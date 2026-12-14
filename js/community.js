@@ -181,7 +181,7 @@ function cmShowLoading(on) {
 
 // ระหว่างเปิดรับ/ยังไม่เปิด/ไม่มีคนทาย: ภาพรถบนโค้ง + (ชิปชื่อคนที่ส่งแล้ว หรือ NO PICKS)
 // names: array = รายชื่อคนส่งโพยแล้ว (คำทายยังซ่อนอยู่) / null = ไม่มีรายชื่อ ให้แสดง NO PICKS + msg
-function cmShowOpenArt(on, msg, names, drsNames) {
+function cmShowOpenArt(on, msg, names) {
   if (on) cmShowLoading(false);
   const art = cmEl('cmOpenArt');
   if (art) art.style.display = on ? '' : 'none';
@@ -189,8 +189,7 @@ function cmShowOpenArt(on, msg, names, drsNames) {
   if (noteBox && on) {
     if (Array.isArray(names) && names.length) {
       noteBox.innerHTML = '<div class="cm-chips">' + names.map(function(n) {
-        const drs = Array.isArray(drsNames) && drsNames.indexOf(n) !== -1;
-        return '<span class="cm-chip' + (drs ? ' is-drs' : '') + '"><i class="fa-solid fa-lock"></i>' + escapeHtml(n) + (drs ? drsPillHtml() : '') + '</span>';
+        return '<span class="cm-chip"><i class="fa-solid fa-lock"></i>' + escapeHtml(n) + '</span>';
       }).join('') + '</div><small>ส่งโพยแล้ว ' + names.length + ' คน · คำทายจะเปิดเมื่อหมดเวลาทายผล</small>';
     } else {
       const text = Array.isArray(names) ? 'ยังไม่มีใครส่งโพยสนามนี้' : (msg || 'โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล');
@@ -339,7 +338,7 @@ function loadCommunityPredictions() {
       // ยังเปิดรับ: แสดงแค่จำนวนคนส่งโพย (ต้องใช้ Code.gs ที่ส่งรายชื่อ submitted มาด้วย)
       const names = res && Array.isArray(res.submitted) ? res.submitted : null;
       cmSetPassCount(names ? names.length : null);
-      cmShowOpenArt(true, '', names, res && res.drs);
+      cmShowOpenArt(true, '', names);
       return;
     }
 
