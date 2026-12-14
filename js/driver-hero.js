@@ -961,7 +961,7 @@ function dhRenderInfo(fullName, dir, career, cur) {
   const waitCur = !cur; // ยังโหลดผลฤดูกาลนี้ไม่เสร็จ
   if (bs) dir = Object.assign({ code: bs.code, dob: bs.dob, nat: bs.nat }, dir || {});
   const code2 = (dir && dir.code) || code;
-  let html = row('<span class="dh-num">' + dhEsc(num) + '</span>', dhEsc(code2), 'Driver Code');
+  let html = row('<span class="dh-num">' + driverNumHtml(num) + '</span>', dhEsc(code2), 'Driver Code');
   html += row(logo ? '<img src="' + logo + '" alt="">' : '', dhEsc(info.team || ''), 'Team');
   html += row(DH_ICONS.flag, firstEntry ? dhEsc(firstEntry) : ((known && !waitCur) ? 'Not started yet' : dash), 'First Entry');
   html += row(DH_ICONS.medal, firstWin ? dhEsc(firstWin) : ((known && !waitCur) ? 'No wins yet' : dash), 'First Win');

@@ -189,6 +189,8 @@ function ixLaps(key) {
   check(await p.locator('#dhInfo .dh-row').count() === 7, 'DRIVER HERO: ข้อมูลนักแข่งครบ 7 แถว');
   { const t = await p.locator('#dhInfo').textContent(); check(/2015 Australian Grand Prix/.test(t) && /2016 Spanish Grand Prix/.test(t) && /04World/.test(t.replace(/\s+/g, '')), 'DRIVER HERO: First Entry / First Win / แชมป์โลก แสดงครบ'); }
   await p.evaluate(() => openDriverHero('Kimi Antonelli')); await p.waitForTimeout(1500);
+  check(await p.locator('#dhInfo .dh-num .dnum[aria-label="12"]').count() === 1 && await p.evaluate(() => driverNumHtml('88') === '88' && driverNumHtml('01').includes('numbers/1.svg')), 'เลขรถสไตล์นักแข่ง: แสดงรูปเลข / เลขที่ไม่มีรูปเป็นตัวเลขธรรมดา');
+  if (process.env.DN_SHOT) await p.screenshot({ path: process.env.DN_SHOT });
   { const t = await p.locator('#dhInfo').textContent(); check(/2025 Australian Grand Prix/.test(t) && /No wins yet/.test(t) && /00World/.test(t.replace(/\s+/g, '')), 'DRIVER HERO: นักแข่งที่ไม่มีใน Jolpica ก็แสดงข้อมูลอาชีพจากในแอป'); }
   await p.evaluate(() => openDriverHero('Max Verstappen')); await p.waitForTimeout(1500);
   await p.locator('#dhChart .dh-bar').first().click(); await p.waitForTimeout(200);

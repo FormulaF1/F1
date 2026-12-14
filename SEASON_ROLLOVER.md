@@ -51,6 +51,10 @@ const APP_SEASON = 2027;
 | `TOP_DOWN_CARS` | รูปรถมุมบน หัวชี้ขึ้น (`assets/cars-topdown/`) |
 | `FRONT_CARS` | รูปรถมุมหน้า พื้นโปร่งใส ใช้ใน HEAD TO HEAD หน้าทีม (`assets/cars-front/`) |
 
+เลขรถสไตล์ประจำตัวนักแข่ง อยู่ที่ `assets/drivers/numbers/<เลข>.svg` และรายชื่อเลขที่มีรูปอยู่ใน `DRIVER_NUM_ART` (`data-config.js`)
+- นักแข่งใหม่หรือเปลี่ยนเลข: แก้ `DRIVER_NUMBERS` ก่อน ถ้ายังไม่มีรูปแอปจะแสดงเป็นตัวเลขธรรมดา
+- เพิ่มรูป: ไฟล์ SVG สีเดียว (พื้นโปร่งใส ตัดขอบชิด) ตั้งชื่อตามเลข แล้วใส่เลขพร้อมสัดส่วน กว้าง÷สูง ใน `DRIVER_NUM_ART`
+
 ข้อมูลอาชีพในหน้า Driver Hero (First Entry, First Win, World Championships, วันเกิด, สัญชาติ) อยู่ที่ `DH_CAREER_BASE` ใน `js/driver-hero.js` นับถึงจบปี `DH_CAREER_BASE_THROUGH`
 - ขึ้นปีใหม่: บวกแชมป์ให้แชมป์โลกปีที่แล้ว, ใส่ชนะครั้งแรกของคนที่เพิ่งชนะ, ใส่แข่งครั้งแรกของมือใหม่ปีที่แล้ว แล้วเปลี่ยน `DH_CAREER_BASE_THROUGH` เป็นปีที่แล้ว
 - นักขับใหม่: เพิ่มแถว (firstEntry / firstWin ใส่ `null` ได้ แอปหาจากผลฤดูกาลปัจจุบันให้)
@@ -60,7 +64,7 @@ const APP_SEASON = 2027;
 
 ## 5. ปล่อยเวอร์ชันใหม่
 
-- เพิ่มเลขเวอร์ชัน cache ใน `service-worker.js` (เช่น `-v70` → `-v71`) ให้มือถือที่ติดตั้งแอปโหลดของใหม่
+- เพิ่มเลขเวอร์ชัน cache ใน `service-worker.js` (เช่น `-v71` → `-v72`) ให้มือถือที่ติดตั้งแอปโหลดของใหม่
 - เปิดแอปตรวจหน้า SCHEDULE, PREDICT, TRACK และ STANDINGS
 
 ## หมายเหตุ

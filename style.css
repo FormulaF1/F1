@@ -6004,3 +6004,7 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 .rc-ac-p { color: #fff; }
 .rc-ac-p b { width: 66px; height: 66px; font-size: 1.5rem; background: #06c755; border: 0; box-shadow: 0 6px 22px rgba(6, 199, 85, 0.45); }
 .rc-ac:disabled { opacity: 0.45; }
+
+/* เลขรถสไตล์ประจำตัวนักแข่ง: ใช้รูปเป็น mask สีตาม color ของกล่องที่ครอบ */
+.dnum { display: inline-block; height: 0.82em; max-width: 2.6em; vertical-align: -0.04em; background-color: currentColor; -webkit-mask: var(--dnum-src) center / contain no-repeat; mask: var(--dnum-src) center / contain no-repeat; }
+.th-h2h-num .dnum { height: 0.9em; }
