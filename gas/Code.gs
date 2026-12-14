@@ -1696,8 +1696,8 @@ function adminSetupNewSeasonCalendar(pin, seasonYear) {
       const roundPadded = String(parseInt(r.round, 10)).padStart(2, '0');
 
       // เวลาปิดรับ: 1 ชม. ก่อน Qualifying
-      // สุดสัปดาห์ที่มี Sprint: Sprint และ Main ปิดพร้อมกัน 1 ชม. ก่อน Sprint Qualifying (วันศุกร์)
-      // (ถ้าใช้เวลา Qualifying วันเสาร์ Sprint จะแข่งจบไปแล้ว)
+      // สุดสัปดาห์ที่มี Sprint: Sprint และ Main ปิดพร้อมกัน 1 ชม. ก่อน Sprint Race (วันเสาร์)
+      // ทุกคนรู้ผล Sprint Qualifying (วันศุกร์) แล้ว แต่ยังไม่รู้ผล Sprint
       const toDl = function(sess) {
         if (!sess || !sess.date || !sess.time) return "";
         const dt = new Date(`${sess.date}T${sess.time}`);
@@ -1705,7 +1705,7 @@ function adminSetupNewSeasonCalendar(pin, seasonYear) {
       };
       let mainDl = toDl(r.Qualifying);
       if (r.Sprint) {
-        const sprintDl = toDl(r.SprintQualifying || r.SprintShootout);
+        const sprintDl = toDl(r.Sprint);
         if (sprintDl && (!mainDl || sprintDl < mainDl)) mainDl = sprintDl;
       }
       const initialStatus = newRows.length === 0 ? "OPEN" : "CLOSED";
@@ -2129,7 +2129,7 @@ function listPlayersWithoutPin() {
 const AUTO_OPEN_DAYS_AHEAD = 7;      // เปิดรับคำทายเมื่อเหลือไม่เกิน 7 วันก่อนปิดรับ
 const AUTO_CALC_AFTER_HOURS = 36;    // ตัดคะแนนหลังปิดรับ 36 ชม. (แข่งจบแล้ว และผลทางการนิ่งแล้ว)
 const AUTO_CALC_GIVE_UP_DAYS = 14;   // เลยไป 14 วันยังไม่มีผล (เช่น สนามถูกยกเลิก) ให้เลิกพยายาม
-const AUTO_CALC_SPRINT_WEEKEND_EXTRA_HOURS = 24; // สุดสัปดาห์ Sprint ปิดรับวันศุกร์ (เร็วขึ้น 1 วัน) จึงรอ Main เพิ่มอีก 24 ชม.
+const AUTO_CALC_SPRINT_WEEKEND_EXTRA_HOURS = 12; // สุดสัปดาห์ Sprint ปิดรับก่อน Sprint Race (เร็วกว่า Qualifying ราว 4 ชม.) รอ Main เพิ่มอีก 12 ชม. ให้ผลนิ่ง
 
 function autoRaceManager() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -2140,7 +2140,7 @@ function autoRaceManager() {
   const log = [];
 
   // 1) ดึงผลทางการ + ตัดคะแนน สำหรับสนามที่ปิดรับไปแล้วอย่างน้อย 36 ชม. และยังไม่ได้ตัดคะแนน
-  //    (Main ของสุดสัปดาห์ที่มี Sprint รอเพิ่มอีก 24 ชม. ให้ผลทางการนิ่งก่อน)
+  //    (Main ของสุดสัปดาห์ที่มี Sprint รอเพิ่มอีก 12 ชม. ให้ผลทางการนิ่งก่อน)
   const sprintRounds = {};
   rows.forEach(r => { const rid = String(r[0] || "").trim().toUpperCase(); if (/-SPRINT$/.test(rid)) sprintRounds[rid.replace(/-SPRINT$/, "")] = true; });
   rows.forEach(r => {
