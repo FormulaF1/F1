@@ -284,6 +284,7 @@ function ixLaps(key) {
     await p2.evaluate(() => openWeekendTimetable('R01-MAIN', 'Bahrain Grand Prix', 'Bahrain Grand Prix', 'bh', '', '', '', '1')); await p2.waitForTimeout(1500);
     const tl = await p2.locator('#wtTimelineContainer').textContent();
     check(/SPRINT/i.test(tl) && /QUALIFYING/i.test(tl) && /RACE/i.test(tl) && /13 MAR/.test(tl) && /14 MAR/.test(tl), 'ปีใหม่: ตารางเวลาสุดสัปดาห์ Bahrain จากไฟล์สำรอง (Sprint/Quali 13 มี.ค., Race 14 มี.ค.)');
+    check(/^\d{2,3} DAYS : \d{2} HRS : \d{2} MIN : \d{2} SEC$/.test((await p2.locator('#bbHomeCountdown').innerText()).replace(/\s+/g, ' ').trim()), 'หน้า Home: นับถอยหลังแบบ DAYS : HRS : MIN : SEC');
     if (process.env.S27_SHOT) { await p2.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); showTab('tab-schedule', document.querySelector('[onclick*="tab-schedule"]')); }); await p2.waitForTimeout(2500); await p2.screenshot({ path: process.env.S27_SHOT, fullPage: false });
       if (process.env.S27_CARDS) for (const n of process.env.S27_CARDS.split(',')) { const el = p2.locator('.sch2-card').nth(+n - 2); await el.scrollIntoViewIfNeeded(); await p2.waitForTimeout(600); await el.screenshot({ path: process.env.S27_SHOT.replace('.png', '-r' + n + '.png') }); } }
     check(errs2.length === 0, 'ปีใหม่: ไม่มี JavaScript error' + (errs2.length ? ': ' + errs2.slice(0, 3).join(' | ') : ''));

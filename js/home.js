@@ -480,19 +480,27 @@ function updateBoxBoxTrackAndSeasonZone() {
     const tickHomeTimer = function() {
       const diff = targetDl.getTime() - Date.now();
       if (diff <= 0) {
+        timerEl.classList.remove('bb-cd');
         timerEl.textContent = 'LOCKED';
         clearInterval(bbHomeTimerInterval);
         return;
       }
-      const totalHours = Math.floor(diff / 3600000);
+      const days = Math.floor(diff / 86400000);
+      const hrs = Math.floor((diff % 86400000) / 3600000);
       const mins = Math.floor((diff % 3600000) / 60000);
       const secs = Math.floor((diff % 60000) / 1000);
+      const pad2 = function(n) { return String(n).padStart(2, '0'); };
 
-      // แสดงรูปแบบ HH:MM:SS (เช่น 19:35:00 หรือ 118:24:09) เหมือนแอป BoxBox ต้นฉบับ
-      timerEl.textContent =
-        String(totalHours).padStart(2, '0') + ':' +
-        String(mins).padStart(2, '0') + ':' +
-        String(secs).padStart(2, '0');
+      // แสดงแบบ DAYS : HRS : MIN : SEC (ตัวเลขใหญ่ ป้ายหน่วยตัวเล็กใต้ตัวเลข)
+      if (!timerEl.querySelector('.bb-cd-n')) {
+        const unit = function(lbl) { return '<span class="bb-cd-u"><span class="bb-cd-n"></span><span class="bb-cd-l">' + lbl + '</span></span>'; };
+        const sep = '<span class="bb-cd-sep">:</span>';
+        timerEl.classList.add('bb-cd');
+        timerEl.innerHTML = unit('DAYS') + sep + unit('HRS') + sep + unit('MIN') + sep + unit('SEC');
+      }
+      timerEl.classList.toggle('bb-cd-long', days >= 100); // 3 หลัก → ย่อลงไม่ให้ชนรถ
+      const nums = timerEl.querySelectorAll('.bb-cd-n');
+      [days, hrs, mins, secs].forEach(function(v, i) { nums[i].textContent = pad2(v); });
     };
 
     tickHomeTimer();
@@ -502,9 +510,11 @@ function updateBoxBoxTrackAndSeasonZone() {
     if (anyOpen) {
       const cleanOpen = String(anyOpen.name || '').replace(/\s*\(.*?\)/g, '').replace(/grand\s*prix/gi, 'GP').trim();
       labelEl.textContent = cleanOpen + ' • Predictions Open Now';
+      timerEl.classList.remove('bb-cd');
       timerEl.textContent = 'OPEN NOW';
     } else {
       labelEl.textContent = APP_SEASON + ' F1 Fantasy League • Season Complete';
+      timerEl.classList.remove('bb-cd');
       timerEl.textContent = '00:00:00';
     }
   }
