@@ -71,12 +71,6 @@ body {
   transition: color 0.3s ease, text-shadow 0.3s ease;
 }
 
-.table-responsive { background: transparent !important; }
-
- 
-
- 
-
 .form-label { 
   font-size: 0.8rem; 
   font-weight: 600; 
@@ -228,11 +222,6 @@ body {
 
 #globalLoader.hidden { opacity: 0; visibility: hidden; }
 
-@keyframes f1Spin { 
-  0% { transform: rotate(0deg); } 
-  100% { transform: rotate(360deg); } 
-}
-
 /* --- ปรับสีข้อความแนะนำในช่องกรอก (Placeholder) ให้เป็นสีขาวสว่าง --- */
 .form-control::placeholder { color: rgba(255, 255, 255, 0.75) !important; }
 .form-control::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.75) !important; }
@@ -341,11 +330,6 @@ body {
   50% { opacity: 0.2; transform: scale(0.85); }
 }
 
-/* 5. ข้อความรองฟอนต์ดิจิทัล (2026 OFFICIAL FANTASY LEAGUE) */
-
-/* 6. ปุ่มลงทะเบียนสไตล์ System Badge (ป้ายสถานะระบบ) */
-
-/* ไอคอนรูปคนและเส้นคั่นด้านในปุ่ม */
 /* =========================================================
    🏎️ F1 OFFICIAL DESIGN SYSTEM UPGRADE (FORMULA1.COM STYLE)
    ========================================================= */
@@ -562,6 +546,7 @@ button, a, select, label, [onclick] {
 @media (prefers-reduced-motion: reduce) {
   #appSplash img { animation: none; opacity: 1; transform: none; }
 }
+/* เลขรถสไตล์ประจำตัวนักแข่ง: ใช้รูปเป็น mask สีตาม color ของกล่องที่ครอบ */
 .dnum { display: inline-block; height: 0.82em; max-width: 2.6em; vertical-align: -0.04em; background-color: currentColor; -webkit-mask: var(--dnum-src) center / contain no-repeat; mask: var(--dnum-src) center / contain no-repeat; }
 .th-h2h-num .dnum { height: 0.9em; }
 /* เลขกว้าง (เช่น 30, 44) ย่อให้พอดีช่องไอคอน ไม่ทับข้อความ */

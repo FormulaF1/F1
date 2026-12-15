@@ -1,18 +1,6 @@
 /* css/track.css — TRACK GUIDE / RACE INTEL / RACE ARCHIVE
    ลำดับโหลดใน index.html สำคัญ: base → nav → home → schedule → predict → community → track → standings → hero → recap → admin → wide */
 
-/* --- กล่องสรุปข้อมูล (Race Intel) --- */
-
-/* --- Track Map Card (พื้นดำทึบ Premium Black) --- */
-
-/* เส้นแสง LED คาดด้านบน */
-
-/* ใส่แสงสะท้อนเบาๆ ให้เส้นสนามสีขาวเด่นขึ้นบนพื้นดำทึบ */
-
-/* --- Thumbnail Cards (การ์ดภาพตัวอย่าง พร้อมภาพเบลอเป็นพื้นหลัง) --- */
-
-/* --- สไตล์กล่องแสดงภาพผลซ้อมทันทีในหน้าจอ --- */
-
 /* =========================================================
    UNIFIED TELEMETRY CARD (F1 Broadcast Spec Sheet)
    ========================================================= */
@@ -68,8 +56,6 @@
   border: 2.5px solid #f8fafc; /* ขาว Hard */
   box-shadow: 0 0 8px rgba(248, 250, 252, 0.2), inset 0 0 4px rgba(248, 250, 252, 0.15);
 }
-
-/* --- กล่อง Key Note ด้านล่างสุด --- */
 
 /* =========================================================
    RACE ARCHIVE: SEGMENTED SWITCHER & CINEMATIC FULL-BLEED
@@ -148,10 +134,6 @@
 .archive-empty-telemetry i {
   font-size: 2rem;
   color: #475569;
-}
-@keyframes spinTire {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
 }
 
 /* --- กล่องครอบไร้กรอบ (สำหรับใส่รูปภาพ) --- */
@@ -264,8 +246,6 @@
   text-transform: uppercase;
 }
 
-
-
 /* =========================================================
    📡 TELEMETRY: ทั้งแท็บใช้หัวข้อแบบเดียวกัน + แต้มสีประจำสนาม (--rc-color)
    ========================================================= */
@@ -358,30 +338,6 @@
   padding: 34px 10px;
 }
 #tab-center .archive-empty-telemetry i { color: rgba(255, 255, 255, 0.25); }
-#tab-center #archiveHeaderTitle i { color: var(--rc-accent) !important; }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* =========================================================
    🗄️ RACE ARCHIVE v2: ผลปีที่แล้วจาก Jolpica
