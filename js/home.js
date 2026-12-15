@@ -406,32 +406,6 @@ document.addEventListener('DOMContentLoaded', function() {
 // =========================================================
 let bbHomeTimerInterval = null;
 
-// ข้อมูลจำนวนรอบและระยะทางจริงของแต่ละสนามในปฏิทิน 2026 (ใช้คำนวณ KM Covered & Laps Completed)
-const CIRCUIT_SPECS_2026 = {
-  "R01-MAIN": { laps: 58, km: 306.1 }, // Australia
-  "R02-MAIN": { laps: 56, km: 305.1 }, // China
-  "R03-MAIN": { laps: 53, km: 307.5 }, // Japan
-  "R04-MAIN": { laps: 57, km: 308.3 }, // Miami
-  "R05-MAIN": { laps: 70, km: 305.3 }, // Canada
-  "R06-MAIN": { laps: 78, km: 260.3 }, // Monaco
-  "R07-MAIN": { laps: 66, km: 307.2 }, // Barcelona
-  "R08-MAIN": { laps: 71, km: 306.5 }, // Austria
-  "R09-MAIN": { laps: 52, km: 306.2 }, // Great Britain
-  "R10-MAIN": { laps: 44, km: 308.1 }, // Belgium
-  "R11-MAIN": { laps: 70, km: 306.6 }, // Hungary
-  "R12-MAIN": { laps: 72, km: 306.6 }, // Netherlands
-  "R13-MAIN": { laps: 53, km: 306.7 }, // Italy
-  "R14-MAIN": { laps: 55, km: 301.1 }, // Spain Madrid
-  "R15-MAIN": { laps: 51, km: 306.0 }, // Azerbaijan
-  "R16-MAIN": { laps: 57, km: 308.2 }, // Bahrain
-  "R17-MAIN": { laps: 62, km: 306.1 }, // Singapore
-  "R18-MAIN": { laps: 56, km: 308.4 }, // USA Austin
-  "R19-MAIN": { laps: 71, km: 305.4 }, // Mexico
-  "R20-MAIN": { laps: 71, km: 305.9 }, // Brazil
-  "R21-MAIN": { laps: 50, km: 310.0 }, // Las Vegas
-  "R22-MAIN": { laps: 57, km: 308.6 }, // Qatar
-  "R23-MAIN": { laps: 58, km: 306.2 }  // Abu Dhabi
-};
 
 // Fallback กรณีที่ยังไม่ได้อัปโหลดไฟล์ PNG รูปรถ Top-down ขึ้นโฟลเดอร์ assets/cars-topdown/
 function handleTrackCarFallback(imgEl, teamName) {
@@ -550,7 +524,7 @@ function updateBoxBoxTrackAndSeasonZone() {
       const ci = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[r.id]) || null;
       const spec = (ci && ci.laps && ci.lengthKm)
         ? { laps: ci.laps, km: Math.round(ci.laps * parseFloat(ci.lengthKm) * 10) / 10 }
-        : (CIRCUIT_SPECS_2026[r.id] || { laps: 58, km: 305.5 });
+        : { laps: 58, km: 305.5 }; // สนามที่ยังไม่มีข้อมูลใน CIRCUIT_INFO_BY_CIRCUIT
       coveredKm += spec.km;
       completedLaps += spec.laps;
     }
