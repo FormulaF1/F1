@@ -144,10 +144,10 @@ const CIRCUIT_INFO_BY_CIRCUIT = {
   "vegas": { gp: "Las Vegas GP", circuit: "Las Vegas Strip Circuit", lengthKm: "6.201", laps: 50, turns: 17, topSpeed: "342.0", elevation: "16.90", color: "#2f4fa8", model3d: "assets/tracks/3d/r21-las-vegas.webp" },
   "qatar": { gp: "Qatar GP", circuit: "Lusail International Circuit", lengthKm: "5.419", laps: 57, turns: 16, topSpeed: "322.0", elevation: "4.18", color: "#7c2238", model3d: "assets/tracks/3d/r22-qatar.webp" },
   "abudhabi": { gp: "Abu Dhabi GP", circuit: "Yas Marina Circuit", lengthKm: "5.281", laps: 58, turns: 16, topSpeed: "334.3", elevation: "10.70", color: "#2f8a45", model3d: "assets/tracks/3d/r23-abu-dhabi.webp" },
-  // สนามใหม่ในปฏิทิน 2027 (ยังไม่มีภาพ 3 มิติ / ความเร็วสูงสุด / ความสูง)
-  "saudi": { gp: "Saudi Arabian GP", circuit: "Jeddah Corniche Circuit", lengthKm: "6.174", laps: 50, turns: 27, topSpeed: null, elevation: null, color: "#1f7a4d", model3d: "" },
-  "portugal": { gp: "Portuguese GP", circuit: "Autódromo Internacional do Algarve", lengthKm: "4.653", laps: 66, turns: 15, topSpeed: null, elevation: null, color: "#b3261e", model3d: "" },
-  "turkey": { gp: "Turkish GP", circuit: "Istanbul Park", lengthKm: "5.338", laps: 58, turns: 14, topSpeed: null, elevation: null, color: "#c8102e", model3d: "" }
+  // สนามใหม่ในปฏิทิน 2027 (ยังไม่มีความเร็วสูงสุด / ความสูง)
+  "saudi": { gp: "Saudi Arabian GP", circuit: "Jeddah Corniche Circuit", lengthKm: "6.174", laps: 50, turns: 27, topSpeed: null, elevation: null, color: "#1f7a4d", model3d: "assets/tracks/3d/saudi-jeddah.webp" },
+  "portugal": { gp: "Portuguese GP", circuit: "Autódromo Internacional do Algarve", lengthKm: "4.653", laps: 66, turns: 15, topSpeed: null, elevation: null, color: "#b3261e", model3d: "assets/tracks/3d/portugal-portimao.webp" },
+  "turkey": { gp: "Turkish GP", circuit: "Istanbul Park", lengthKm: "5.338", laps: 58, turns: 14, topSpeed: null, elevation: null, color: "#c8102e", model3d: "assets/tracks/3d/turkey-istanbul.webp" }
 };
 
 // ==========================================
