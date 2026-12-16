@@ -152,7 +152,7 @@ function ixLaps(key) {
   const rcPrev = await p.evaluate(() => document.getElementById('selCenterRace').value);
   await p.evaluate(() => { const s = document.getElementById('selCenterRace'); s.value = 'R01-MAIN'; onCenterRaceChange(); }); await p.waitForTimeout(1200);
   const winTxt = (await p.locator('#rcPrevWinners').innerText()).replace(/\s+/g, ' ').trim();
-  check(/^2026 \S+\. \S+ 2025 L\. Norris 2024 ไม่มีการแข่งขัน$/.test(winTxt), 'TRACK: ผู้ชนะ 3 ปีย้อนหลังจาก Jolpica (2026/2025/2024)' + ' [' + winTxt + ']');
+  check(/^2026 \S+ · 2025 Norris · 2024 —$/.test(winTxt), 'TRACK: ผู้ชนะ 3 ปีย้อนหลังจาก Jolpica (2026/2025/2024)' + ' [' + winTxt + ']');
   await p.evaluate(v => { document.getElementById('selCenterRace').value = v; onCenterRaceChange(); }, rcPrev); await p.waitForTimeout(1500);
   check(await p.locator('.lt-hud').count() === 0, 'TRACK: ไม่มี LAP TELEMETRY แล้ว');
   check(await p.locator('#ixTrackSec .ix-slot').count() === 4, 'TRACK: RACE INTEL แสดงการ์ดนักแข่ง 4 คน');

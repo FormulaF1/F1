@@ -518,7 +518,7 @@ function prevWinCircuitKey_(c) {
 // { circuitKey: 'M. Verstappen' } ของทั้งปี · ปีที่จบแล้วเก็บใน localStorage ถาวร · ปีปัจจุบันใช้แคชของ fetchJolpicaCached
 async function loadSeasonWinners(year) {
   if (prevWinnersMem[year]) return prevWinnersMem[year];
-  const lsKey = 'f1_winners_' + year;
+  const lsKey = 'f1_winners2_' + year;
   const finished = year < new Date().getFullYear();
   if (finished) {
     try { const saved = JSON.parse(localStorage.getItem(lsKey) || 'null'); if (saved && Object.keys(saved).length) return (prevWinnersMem[year] = saved); } catch (e) {}
@@ -529,7 +529,7 @@ async function loadSeasonWinners(year) {
   races.forEach(function(r) {
     const key = prevWinCircuitKey_(r.Circuit);
     const d = r.Results && r.Results[0] && r.Results[0].Driver;
-    if (key && d) map[key] = (d.givenName ? d.givenName.charAt(0) + '. ' : '') + (d.familyName || '');
+    if (key && d) map[key] = d.familyName || '';
   });
   if (finished && races.length) { try { localStorage.setItem(lsKey, JSON.stringify(map)); } catch (e) {} }
   if (races.length) prevWinnersMem[year] = map;
@@ -553,10 +553,22 @@ async function renderPrevWinners(raceId, sheetText) {
     const start = maps[0] && maps[0][key] ? 0 : 1;
     const rows = [0, 1, 2].map(function(i) { return { y: yearsAll[start + i], m: maps[start + i] }; });
     if (rows.every(function(r) { return !r.m; })) return fallback();
+    // บรรทัดเดียว: 2026 Antonelli · 2025 Norris · 2024 —
     winEl.innerHTML = rows.map(function(r) {
       const name = r.m ? (r.m[key] || '') : '';
-      return '<div class="rc-win"><span class="rc-win-y">' + r.y + '</span>' +
-        (name ? '<span class="rc-win-n">' + escapeHtml(name) + '</span>' : '<span class="rc-win-n is-none">' + (r.m ? 'ไม่มีการแข่งขัน' : '-') + '</span>') + '</div>';
-    }).join('');
+      return '<span class="rc-win"><span class="rc-win-y">' + r.y + '</span>' +
+        (name ? '<span class="rc-win-n">' + escapeHtml(name) + '</span>' : '<span class="rc-win-n is-none" title="ไม่มีการแข่งขัน">—</span>') + '</span>';
+    }).join('<span class="rc-win-sep">·</span>');
+    fitPrevWinnersLine_(winEl);
   } catch (e) { fallback(); }
 }
+
+// ย่อตัวอักษรจนบรรทัดเดียวพอดีกล่อง (ต่ำสุด 0.55rem)
+function fitPrevWinnersLine_(el) {
+  if (!el) return;
+  el.style.fontSize = '';
+  let px = parseFloat(getComputedStyle(el).fontSize) || 14;
+  const min = 0.55 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+  while (el.scrollWidth > el.clientWidth + 1 && px > min) { px -= 0.5; el.style.fontSize = px + 'px'; }
+}
+window.addEventListener('resize', function() { fitPrevWinnersLine_(document.getElementById('rcPrevWinners')); });
