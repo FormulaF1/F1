@@ -22,7 +22,7 @@ names.forEach((n, i) => {
 });
 const D = { ANT: ['Andrea Kimi', 'Antonelli', 'mercedes'], RUS: ['George', 'Russell', 'mercedes'], PIA: ['Oscar', 'Piastri', 'mclaren'], NOR: ['Lando', 'Norris', 'mclaren'], VER: ['Max', 'Verstappen', 'red_bull'], LEC: ['Charles', 'Leclerc', 'ferrari'], HAM: ['Lewis', 'Hamilton', 'ferrari'] };
 const pods = [['ANT', 'RUS', 'PIA'], ['VER', 'NOR', 'LEC'], ['LEC', 'HAM', 'NOR']];
-const res = pos => ({ MRData: { total: '22', RaceTable: { Races: names.slice(0, 22).map((n, i) => { const c = pods[i % 3][pos - 1]; return { round: String(i + 1), raceName: n + ' Grand Prix', Results: [{ position: String(pos), Driver: { code: c, givenName: D[c][0], familyName: D[c][1] }, Constructor: { constructorId: D[c][2], name: D[c][2] } }] }; }) } } });
+const res = pos => ({ MRData: { total: '22', RaceTable: { Races: names.slice(0, 22).map((n, i) => { const c = pods[i % 3][pos - 1]; return { round: String(i + 1), raceName: n + ' Grand Prix', Circuit: { circuitName: n }, Results: [{ position: String(pos), Driver: { code: c, givenName: D[c][0], familyName: D[c][1] }, Constructor: { constructorId: D[c][2], name: D[c][2] } }] }; }) } } });
 // ข้อมูลรอบซ้อมจำลองสำหรับ RACE INTEL (FP1 จบ, FP2 จบ, FP3/QUALI ยังไม่ถึง) อิงเวลาปัจจุบัน
 const NOW = Date.now(), H = 3600e3;
 const ixSessions = [['Practice 1', 9001, -30], ['Practice 2', 9002, -26], ['Practice 3', 9003, 20], ['Qualifying', 9004, 24], ['Race', 9005, 48]]
@@ -105,6 +105,8 @@ function ixLaps(key) {
     if (/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { total: '230', RaceTable: { Races: [{ season: '2015', raceName: 'Australian Grand Prix' }] } } });
     if (/drivers\/max_verstappen\/driverStandings/.test(url)) return J({ MRData: { StandingsTable: { StandingsLists: [{ season: '2023', DriverStandings: [{ position: '1', points: '575' }] }, { season: '2024', DriverStandings: [{ position: '1', points: '437' }] }] } } });
     let m = url.match(/2026\/results\/(\d)\.json/); if (m) return J(res(+m[1]));
+    m = url.match(/(2025|2024|2023)\/results\/1\.json/); if (m) { const W = { 2025: [['albert_park', 'Lando', 'Norris'], ['bahrain', 'Oscar', 'Piastri']], 2024: [['bahrain', 'Max', 'Verstappen']], 2023: [['albert_park', 'Max', 'Verstappen']] }[m[1]];
+      return J({ MRData: { RaceTable: { Races: W.map(([id, g, f]) => ({ Circuit: { circuitId: id, circuitName: id }, Results: [{ Driver: { givenName: g, familyName: f } }] })) } } }); }
     if (/2026\.json/.test(url)) return J({ MRData: { RaceTable: { Races: names.map((n, i) => ({ round: String(i + 1), raceName: n + ' Grand Prix', date: '2026-0' + (3 + Math.floor(i / 4)) + '-1' + (i % 9), Circuit: { Location: { locality: n, country: n } } })) } } });
     if (/openf1|jolpi/.test(url)) return J([]);
     return route.fulfill({ status: 404, body: '' });
@@ -147,6 +149,11 @@ function ixLaps(key) {
 
   await p.evaluate(() => showTab('tab-center', document.querySelectorAll('.f1-nav-link')[2])); await p.waitForTimeout(2500);
   check(await p.locator('#tab-center').isVisible(), 'TRACK: เปิดได้');
+  const rcPrev = await p.evaluate(() => document.getElementById('selCenterRace').value);
+  await p.evaluate(() => { const s = document.getElementById('selCenterRace'); s.value = 'R01-MAIN'; onCenterRaceChange(); }); await p.waitForTimeout(1200);
+  const winTxt = (await p.locator('#rcPrevWinners').innerText()).replace(/\s+/g, ' ').trim();
+  check(/^2026 \S+\. \S+ 2025 L\. Norris 2024 ไม่มีการแข่งขัน$/.test(winTxt), 'TRACK: ผู้ชนะ 3 ปีย้อนหลังจาก Jolpica (2026/2025/2024)' + ' [' + winTxt + ']');
+  await p.evaluate(v => { document.getElementById('selCenterRace').value = v; onCenterRaceChange(); }, rcPrev); await p.waitForTimeout(1500);
   check(await p.locator('.lt-hud').count() === 0, 'TRACK: ไม่มี LAP TELEMETRY แล้ว');
   check(await p.locator('#ixTrackSec .ix-slot').count() === 4, 'TRACK: RACE INTEL แสดงการ์ดนักแข่ง 4 คน');
   check((await p.locator('#ixTrackSec .ix-slot .pd-name').first().textContent()).trim() === 'Verstappen', 'TRACK: อันดับ 1 Race Pace ถูกต้อง (VER)');

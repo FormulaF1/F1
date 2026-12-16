@@ -99,8 +99,7 @@ function onCenterRaceChange() {
   if (tiresEl) tiresEl.innerHTML = renderTyreCompounds(info.tires || '');
   const tyresRow = document.getElementById('rcTyresRow');
   if (tyresRow) tyresRow.style.display = tiresEl && tiresEl.innerHTML ? '' : 'none';
-  const winEl = document.getElementById('rcPrevWinners');
-  if (winEl) winEl.textContent = info.prevWinners || '-';
+  renderPrevWinners(raceId, info.prevWinners);
 
   fillRaceCenterHero(raceId, currentRace);
 
@@ -498,4 +497,66 @@ async function onResultsRaceChange() {
   } catch (error) {
     btnGroup.innerHTML = '<span class="text-danger small">โหลดเซสชันล้มเหลว</span>';
   }
+}
+
+// ---------- Previous Winners: ผู้ชนะ 3 ปีย้อนหลังของสนามนี้ จาก Jolpica (ไม่ต้องกรอกเองในชีต) ----------
+const PREV_WIN_CIRCUIT_IDS = {
+  albert_park: 'australia', shanghai: 'china', suzuka: 'japan', miami: 'miami', villeneuve: 'canada', monaco: 'monaco',
+  catalunya: 'barcelona', red_bull_ring: 'austria', silverstone: 'britain', spa: 'belgium', hungaroring: 'hungary',
+  zandvoort: 'netherlands', monza: 'italy', madring: 'madrid', baku: 'azerbaijan', bahrain: 'bahrain', marina_bay: 'singapore',
+  americas: 'usa', rodriguez: 'mexico', interlagos: 'brazil', vegas: 'vegas', losail: 'qatar', yas_marina: 'abudhabi',
+  jeddah: 'saudi', portimao: 'portugal', istanbul: 'turkey'
+};
+const prevWinnersMem = {};
+
+function prevWinCircuitKey_(c) {
+  if (!c) return '';
+  return PREV_WIN_CIRCUIT_IDS[c.circuitId] ||
+    (typeof circuitKeyOf === 'function' ? circuitKeyOf((c.circuitName || '') + ' ' + ((c.Location && c.Location.locality) || '')) : '');
+}
+
+// { circuitKey: 'M. Verstappen' } ของทั้งปี · ปีที่จบแล้วเก็บใน localStorage ถาวร · ปีปัจจุบันใช้แคชของ fetchJolpicaCached
+async function loadSeasonWinners(year) {
+  if (prevWinnersMem[year]) return prevWinnersMem[year];
+  const lsKey = 'f1_winners_' + year;
+  const finished = year < new Date().getFullYear();
+  if (finished) {
+    try { const saved = JSON.parse(localStorage.getItem(lsKey) || 'null'); if (saved && Object.keys(saved).length) return (prevWinnersMem[year] = saved); } catch (e) {}
+  }
+  const json = await fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/' + year + '/results/1.json?limit=100');
+  const races = (json && json.MRData && json.MRData.RaceTable && json.MRData.RaceTable.Races) || [];
+  const map = {};
+  races.forEach(function(r) {
+    const key = prevWinCircuitKey_(r.Circuit);
+    const d = r.Results && r.Results[0] && r.Results[0].Driver;
+    if (key && d) map[key] = (d.givenName ? d.givenName.charAt(0) + '. ' : '') + (d.familyName || '');
+  });
+  if (finished && races.length) { try { localStorage.setItem(lsKey, JSON.stringify(map)); } catch (e) {} }
+  if (races.length) prevWinnersMem[year] = map;
+  return map;
+}
+
+async function renderPrevWinners(raceId, sheetText) {
+  const winEl = document.getElementById('rcPrevWinners');
+  if (!winEl) return;
+  const fallback = function() { winEl.textContent = sheetText || '-'; };
+  const mainId = String(raceId || '').replace(/-SPRINT$/i, '-MAIN');
+  const key = (typeof RACE_CIRCUIT_KEY !== 'undefined' && RACE_CIRCUIT_KEY[mainId]) || '';
+  if (!key || typeof fetchJolpicaCached !== 'function') return fallback();
+  winEl.textContent = '…';
+  const S = Number(APP_SEASON) || new Date().getFullYear();
+  try {
+    const yearsAll = [S, S - 1, S - 2, S - 3];
+    const maps = await Promise.all(yearsAll.map(function(y) { return loadSeasonWinners(y).catch(function() { return null; }); }));
+    if (document.getElementById('selCenterRace') && document.getElementById('selCenterRace').value !== raceId) return; // เปลี่ยนสนามไปแล้ว
+    // ปีนี้ยังไม่ได้แข่งสนามนี้ → ใช้ 3 ปีก่อนหน้า
+    const start = maps[0] && maps[0][key] ? 0 : 1;
+    const rows = [0, 1, 2].map(function(i) { return { y: yearsAll[start + i], m: maps[start + i] }; });
+    if (rows.every(function(r) { return !r.m; })) return fallback();
+    winEl.innerHTML = rows.map(function(r) {
+      const name = r.m ? (r.m[key] || '') : '';
+      return '<div class="rc-win"><span class="rc-win-y">' + r.y + '</span>' +
+        (name ? '<span class="rc-win-n">' + escapeHtml(name) + '</span>' : '<span class="rc-win-n is-none">' + (r.m ? 'ไม่มีการแข่งขัน' : '-') + '</span>') + '</div>';
+    }).join('');
+  } catch (e) { fallback(); }
 }

@@ -203,7 +203,9 @@ function circuitKeyOf(name) {
 }
 
 const CIRCUIT_INFO = {}, SCHEDULE_COVER_IMAGES = {}, CARD_TRACK_IMAGES = {}, MODAL_TRACK_IMAGES = {};
+const RACE_CIRCUIT_KEY = {}; // 'R01-MAIN' → 'australia'
 function setRaceCircuit_(mainId, key) {
+  if (key) RACE_CIRCUIT_KEY[mainId] = key; else delete RACE_CIRCUIT_KEY[mainId];
   [[CIRCUIT_INFO, CIRCUIT_INFO_BY_CIRCUIT], [SCHEDULE_COVER_IMAGES, SCHEDULE_COVER_IMAGES_BY_CIRCUIT],
    [CARD_TRACK_IMAGES, CARD_TRACK_IMAGES_BY_CIRCUIT], [MODAL_TRACK_IMAGES, MODAL_TRACK_IMAGES_BY_CIRCUIT]].forEach(function(t) {
     if (key && t[1][key]) t[0][mainId] = t[1][key]; else delete t[0][mainId];
