@@ -704,3 +704,9 @@ body.nav-hidden .team-radio-fab { transform: translateY(78px); }
 @media (prefers-reduced-motion: reduce) {
   .ix-page, .ix-sheet-card, .f1-nav-tabs { transition: none !important; }
 }
+
+/* Previous Winners: ปี + ชื่อผู้ชนะ บรรทัดละปี */
+.rc-win { display: flex; align-items: baseline; gap: 8px; line-height: 1.35; }
+.rc-win-y { font: 700 0.68rem 'Share Tech Mono', monospace; color: rgba(255, 255, 255, 0.5); letter-spacing: 0.5px; min-width: 32px; }
+.rc-win-n { font-size: 0.95rem; font-weight: 700; color: #fff; }
+.rc-win-n.is-none { font-weight: 400; font-size: 0.8rem; color: rgba(255, 255, 255, 0.45); }
