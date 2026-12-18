@@ -136,6 +136,14 @@ function ixLaps(key) {
   check(missingIcons.length === 0, 'ไอคอน: มีครบทุกตัวที่ใช้' + (missingIcons.length ? ' (ขาด ' + missingIcons.join(', ') + ' → รัน tools/build-icons.py)' : ''));
   check(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('900 16px "Font Awesome 6 Free"'))), 'ไอคอน: โหลดฟอนต์ไอคอนจากในแอปได้');
   check(await p.evaluate(() => typeof Chart === 'undefined' && typeof handleAdminSubmit === 'undefined'), 'โหลดช้า: Chart.js และ admin.js ยังไม่โหลดตอนเปิดแอป');
+  // หน้าเข้าสู่ระบบแบบใหม่ (D1): เลือกชื่อแล้วชื่อขึ้นในช่อง, พิมพ์ PIN แล้วจุดเติมตามจำนวนหลัก (กรองตัวที่ไม่ใช่เลข)
+  await p.evaluate(() => openLoginGateModal()); await p.waitForTimeout(600);
+  await p.selectOption('#loginPlayerSelect', 'Alice');
+  await p.locator('#loginPin').fill('1a2');
+  const lg = await p.evaluate(() => [document.getElementById('loginPlayerLabel').textContent, document.querySelectorAll('#loginPinDots i.on').length, document.getElementById('loginPin').value, getComputedStyle(document.querySelector('#loginGateModal .lg-screen')).backgroundColor].join('|'));
+  check(lg === 'Alice|2|12|rgb(0, 0, 0)', 'LOGIN: หน้าเข้าสู่ระบบใหม่ เลือกชื่อ + จุด PIN ทำงาน [' + lg + ']');
+  if (process.env.LOGIN_SHOT) await p.screenshot({ path: process.env.LOGIN_SHOT });
+  await p.locator('#loginPin').fill(''); await p.evaluate(() => { updateLoginGateUI(); loginGateModalInstance.hide(); }); await p.waitForTimeout(600);
   await p.evaluate(() => openAdminModal()); await p.waitForTimeout(1200);
   check(await p.evaluate(() => typeof handleAdminSubmit === 'function' && document.getElementById('adminModal').classList.contains('show')), 'แอดมิน: กดเปิดแผงแล้วโหลด admin.js และแสดงแผงได้');
   await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('adminModal')).hide()); await p.waitForTimeout(600);

@@ -254,6 +254,36 @@ function previewTrackImageById(imgId) {
 
 function switchToRegisterFromLogin() { loginGateModalInstance.hide(); regModalInstance.show(); }
 
+// หน้าเข้าสู่ระบบ: อัปเดตชื่อ/โลโก้ทีมที่แสดงในช่องผู้เล่น และจุด PIN 4 จุด
+function updateLoginGateUI() {
+  const sel = document.getElementById('loginPlayerSelect');
+  const label = document.getElementById('loginPlayerLabel');
+  const logo = document.getElementById('loginTeamLogo');
+  const name = sel ? sel.value : '';
+  if (label) {
+    label.textContent = name || 'แตะเพื่อเลือกชื่อ';
+    label.classList.toggle('is-empty', !name);
+  }
+  if (logo) {
+    let src = '';
+    if (name && typeof globalLeaderboard !== 'undefined') {
+      const row = globalLeaderboard.find(function(r) { return String(r[1]).toLowerCase() === name.toLowerCase(); });
+      const team = row ? row[4] : '';
+      const raw = team ? (((typeof STANDINGS_TEAM_LOGOS !== 'undefined' && STANDINGS_TEAM_LOGOS[team]) || (typeof TEAM_LOGOS !== 'undefined' && TEAM_LOGOS[team])) || '') : '';
+      src = raw ? getDriveDirectLink(raw) : '';
+    }
+    if (src) { if (logo.getAttribute('src') !== src) logo.src = src; logo.hidden = false; }
+    else { logo.hidden = true; logo.removeAttribute('src'); }
+  }
+  const pinEl = document.getElementById('loginPin');
+  if (pinEl) {
+    const clean = pinEl.value.replace(/\D/g, '').slice(0, 4);
+    if (clean !== pinEl.value) pinEl.value = clean;
+    const dots = document.querySelectorAll('#loginPinDots i');
+    dots.forEach(function(d, i) { d.classList.toggle('on', i < clean.length); });
+  }
+}
+
 function confirmLoginGate() { 
   triggerHaptic(); 
   const selected = document.getElementById('loginPlayerSelect').value; 
@@ -263,10 +293,10 @@ function confirmLoginGate() {
   if (!selected) { showToast('กรุณาเลือกชื่อก่อน', 'error'); return; } 
   if (pinEl && (!pin || pin.length !== 4)) { showToast('กรุณากรอก PIN 4 หลัก', 'error'); return; }
 
-  const btn = document.querySelector('#loginGateModal .btn-race');
+  const btn = document.getElementById('loginGoBtn');
   const oldText = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>ตรวจสอบ...';
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
   callGAS("loginPlayer", { playerName: selected, pin: pin }).then(function(res) {
     btn.disabled = false; 
@@ -276,12 +306,14 @@ function confirmLoginGate() {
       localStorage.setItem('f1_player_pin', pin); 
       syncOneSignalUser(selected);
       if (pinEl) pinEl.value = '';
+      updateLoginGateUI();
       updateUserSessionUI(); 
       loginGateModalInstance.hide(); 
       onRaceChange(); 
       showToast('เข้าสู่ระบบสำเร็จ!', 'success'); 
     } else {
       showToast(res.msg, 'error');
+      if (pinEl) { pinEl.value = ''; updateLoginGateUI(); }
     }
   }).catch(function(err) {
     btn.disabled = false; 
@@ -390,6 +422,7 @@ function renderUI(data) {
   } else { 
     if(pGate) pGate.value = savedPlayer; 
   }
+  updateLoginGateUI();
   updateUserSessionUI();
 
     const openRaces = globalRaces.filter(function(r) { return r.status === 'OPEN'; });

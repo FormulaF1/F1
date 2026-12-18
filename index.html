@@ -969,20 +969,30 @@
 </div>
 
   <!-- Modals -->
-  <div class="modal fade" id="loginGateModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content f1-card border-danger text-white">
-        <div class="modal-header border-secondary">
-          <h6 class="modal-title f1-font text-white"><i class="fa-solid fa-id-card-clip text-danger me-2"></i>เลือกโปรไฟล์ผู้เล่นของคุณ</h6>
-        </div>
-        <div class="modal-body">
-          <p class="text-secondary small mb-3">กรุณาแตะเลือกชื่อเล่น และกรอก PIN ของคุณเพื่อเข้าสู่ระบบ</p>
-          <div class="mb-3">
-            <select id="loginPlayerSelect" class="form-select fs-6 py-2 mb-2"><option value="" disabled selected>-- แตะเลือกชื่อของคุณ --</option></select>
-            <input type="password" id="loginPin" class="form-control text-center fs-5" pattern="[0-9]{4}" inputmode="numeric" maxlength="4" placeholder="รหัส PIN 4 หลัก" required>
+  <div class="modal fade lg-modal" id="loginGateModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true" aria-labelledby="lgTitle">
+    <div class="modal-dialog modal-fullscreen">
+      <div class="modal-content lg-screen text-white">
+        <div class="lg-beam lg-b1" aria-hidden="true"></div><div class="lg-beam lg-b2" aria-hidden="true"></div><div class="lg-beam lg-b3" aria-hidden="true"></div><div class="lg-dark" aria-hidden="true"></div>
+        <div class="lg-card">
+          <img class="lg-logo" src="assets/f1-logo.png" alt="F1">
+          <h1 class="lg-title" id="lgTitle">Welcome Back</h1>
+          <div class="lg-sub">เข้าสู่ระบบ F1 Prediction League</div>
+          <label class="lg-field lg-player">
+            <span class="lg-l">ผู้เล่น:</span>
+            <span class="lg-v"><img id="loginTeamLogo" alt="" hidden><span id="loginPlayerLabel">แตะเพื่อเลือกชื่อ</span></span>
+            <i class="fa-solid fa-chevron-down lg-chev" aria-hidden="true"></i>
+            <select id="loginPlayerSelect" class="lg-native" aria-label="เลือกชื่อผู้เล่น" onchange="updateLoginGateUI()"><option value="" disabled selected>-- แตะเลือกชื่อของคุณ --</option></select>
+          </label>
+          <div class="lg-field lg-pinf">
+            <label class="lg-pin-area" for="loginPin">
+              <span class="lg-l">PIN 4 หลัก:</span>
+              <span class="lg-dots" id="loginPinDots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <input type="password" id="loginPin" class="lg-native" pattern="[0-9]{4}" inputmode="numeric" maxlength="4" autocomplete="current-password" aria-label="รหัส PIN 4 หลัก" required oninput="updateLoginGateUI()" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmLoginGate();}">
+            </label>
+            <button type="button" class="lg-go" id="loginGoBtn" onclick="confirmLoginGate()" aria-label="เข้าสู่ระบบ"><i class="fa-solid fa-chevron-right"></i></button>
           </div>
-          <button type="button" class="btn btn-race w-100 f1-font mb-3" onclick="confirmLoginGate()"><i class="fa-solid fa-right-to-bracket me-2"></i>เข้าสู่ระบบ</button>
-                    <div class="text-center"><span class="text-secondary small">ยังไม่มีชื่อในระบบ? </span><a href="javascript:void(0)" onclick="switchToRegisterFromLogin()" class="text-danger small fw-bold text-decoration-none">+ ลงทะเบียนใหม่</a></div>
+          <div class="lg-or">หรือ</div>
+          <button type="button" class="lg-reg" onclick="switchToRegisterFromLogin()"><i class="fa-solid fa-user-plus"></i>ลงทะเบียนผู้เล่นใหม่</button>
         </div>
       </div>
     </div>
