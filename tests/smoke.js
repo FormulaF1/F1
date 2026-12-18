@@ -76,6 +76,7 @@ function ixLaps(key) {
           .map(([id, n, picks]) => ({ id, name: n, type: 'Main', p1: A[0], p2: A[1], p3: A[2], p4: A[3], fl: A[0], gap: false, picks })) }); }
       if (body.action === 'getPlayerStats') return J({ success: true, playerName: body.playerName, rank: 2, totalScore: 83, exactHits: 7, flHits: 3, history: [{ race: 'Mexico', score: 12 }, { race: 'Brazil', score: 5 }, { race: 'Las Vegas', score: 3 }] });
       if (body.action === 'setDrsBoost') return J({ success: true, msg: body.on ? 'เปิด DRS BOOST แล้ว!' : 'ยกเลิก DRS BOOST แล้ว', drs: { allowed: true, half: 1, from: 1, to: 12, active: !!body.on, usedOn: '', available: true, cardsLeft: body.on ? 1 : 2, usedHalves: { 1: body.on ? body.raceId : '', 2: '' } } });
+      if (body.action === 'adminVerifyPin') return J(body.pin === '2468' ? { success: true } : { success: false, msg: 'Admin PIN ไม่ถูกต้อง (ลองได้อีก 4 ครั้งก่อนระบบล็อก)' });
       if (body.action === 'getUserSavedPrediction') return J(global.__saved ? { found: true, submittedAt: '10/12/2026 20:15:00', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: '', p4: '', fl: '' } : { found: false });
       return J({ success: true, data: [] }); }
     if (url.includes('/2025.json')) return J({ MRData: { RaceTable: { Races: [{ round: '2', raceName: 'Chinese Grand Prix', Circuit: { circuitId: 'shanghai' } }, { round: '6', raceName: 'Miami Grand Prix', Circuit: { circuitId: 'miami' } }] } } });
@@ -146,7 +147,18 @@ function ixLaps(key) {
   await p.locator('#loginPin').fill(''); await p.evaluate(() => { updateLoginGateUI(); loginGateModalInstance.hide(); }); await p.waitForTimeout(600);
   await p.evaluate(() => openAdminModal()); await p.waitForTimeout(1200);
   check(await p.evaluate(() => typeof handleAdminSubmit === 'function' && document.getElementById('adminModal').classList.contains('show')), 'แอดมิน: กดเปิดแผงแล้วโหลด admin.js และแสดงแผงได้');
+  // แผงแอดมินแบบใหม่: เปิดมาเจอประตู PIN ก่อน · PIN ผิดไม่เข้า · PIN ถูกเห็นแผง · ไม่มีช่อง P6 แล้ว · ปิดแล้วล็อกใหม่
+  const gateVis = () => p.evaluate(() => [getComputedStyle(document.getElementById('adminGate')).display !== 'none', getComputedStyle(document.querySelector('#adminModal .admin-rc-header')).visibility].join('|'));
+  check(await gateVis() === 'true|hidden', 'แอดมิน: เปิดแผงแล้วเจอประตู Admin PIN ก่อน');
+  if (process.env.ADMIN_GATE_SHOT) await p.screenshot({ path: process.env.ADMIN_GATE_SHOT });
+  await p.locator('#adminPin').fill('1111'); await p.locator('#adminGateBtn').click(); await p.waitForTimeout(700);
+  check(await gateVis() === 'true|hidden' && await p.locator('#adminPin').inputValue() === '', 'แอดมิน: PIN ผิด ยังเข้าไม่ได้ และล้างช่อง PIN');
+  await p.locator('#adminPin').fill('2468'); await p.locator('#adminPin').press('Enter'); await p.waitForTimeout(700);
+  check(await gateVis() === 'false|visible', 'แอดมิน: PIN ถูก ปลดล็อกเห็นแผงทำงาน');
+  check(await p.locator('#adP6').count() === 0 && await p.locator('#adP5').count() === 1, 'แอดมิน: ตัดช่อง P6 ออกแล้ว (เหลือ P1-P5)');
+  if (process.env.ADMIN_SHOT) await p.screenshot({ path: process.env.ADMIN_SHOT });
   await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('adminModal')).hide()); await p.waitForTimeout(600);
+  check(await p.evaluate(() => !document.getElementById('adminModal').classList.contains('is-unlocked') && document.getElementById('adminPin').value === ''), 'แอดมิน: ปิดแผงแล้วล็อกและล้าง PIN');
   check(await p.evaluate(() => ensureChartJs().then(() => typeof Chart === 'function')), 'กราฟ: โหลด Chart.js เมื่อต้องใช้ได้');
 
   await p.evaluate(() => showTab('tab-pred', document.querySelectorAll('.f1-nav-link')[1])); await p.waitForTimeout(2000);
