@@ -404,6 +404,51 @@ function forceRefreshData() {
   });
 }
 
+// ตัวเลือกสนามในหน้า PREDICT: แสดงเฉพาะสนามที่ยังเปิดรับคำทายจริง (สถานะ OPEN และยังไม่เลยเวลาปิดรับ)
+// สุดสัปดาห์ Sprint: จับคู่ Sprint กับ Main เฉพาะตอนที่ Sprint ยังเปิดอยู่ · Sprint ปิดแล้วเหลือ Main อย่างเดียว (ทายต่อได้จนถึงเวลาปิดของ Main)
+function isRaceOpenForPredict_(r) {
+  if (!r || String(r.status || '').trim().toUpperCase() !== 'OPEN') return false;
+  const dl = r.deadline ? parseThaiDeadline(r.deadline) : null;
+  return !(dl && !isNaN(dl.getTime()) && dl.getTime() <= Date.now());
+}
+
+function buildPredictRaceSelect() {
+  const selRace = document.getElementById('selRace');
+  if (!selRace) return;
+  const openRaces = (globalRaces || []).filter(isRaceOpenForPredict_);
+  const isSprintRace = function(r) { return r.type === 'Sprint' || /-SPRINT$/i.test(r.id); };
+  const prefixOf = function(r) { return r.id.replace(/-(MAIN|SPRINT)$/i, ''); };
+  const currentSelected = selRace.value;
+
+  const sprintByPrefix = {};
+  openRaces.forEach(function(r) { if (isSprintRace(r)) sprintByPrefix[prefixOf(r)] = r; });
+
+  const items = [];
+  openRaces.forEach(function(r) {
+    const isSp = isSprintRace(r);
+    const hasMainOpen = openRaces.some(function(m) { return m.id !== r.id && prefixOf(m) === prefixOf(r) && !isSprintRace(m); });
+    if (isSp && hasMainOpen) return; // Sprint ผูกไว้ในแถว Main แทน
+    const pairedSp = !isSp ? (sprintByPrefix[prefixOf(r)] || null) : null;
+    const baseName = r.name.replace(/\s*\(\s*main(?:\s*gp|\s*race)?\s*\)/gi, '').trim();
+    items.push({
+      id: r.id, type: r.type, deadline: r.deadline || '',
+      sprintId: pairedSp ? pairedSp.id : '', sprintDl: pairedSp ? (pairedSp.deadline || '') : '',
+      label: pairedSp ? ('🟢 ⚡ ' + baseName + ' (Sprint + Main Race)') : ('🟢 ' + r.name)
+    });
+  });
+
+  selRace.innerHTML = (items.length
+      ? '<option value="" disabled selected>-- เลือกสนาม --</option>'
+      : '<option value="" disabled selected>-- ตอนนี้ยังไม่มีสนามที่เปิดรับคำทาย --</option>') +
+    items.map(function(it) {
+      return '<option value="' + it.id + '" data-type="' + it.type + '" data-dl="' + it.deadline + '" data-sprint-id="' + it.sprintId + '" data-sprint-dl="' + it.sprintDl + '">' + it.label + '</option>';
+    }).join('');
+
+  if (currentSelected && items.some(function(it) { return it.id === currentSelected; })) {
+    selRace.value = currentSelected;
+  }
+}
+
 function renderUI(data) {
   // ตารางในชีตเป็นปีใหม่แล้ว (แอดมินกด "ดึงตาราง") → แอปเปลี่ยนปีแล้วโหลดหน้าใหม่ 1 ครั้ง
   if (data && typeof syncAppSeason === 'function' && syncAppSeason(data.season)) return;
@@ -425,60 +470,7 @@ function renderUI(data) {
   updateLoginGateUI();
   updateUserSessionUI();
 
-    const openRaces = globalRaces.filter(function(r) { return r.status === 'OPEN'; });
-  const selRace = document.getElementById('selRace');
-  
-  if (selRace) {
-    const currentSelected = selRace.value;
-    // จับคู่สนาม Rxx-SPRINT เข้ากับ Rxx-MAIN ของรอบเดียวกันเพื่อไม่ต้องเลือกสนามแยก 2 ครั้ง
-    const sprintMapByPrefix = {};
-    openRaces.forEach(function(r) {
-      if (r.type === 'Sprint' || /-SPRINT$/i.test(r.id)) {
-        const prefix = r.id.replace(/-SPRINT$/i, '');
-        sprintMapByPrefix[prefix] = r;
-      }
-    });
-
-    const mergedOpenRaces = [];
-    openRaces.forEach(function(r) {
-      const isSp = (r.type === 'Sprint' || /-SPRINT$/i.test(r.id));
-      const prefix = r.id.replace(/-(MAIN|SPRINT)$/i, '');
-      const hasMainOpen = openRaces.some(function(m) {
-        return m.id !== r.id && m.id.replace(/-(MAIN|SPRINT)$/i, '') === prefix && (m.type === 'Main' || /-MAIN$/i.test(m.id));
-      });
-      // ถ้ามี Main Race ของสนามเดียวกันเปิดอยู่แล้ว ให้ซ่อนแถว Sprint ออกจาก Dropdown แล้วผูกไว้ใน Main แทน
-      if (isSp && hasMainOpen) return;
-
-      const pairedSp = (!isSp && sprintMapByPrefix[prefix]) ? sprintMapByPrefix[prefix] : null;
-      // ใช้เวลาปิดรับที่เร็วกว่าเป็นตัวนับถอยหลังหลัก (เช่น เวลาปิดรับ Sprint)
-      let effectiveDl = r.deadline || '';
-      if (pairedSp && pairedSp.deadline) {
-        const dMain = parseThaiDeadline(r.deadline);
-        const dSp = parseThaiDeadline(pairedSp.deadline);
-        if (dSp && (!dMain || dSp < dMain)) effectiveDl = pairedSp.deadline;
-      }
-      const cleanLabel = pairedSp
-        ? ('🟢 ⚡ ' + r.name.replace(/\s*\(\s*main(?:\s*gp|\s*race)?\s*\)/gi, '').trim() + ' (Sprint + Main Race)')
-        : ('🟢 ' + r.name);
-
-      mergedOpenRaces.push({
-        id: r.id,
-        type: r.type,
-        deadline: effectiveDl,
-        sprintId: pairedSp ? pairedSp.id : '',
-        label: cleanLabel
-      });
-    });
-
-    selRace.innerHTML = '<option value="" disabled selected>-- เลือกสนาม --</option>' +
-      mergedOpenRaces.map(function(item) {
-        return '<option value="' + item.id + '" data-type="' + item.type + '" data-dl="' + item.deadline + '" data-sprint-id="' + item.sprintId + '">' + item.label + '</option>';
-      }).join('');
-    
-        if (currentSelected && mergedOpenRaces.some(function(r) { return r.id === currentSelected; })) {
-      selRace.value = currentSelected;
-    }
-}
+  buildPredictRaceSelect();
 
   const allRaceOpts = '<option value="" disabled selected>-- เลือกสนาม --</option>' + globalRaces.map(function(r) { return '<option value="' + r.id + '" data-type="' + r.type + '">' + (r.status === 'OPEN' ? '🔴' : (r.status === 'CALCULATED' ? '🏁' : '⚡')) + ' ' + r.name + '</option>'; }).join('');
 

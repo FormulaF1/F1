@@ -420,7 +420,11 @@ function onRaceChange() {
   // สุดสัปดาห์ Sprint เริ่มที่แท็บ Sprint (แข่งก่อน) / สนามปกติใช้ช่องเดียว
   switchPredictTab(pairedSprintRaceId ? 'sprint' : 'main', true);
 
-  currentDeadline = parseThaiDeadline((opt.dataset.dl || "").trim());
+  // สุดสัปดาห์ Sprint (ทั้งคู่ยังเปิด): ส่งโพยพร้อมกัน จึงนับถอยหลังถึงเวลาปิดของ Sprint ที่ปิดก่อน
+  // พอ Sprint ปิด แอปจะแยก Main ออกมาทายต่อได้จนถึงเวลาปิดของ Main (pdOnSprintClosed_)
+  const mainDl = parseThaiDeadline((opt.dataset.dl || "").trim());
+  const spDl = pairedSprintRaceId ? parseThaiDeadline((opt.dataset.sprintDl || "").trim()) : null;
+  currentDeadline = (spDl && !isNaN(spDl.getTime()) && (!mainDl || isNaN(mainDl.getTime()) || spDl < mainDl)) ? spDl : mainDl;
 
   pdSavedFound = false;
   pdSetSavedTime('');
@@ -512,6 +516,10 @@ function startCountdown() {
   function updateTimer() {
     const diff = currentDeadline.getTime() - Date.now();
 
+    if (diff <= 0 && pairedSprintRaceId && pdOnSprintClosed_()) {
+      clearInterval(countdownInterval);
+      return;
+    }
     if (diff <= 0) {
       box.className = 'pd-countdown status-closed';
       box.innerHTML = '<div class="pd-cd-msg"><i class="fa-solid fa-lock me-1"></i>หมดเวลาทายผล (PARC FERMÉ)</div>';
@@ -545,6 +553,29 @@ function startCountdown() {
 
   updateTimer();
   countdownInterval = setInterval(updateTimer, 1000);
+}
+
+// Sprint หมดเวลาแต่ Main ยังเปิด: สร้างตัวเลือกสนามใหม่ (เหลือ Main อย่างเดียว) แล้วเปิดฟอร์ม Main ต่อ
+// เก็บโพย GP ที่เลือกค้างไว้ให้ ไม่ต้องเลือกใหม่ · คืน true ถ้าสลับไป Main ได้
+function pdOnSprintClosed_() {
+  const rSel = pdEl('selRace');
+  const mainId = rSel ? rSel.value : '';
+  if (typeof buildPredictRaceSelect !== 'function' || !mainId) return false;
+  const keep = {};
+  PD_MAIN_SLOTS.concat(['posFL']).forEach(function(id) { keep[id] = pdVal(id); });
+  buildPredictRaceSelect();
+  const opt = Array.from(rSel.options).find(function(o) { return o.value === mainId; });
+  if (!opt) return false; // Main ก็ปิดแล้ว
+  rSel.value = mainId;
+  if (typeof updateRaceContextChips === 'function') updateRaceContextChips();
+  if (typeof raceCtxApplied !== 'undefined') raceCtxApplied.pred = mainId;
+  onRaceChange();
+  Object.keys(keep).forEach(function(id) {
+    if (keep[id] && !pdVal(id)) { pdEl(id).value = keep[id]; updateCardUI(id, keep[id]); }
+  });
+  if (typeof pdUpdateCounts === 'function') pdUpdateCounts();
+  showToast('Sprint ปิดรับแล้ว · ยังทาย Grand Prix ต่อได้', 'success');
+  return true;
 }
 
 // ---------- ส่งโพย ----------
