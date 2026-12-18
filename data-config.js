@@ -54,7 +54,10 @@ const SCHEDULE_COVER_IMAGES_BY_CIRCUIT = {
   "brazil": "assets/schedule/r20-brazil.webp", // Brazil
   "vegas": "assets/schedule/r21-las-vegas.webp", // LAS VEGAS
   "qatar": "assets/schedule/r22-qatar.webp", // Qatar
-  "abudhabi": "assets/schedule/r23-abu-dhabi.webp"  // ABU DHABI
+  "abudhabi": "assets/schedule/r23-abu-dhabi.webp", // ABU DHABI
+  "saudi": "assets/schedule/saudi-jeddah.webp", // SAUDI ARABIA
+  "portugal": "assets/schedule/portugal-portimao.webp", // PORTUGAL
+  "turkey": "assets/schedule/turkey-istanbul.webp" // TURKEY
 };
 
 // ==========================================
