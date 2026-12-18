@@ -76,6 +76,7 @@ function ixLaps(key) {
           .map(([id, n, picks]) => ({ id, name: n, type: 'Main', p1: A[0], p2: A[1], p3: A[2], p4: A[3], fl: A[0], gap: false, picks })) }); }
       if (body.action === 'getPlayerStats') return J({ success: true, playerName: body.playerName, rank: 2, totalScore: 83, exactHits: 7, flHits: 3, history: [{ race: 'Mexico', score: 12 }, { race: 'Brazil', score: 5 }, { race: 'Las Vegas', score: 3 }] });
       if (body.action === 'setDrsBoost') return J({ success: true, msg: body.on ? 'เปิด DRS BOOST แล้ว!' : 'ยกเลิก DRS BOOST แล้ว', drs: { allowed: true, half: 1, from: 1, to: 12, active: !!body.on, usedOn: '', available: true, cardsLeft: body.on ? 1 : 2, usedHalves: { 1: body.on ? body.raceId : '', 2: '' } } });
+      if (body.action === 'adminFetchOfficialResults') return J({ success: true, msg: 'ดึงผลสำเร็จ', data: { raceId: body.raceId, type: 'Main', p1: 'Max Verstappen', p2: 'Lando Norris', p3: 'Charles Leclerc', p4: 'Oscar Piastri', fl: 'Max Verstappen' } });
       if (body.action === 'adminVerifyPin') return J(body.pin === '2468' ? { success: true } : { success: false, msg: 'Admin PIN ไม่ถูกต้อง (ลองได้อีก 4 ครั้งก่อนระบบล็อก)' });
       if (body.action === 'getUserSavedPrediction') return J(global.__saved ? { found: true, submittedAt: '10/12/2026 20:15:00', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: '', p4: '', fl: '' } : { found: false });
       return J({ success: true, data: [] }); }
@@ -105,6 +106,7 @@ function ixLaps(key) {
     if (/drivers\/max_verstappen\/(qualifying|results)\/\d\.json/.test(url)) return J({ MRData: { total: url.includes('/2026/') ? '2' : '40', RaceTable: { Races: [{ season: '2016', raceName: 'Spanish Grand Prix' }] } } });
     if (/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { total: '230', RaceTable: { Races: [{ season: '2015', raceName: 'Australian Grand Prix' }] } } });
     if (/drivers\/max_verstappen\/driverStandings/.test(url)) return J({ MRData: { StandingsTable: { StandingsLists: [{ season: '2023', DriverStandings: [{ position: '1', points: '575' }] }, { season: '2024', DriverStandings: [{ position: '1', points: '437' }] }] } } });
+    if (/2026\/3\/results\.json/.test(url)) return J({ MRData: { RaceTable: { Races: [{ round: '3', Results: [['Max','Verstappen'],['Lando','Norris'],['Charles','Leclerc'],['Oscar','Piastri'],['George','Russell']].map(([g, f], i) => ({ position: String(i + 1), positionText: String(i + 1), Driver: { givenName: g, familyName: f } })) }] } } });
     let m = url.match(/2026\/results\/(\d)\.json/); if (m) return J(res(+m[1]));
     m = url.match(/(2025|2024|2023)\/results\/1\.json/); if (m) { const W = { 2025: [['albert_park', 'Lando', 'Norris'], ['bahrain', 'Oscar', 'Piastri']], 2024: [['bahrain', 'Max', 'Verstappen']], 2023: [['albert_park', 'Max', 'Verstappen']] }[m[1]];
       return J({ MRData: { RaceTable: { Races: W.map(([id, g, f]) => ({ Circuit: { circuitId: id, circuitName: id }, Results: [{ Driver: { givenName: g, familyName: f } }] })) } } }); }
@@ -155,6 +157,9 @@ function ixLaps(key) {
   check(await gateVis() === 'true|hidden' && await p.locator('#adminPin').inputValue() === '', 'แอดมิน: PIN ผิด ยังเข้าไม่ได้ และล้างช่อง PIN');
   await p.locator('#adminPin').fill('2468'); await p.locator('#adminPin').press('Enter'); await p.waitForTimeout(700);
   check(await gateVis() === 'false|visible', 'แอดมิน: PIN ถูก ปลดล็อกเห็นแผงทำงาน');
+  await p.evaluate(() => { document.getElementById('adminRace').value = 'R03-MAIN'; }); await p.evaluate(() => handleFetchOfficialResults()); await p.waitForTimeout(500);
+  const fetched = await p.evaluate(() => ['adP1', 'adP4', 'adP5'].map(id => document.getElementById(id).value).join('|'));
+  check(/Verstappen\|.*Piastri\|.*Russell/.test(fetched), 'แอดมิน: ปุ่มดึงผล API เติม P5 ได้ แม้เซิร์ฟเวอร์ไม่ส่ง P5 มา [' + fetched + ']');
   check(await p.locator('#adP6').count() === 0 && await p.locator('#adP5').count() === 1, 'แอดมิน: ตัดช่อง P6 ออกแล้ว (เหลือ P1-P5)');
   if (process.env.ADMIN_SHOT) await p.screenshot({ path: process.env.ADMIN_SHOT });
   await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('adminModal')).hide()); await p.waitForTimeout(600);
