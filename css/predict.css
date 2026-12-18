@@ -588,7 +588,7 @@
 /* =========================================================
    🔴 หน้าต่างเลือกนักแข่ง: กระจกแดง F1 (แบบ B)
    โปร่งใสเห็นหน้า Predict ด้านหลัง · โค้งมนด้านบน · แสงแดงเรืองที่ขอบ
-   การ์ดกระจกใส ไม่มีกรอบ ไม่มีช่องค้นหา · ขีดสะท้อนแสงสีทีมด้านล่างแบบเดิม
+   การ์ดโปร่งใส ไม่มีกรอบ ไม่มีช่องค้นหา · ขีดสะท้อนแสงสีทีมด้านล่างแบบเดิม
    ========================================================= */
 .modal-backdrop:has(~ #driverSelectorModal.show),
 body:has(#driverSelectorModal.show) .modal-backdrop.show { opacity: .1; }
@@ -615,8 +615,11 @@ body:has(#driverSelectorModal.show) .modal-backdrop.show { opacity: .1; }
 #driverSelectorModal .driver-pick-btn {
   border: none;
   border-radius: 20px;
-  background: rgba(255, 255, 255, .05);
+  background: transparent;
+  transition: background .15s ease;
 }
+#driverSelectorModal .driver-pick-btn:hover,
+#driverSelectorModal .driver-pick-btn:active { background: rgba(255, 255, 255, .08); transform: none; }
 #driverSelectorModal .driver-pick-btn.already-selected {
   border: none;
   background: rgba(255, 255, 255, .10);
