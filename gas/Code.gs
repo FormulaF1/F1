@@ -2404,25 +2404,145 @@ function autoRaceManager() {
   });
   if (opened) clearF1ServerCache();
 
-  if (log.length) {
-    let logSheet = ss.getSheetByName("AutoLog");
-    if (!logSheet) {
-      logSheet = ss.insertSheet("AutoLog");
-      logSheet.appendRow(["เวลา", "สนาม", "การทำงาน", "รายละเอียด"]);
-    }
-    logSheet.getRange(logSheet.getLastRow() + 1, 1, log.length, 4).setValues(log);
-  }
+  appendAutoLog_(ss, log);
 }
 
 function installAutoRaceManager() {
   removeAutoRaceManager();
   ScriptApp.newTrigger("autoRaceManager").timeBased().everyHours(1).create();
-  Logger.log("✅ เปิดระบบอัตโนมัติแล้ว: ทำงานทุก 1 ชั่วโมง (ดูประวัติได้ที่ชีต AutoLog)");
+  ScriptApp.newTrigger("autoDeadlineReminders").timeBased().everyMinutes(15).create();
+  Logger.log("✅ เปิดระบบอัตโนมัติแล้ว: เปิดสนาม/ตัดคะแนนทุก 1 ชั่วโมง · แจ้งเตือนคนที่ยังไม่ส่งโพยเช็กทุก 15 นาที (ดูประวัติได้ที่ชีต AutoLog)");
+  if (!PropertiesService.getScriptProperties().getProperty("ONESIGNAL_REST_API_KEY")) {
+    Logger.log("⚠️ ยังไม่ได้ตั้ง ONESIGNAL_REST_API_KEY ใน Script Properties: ระบบแจ้งเตือนจะยังไม่ส่งข้อความจนกว่าจะตั้ง");
+  }
 }
 
 function removeAutoRaceManager() {
   ScriptApp.getProjectTriggers()
-    .filter(t => t.getHandlerFunction() === "autoRaceManager")
+    .filter(t => t.getHandlerFunction() === "autoRaceManager" || t.getHandlerFunction() === "autoDeadlineReminders")
     .forEach(t => ScriptApp.deleteTrigger(t));
   Logger.log("ปิดระบบอัตโนมัติแล้ว");
+}
+
+function appendAutoLog_(ss, rows) {
+  if (!rows || !rows.length) return;
+  let logSheet = ss.getSheetByName("AutoLog");
+  if (!logSheet) {
+    logSheet = ss.insertSheet("AutoLog");
+    logSheet.appendRow(["เวลา", "สนาม", "การทำงาน", "รายละเอียด"]);
+  }
+  logSheet.getRange(logSheet.getLastRow() + 1, 1, rows.length, 4).setValues(rows);
+}
+
+// =========================================================
+// ⏰ แจ้งเตือนคนที่ยังไม่ส่งโพย (OneSignal Web Push) · 24 ชม. และ 2 ชม. ก่อนปิดรับ
+// - ทำงานทุก 15 นาที (ติดตั้งพร้อม installAutoRaceManager)
+// - ต้องตั้ง Script Properties: ONESIGNAL_REST_API_KEY (คีย์ REST API ของแอปใน OneSignal) · ห้ามใส่คีย์ในไฟล์นี้
+//   ไม่บังคับ: ONESIGNAL_APP_ID (ค่าเริ่มต้นคือ App ID ที่ใช้ใน index.html), APP_URL (ลิงก์ที่เปิดเมื่อแตะแจ้งเตือน)
+// - ส่งเฉพาะผู้เล่นที่ยังไม่ส่งโพยของสุดสัปดาห์นั้น (Sprint + Main รวมเป็นครั้งเดียว) และเปิดรับแจ้งเตือนในแอปไว้แล้ว
+//   (แอปผูกชื่อผู้เล่นกับ OneSignal ด้วย OneSignal.login(ชื่อ) = external_id)
+// - แต่ละช่วงส่งครั้งเดียว (จำใน Script Properties) · ถ้าเลื่อนเวลาปิดรับ จะนับใหม่ตามเวลาใหม่
+// =========================================================
+const ONESIGNAL_APP_ID_DEFAULT = "c8d50ad3-c024-4c14-be21-45df9aaaa061";
+const REMINDER_STAGES = [
+  { key: "2h", hours: 2, label: "2 ชั่วโมง" },
+  { key: "24h", hours: 24, label: "24 ชั่วโมง" }
+];
+
+function autoDeadlineReminders() {
+  const props = PropertiesService.getScriptProperties();
+  const apiKey = String(props.getProperty("ONESIGNAL_REST_API_KEY") || "").trim();
+  if (!apiKey) return { success: false, msg: "ยังไม่ได้ตั้ง ONESIGNAL_REST_API_KEY" };
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const raceSheet = ss.getSheetByName("Races");
+  if (!raceSheet || raceSheet.getLastRow() <= 1) return { success: true, sent: 0 };
+  const now = Date.now();
+
+  // สุดสัปดาห์ที่เปิดรับอยู่ (รวม Sprint + Main ตามรหัส Rxx) ใช้เวลาปิดรับที่เร็วที่สุด
+  const weekends = {};
+  raceSheet.getRange(2, 1, raceSheet.getLastRow() - 1, 5).getValues().forEach(r => {
+    const id = String(r[0] || "").trim();
+    const status = String(r[4] || "").trim().toUpperCase();
+    const dl = r[3] ? new Date(r[3]) : null;
+    if (!id || status !== "OPEN" || !dl || isNaN(dl.getTime()) || dl.getTime() <= now) return;
+    const key = id.replace(/-(MAIN|SPRINT)$/i, "").toUpperCase();
+    const w = weekends[key] || (weekends[key] = { key: key, ids: [], dl: dl.getTime(), name: "" });
+    w.ids.push(id);
+    w.dl = Math.min(w.dl, dl.getTime());
+    if (!w.name || /-MAIN$/i.test(id)) w.name = String(r[1] || id).replace(/\s*\((sprint|main[^)]*)\)\s*/gi, "").trim();
+  });
+  const due = Object.keys(weekends).map(k => weekends[k]).map(w => {
+    const until = w.dl - now;
+    const hit = REMINDER_STAGES.filter(st => until <= st.hours * 3600000); // ช่วงที่ถึงเวลาแล้ว (เล็กสุดก่อน)
+    return { w: w, stage: hit[0] || null, hit: hit };
+  }).filter(x => x.stage && !props.getProperty("REMIND_" + x.w.key + "_" + x.stage.key + "_" + x.w.dl));
+  if (!due.length) return { success: true, sent: 0 };
+
+  // ผู้เล่นทั้งหมด และคนที่ส่งโพยแล้วของแต่ละสนาม
+  const players = [];
+  const pSheet = ss.getSheetByName("Players");
+  if (pSheet && pSheet.getLastRow() > 1) {
+    pSheet.getRange(2, 2, pSheet.getLastRow() - 1, 1).getValues().forEach(r => {
+      const n = String(r[0] || "").trim();
+      if (n && players.indexOf(n) < 0) players.push(n);
+    });
+  }
+  const submitted = {};
+  const predSheet = ss.getSheetByName("Predictions");
+  if (predSheet && predSheet.getLastRow() > 1) {
+    predSheet.getRange(2, 1, predSheet.getLastRow() - 1, 3).getValues().forEach(r => {
+      const rid = String(r[2] || "").trim(), name = String(r[1] || "").trim().toLowerCase();
+      if (rid && name) (submitted[rid] || (submitted[rid] = {}))[name] = true;
+    });
+  }
+
+  const log = [];
+  let sent = 0;
+  due.forEach(x => {
+    const w = x.w;
+    const pending = players.filter(p => w.ids.some(id => !(submitted[id] || {})[p.toLowerCase()]));
+    // จำว่าส่งช่วงนี้แล้ว (รวมช่วงที่ใหญ่กว่าที่เลยมาแล้ว เช่น เปิดสนามตอนเหลือ 3 ชม. จะไม่ส่งแจ้งเตือน 24 ชม. ย้อนหลัง)
+    x.hit.forEach(st => props.setProperty("REMIND_" + w.key + "_" + st.key + "_" + w.dl, String(now)));
+    if (!pending.length) {
+      log.push([new Date(), w.ids.join(" + "), "แจ้งเตือนก่อนปิดรับ " + x.stage.label, "ทุกคนส่งโพยแล้ว ไม่ต้องแจ้ง"]);
+      return;
+    }
+    const res = sendOneSignalPush_(apiKey, pending,
+      "⏰ ใกล้ปิดรับคำทายแล้ว!",
+      w.name + " ปิดรับใน " + x.stage.label + " คุณยังไม่ได้ส่งโพย แตะเพื่อทายเลย 🏎️");
+    if (res.ok) sent += pending.length;
+    log.push([new Date(), w.ids.join(" + "), "แจ้งเตือนก่อนปิดรับ " + x.stage.label,
+      (res.ok ? "ส่งถึง " : "ส่งไม่สำเร็จ (" + res.msg + ") · ") + pending.length + " คน: " + pending.join(", ")]);
+  });
+  appendAutoLog_(ss, log);
+  return { success: true, sent: sent };
+}
+
+function sendOneSignalPush_(apiKey, names, title, message) {
+  const props = PropertiesService.getScriptProperties();
+  const body = {
+    app_id: String(props.getProperty("ONESIGNAL_APP_ID") || ONESIGNAL_APP_ID_DEFAULT).trim(),
+    target_channel: "push",
+    include_aliases: { external_id: names.slice(0, 2000) },
+    headings: { en: title, th: title },
+    contents: { en: message, th: message }
+  };
+  const appUrl = String(props.getProperty("APP_URL") || "").trim();
+  if (appUrl) body.url = appUrl;
+  try {
+    // คีย์แบบใหม่ (os_v2_...) ใช้ "Key ..." · คีย์แบบเดิมใช้ "Basic ..."
+    const auth = (/^os_v2_/.test(apiKey) ? "Key " : "Basic ") + apiKey;
+    const resp = UrlFetchApp.fetch("https://api.onesignal.com/notifications?c=push", {
+      method: "post", contentType: "application/json", muteHttpExceptions: true,
+      headers: { Authorization: auth }, payload: JSON.stringify(body)
+    });
+    const code = resp.getResponseCode();
+    let json = {};
+    try { json = JSON.parse(resp.getContentText() || "{}"); } catch (e) {}
+    if (code >= 200 && code < 300 && !(json.errors && !json.id)) return { ok: true, id: json.id || "" };
+    return { ok: false, msg: "HTTP " + code + " " + String(resp.getContentText() || "").slice(0, 150) };
+  } catch (e) {
+    return { ok: false, msg: String(e).slice(0, 150) };
+  }
 }

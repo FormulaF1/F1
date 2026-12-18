@@ -46,6 +46,7 @@ function makeSS(sheets) {
 }
 
 // ---------- บริการของ Apps Script จำลอง ----------
+let PUSHES = [], PUSH_FAIL = false;
 let SS, PROPS, API_RACES, NOW = Date.parse('2026-12-20T00:00:00Z');
 const pad = n => String(n).padStart(2, '0');
 const env = {
@@ -53,13 +54,13 @@ const env = {
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in PROPS ? PROPS[k] : null), setProperty: (k, v) => { PROPS[k] = String(v); }, deleteProperty: k => { delete PROPS[k]; } }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {}, removeAll() {} }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-  UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ MRData: { RaceTable: { Races: API_RACES } } }) }) },
+  UrlFetchApp: { fetch: (u, o) => { if (/onesignal/.test(u)) { PUSHES.push({ u, o, body: JSON.parse(o.payload) }); return { getResponseCode: () => PUSH_FAIL ? 400 : 200, getContentText: () => PUSH_FAIL ? '{"errors":["bad key"]}' : '{"id":"n1"}' }; } return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ MRData: { RaceTable: { Races: API_RACES } } }) }; } },
   Utilities: { base64EncodeWebSafe: x => Buffer.from(x).toString('base64'), formatDate: (d, tz, f) => { const x = new FakeDate(d.getTime() + 7 * 3600000); return f.replace('yyyy', x.getUTCFullYear()).replace('MM', pad(x.getUTCMonth() + 1)).replace('dd', pad(x.getUTCDate())).replace('HH', pad(x.getUTCHours())).replace('mm', pad(x.getUTCMinutes())).replace('ss', pad(x.getUTCSeconds())).replace(/'/g, ''); } },
   Logger: { log() {} }
 };
 const RealDate = Date;
 class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
-const G = new Function(...Object.keys(env), 'Date', src + '; return { adminSetupNewSeasonCalendar, adminSyncOfficialSchedule, autoRaceManager, getInitDataFromSheets, scheduleFromFallback_, raceDeadlineOf_ };')(...Object.values(env), FakeDate);
+const G = new Function(...Object.keys(env), 'Date', src + '; return { autoDeadlineReminders, adminSetupNewSeasonCalendar, adminSyncOfficialSchedule, autoRaceManager, getInitDataFromSheets, scheduleFromFallback_, raceDeadlineOf_ };')(...Object.values(env), FakeDate);
 
 // ---------- ข้อมูลปี 2026 ----------
 function sheets2026() {
@@ -154,3 +155,51 @@ API_RACES[2].Sprint = { date: '2027-04-03', time: '02:00:00Z' };
 r = G.adminSyncOfficialSchedule('9999', '2027');
 t('ซิงค์: Sprint+Main R03 ปิดพร้อมกัน', ['R03-SPRINT', 'R03-MAIN'].map(id => races.data.find(r => r[0] === id)[3]), ['2027-04-03 08:00:00', '2027-04-03 08:00:00']);
 t('ซิงค์: สำเร็จ ไม่มีต่าง', [r.success, /⚠️/.test(r.msg), PROPS.SCHEDULE_SOURCE_2027], [true, false, 'api']);
+
+// 7) แจ้งเตือนคนที่ยังไม่ส่งโพย 24 ชม. / 2 ชม. ก่อนปิดรับ (OneSignal)
+{
+  const fmt = ms => new RealDate(ms); // ชีตจริงคืนค่าเป็น Date
+  const DL = NOW + 20 * 3600000; // ปิดรับในอีก 20 ชม.
+  const DL2 = DL + 30 * 3600000;  // สนามหลังจากนั้น
+  SS = makeSS({
+    Races: [['RaceID', 'Name', 'Type', 'Deadline', 'Status'],
+      ['R05-SPRINT', 'Miami Grand Prix (Sprint)', 'Sprint', fmt(DL), 'OPEN'],
+      ['R05-MAIN', 'Miami Grand Prix', 'Main', fmt(DL), 'OPEN'],
+      ['R06-MAIN', 'Emilia Romagna Grand Prix', 'Main', fmt(DL2), 'OPEN'],
+      ['R04-MAIN', 'Japanese Grand Prix', 'Main', fmt(NOW - 3600000), 'OPEN']],
+    Players: [['Time', 'Name'], ['', 'Alice'], ['', 'Bob'], ['', 'Cara']],
+    Predictions: [['Time', 'Player', 'RaceID'], ['', 'Alice', 'R05-SPRINT'], ['', 'alice', 'R05-MAIN'], ['', 'Bob', 'R05-MAIN']]
+  });
+  PROPS = {}; PUSHES = []; PUSH_FAIL = false;
+  let r = G.autoDeadlineReminders();
+  t('แจ้งเตือน: ไม่มีคีย์ = ไม่ส่ง', [r.success, PUSHES.length], [false, 0]);
+
+  PROPS.ONESIGNAL_REST_API_KEY = 'os_v2_app_test';
+  r = G.autoDeadlineReminders();
+  t('แจ้งเตือน 24 ชม.: ส่งครั้งเดียวรวม Sprint+Main ถึงคนที่ยังส่งไม่ครบ', PUSHES.map(p => p.body.include_aliases.external_id), [['Bob', 'Cara']]);
+  t('แจ้งเตือน 24 ชม.: ข้อความ + หัวคีย์', [/Miami Grand Prix ปิดรับใน 24 ชั่วโมง/.test(PUSHES[0].body.contents.en), PUSHES[0].o.headers.Authorization, PUSHES[0].body.app_id], [true, 'Key os_v2_app_test', 'c8d50ad3-c024-4c14-be21-45df9aaaa061']);
+  G.autoDeadlineReminders();
+  t('แจ้งเตือน 24 ชม.: ไม่ส่งซ้ำ', PUSHES.length, 1);
+
+  NOW = DL - 90 * 60000; // เหลือ 1.5 ชม.
+  G.autoDeadlineReminders();
+  t('แจ้งเตือน 2 ชม.: ส่งอีกครั้ง', [PUSHES.length, /2 ชั่วโมง/.test(PUSHES[1].body.contents.en)], [2, true]);
+  G.autoDeadlineReminders();
+  t('แจ้งเตือน 2 ชม.: ไม่ส่งซ้ำ / สนามที่หมดเวลาแล้วไม่แจ้ง', PUSHES.length, 2);
+
+  NOW = DL2 - 60 * 60000; // สนามถัดไปเหลือ 1 ชม. (ไม่เคยส่ง 24 ชม.) → ส่งแค่ 2 ชม. ครั้งเดียว
+  G.autoDeadlineReminders();
+  t('แจ้งเตือน: เปิดสนามช้า ส่งเฉพาะช่วงล่าสุด ไม่ส่งย้อน', [PUSHES.length, /2 ชั่วโมง/.test(PUSHES[2].body.contents.en), PUSHES[2].body.include_aliases.external_id], [3, true, ['Alice', 'Bob', 'Cara']]);
+  G.autoDeadlineReminders();
+  t('แจ้งเตือน: 24 ชม. ของสนามนั้นไม่ส่งย้อนหลัง', PUSHES.length, 3);
+  t('แจ้งเตือน: บันทึกใน AutoLog', SS.getSheetByName('AutoLog').data.slice(1).map(x => x[2]), ['แจ้งเตือนก่อนปิดรับ 24 ชั่วโมง', 'แจ้งเตือนก่อนปิดรับ 2 ชั่วโมง', 'แจ้งเตือนก่อนปิดรับ 2 ชั่วโมง']);
+
+  // ทุกคนส่งแล้ว → ไม่ส่ง · ส่งไม่สำเร็จ → บันทึกสาเหตุ
+  SS.getSheetByName('Races').data.push(['R07-MAIN', 'Monaco Grand Prix', 'Main', fmt(NOW + 10 * 3600000), 'OPEN']);
+  ['Alice', 'Bob', 'Cara'].forEach(n => SS.getSheetByName('Predictions').data.push(['', n, 'R07-MAIN']));
+  PUSH_FAIL = true;
+  SS.getSheetByName('Races').data.push(['R08-MAIN', 'Spanish Grand Prix', 'Main', fmt(NOW + 12 * 3600000), 'OPEN']);
+  G.autoDeadlineReminders();
+  const last = SS.getSheetByName('AutoLog').data.slice(-2).map(x => x[3]);
+  t('แจ้งเตือน: ทุกคนส่งแล้วไม่แจ้ง / ส่งไม่สำเร็จบันทึกสาเหตุ', [PUSHES.length, /ทุกคนส่งโพยแล้ว/.test(last[0]), /ส่งไม่สำเร็จ \(HTTP 400/.test(last[1])], [4, true, true]);
+}

@@ -138,7 +138,7 @@
 
   <!-- Floating Bottom Nav (F1 Official Style) -->
   <div class="d-flex f1-nav-tabs">
-    <div class="f1-nav-item"><button class="f1-nav-link active" onclick="showTab('tab-lb', this)"><i class="fa-solid fa-trophy"></i><span>STANDINGS</span></button></div>
+    <div class="f1-nav-item"><button class="f1-nav-link active" onclick="showTab('tab-lb', this)"><i class="fa-solid fa-house"></i><span>HOME</span></button></div>
     <div class="f1-nav-item"><button class="f1-nav-link" onclick="showTab('tab-pred', this)"><i class="fa-solid fa-flag-checkered"></i><span>PREDICT</span></button></div>
     <div class="f1-nav-item">
   <button class="f1-nav-link" onclick="showTab('tab-center', this)">
@@ -152,7 +152,7 @@
   <div class="container px-0" style="max-width: 540px;">
 
         <!-- =========================================================
-         🏎️ BOXBOX HOME HEADER WRAPPER (แสดงเฉพาะแท็บแรก STANDINGS)
+         🏎️ BOXBOX HOME HEADER WRAPPER (แสดงเฉพาะแท็บแรก HOME)
          ========================================================= -->
     <div id="boxboxHomeSections">
       
@@ -399,7 +399,7 @@
         <!-- หัวข้อ + ตัวเลือกสนาม (เลือกเป็นสุดสัปดาห์ ไม่แยก Sprint) -->
         <div class="pd-head">
           <h2 class="rc-sec-title rc-sec-title-lg m-0 pd-title">PREDICTION FORM</h2>
-          <div class="rcx-link rcx-weekend"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+          <div class="rcx-link rcx-weekend rcx-pred-open"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
         </div>
 
         <!-- ข้อมูลสนาม -->

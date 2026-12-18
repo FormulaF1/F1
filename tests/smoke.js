@@ -168,6 +168,26 @@ function ixLaps(key) {
 
   await p.evaluate(() => showTab('tab-pred', document.querySelectorAll('.f1-nav-link')[1])); await p.waitForTimeout(2000);
   check(await p.locator('#tab-pred .pd-slot').count() >= 4, 'PREDICT: มีช่อง P1-P4');
+  // Sprint (R22) หมดเวลาแล้วแต่ GP ยังเปิด: ตัวเลือกสนามมีแค่สนามที่เปิดรับ · ไม่แสดง CLOSED · ทาย GP ต่อได้
+  const pdOpen = await p.evaluate(() => ({
+    sel: Array.from(document.getElementById('selRace').options).filter(o => o.value).map(o => o.value + ':' + (o.dataset.sprintId || '')).join(','),
+    pick: Array.from(document.querySelectorAll('.rcx-pred-open select option')).filter(o => o.value).map(o => o.value).join(','),
+    tabs: getComputedStyle(document.getElementById('pdTabs')).display, closed: isPredictDeadlinePassed(), btn: document.getElementById('btnPred').disabled }));
+  check(pdOpen.sel === 'R22-MAIN:' && pdOpen.pick === 'R22-MAIN' && pdOpen.tabs === 'none' && !pdOpen.closed && !pdOpen.btn, 'PREDICT: Sprint ปิดแล้ว GP ยังเปิด → เหลือ GP ให้ทายต่อ ตัวเลือกสนามมีเฉพาะสนามที่เปิดรับ [' + JSON.stringify(pdOpen) + ']');
+  check((await p.locator('.f1-nav-link').first().innerText()).trim() === 'HOME', 'เมนูแรกชื่อ HOME');
+  // Sprint หมดเวลาระหว่างเปิดหน้าอยู่: สลับเป็น GP อย่างเดียว โพย GP ที่เลือกค้างไว้ยังอยู่
+  const spSwitch = await p.evaluate(async () => {
+    const sp = globalRaces.find(r => r.id === 'R22-SPRINT'), old = sp.deadline;
+    const t = new Date(Date.now() + 2500 + 7 * 3600e3); sp.deadline = t.toISOString().slice(0, 19).replace('T', ' ');
+    buildPredictRaceSelect(); document.getElementById('selRace').value = 'R22-MAIN'; onRaceChange();
+    const before = pairedSprintRaceId;
+    document.getElementById('pos1').value = 'Max Verstappen'; updateCardUI('pos1', 'Max Verstappen');
+    await new Promise(r => setTimeout(r, 4500));
+    const res = [before, pairedSprintRaceId, document.getElementById('pos1').value, isPredictDeadlinePassed()].join('|');
+    sp.deadline = old; buildPredictRaceSelect(); document.getElementById('selRace').value = 'R22-MAIN'; onRaceChange();
+    return res;
+  });
+  check(spSwitch === 'R22-SPRINT||Max Verstappen|false', 'PREDICT: Sprint หมดเวลาระหว่างเปิดหน้า → สลับเป็น GP เก็บโพยไว้ [' + spSwitch + ']');
 
   await p.evaluate(() => setRaceContext('R22-MAIN')); await p.waitForTimeout(2500);
   check(await p.locator('#ixPredPill .ix-pill:not(.off)').count() === 1, 'PREDICT: มีปุ่ม "ข้อมูลช่วยทาย" (FP2 จบแล้ว)');
