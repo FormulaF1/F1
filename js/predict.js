@@ -114,8 +114,7 @@ function buildDriverGrid() {
     byTeam[info.team].push(name);
   });
 
-  let html = '<div class="pd-search-wrap"><i class="fa-solid fa-magnifying-glass"></i>' +
-    '<input type="search" id="driverSearchInput" class="pd-search" placeholder="ค้นหานักแข่ง / ทีม" autocomplete="off" oninput="filterDriverGrid(this.value)"></div>';
+  let html = '';
 
   groups.forEach(function(team) {
     const color = (DRIVER_INFO[byTeam[team][0]] || {}).color || '#888';
@@ -126,7 +125,7 @@ function buildDriverGrid() {
       const logoUrl = TEAM_LOGOS[info.team] ? getDriveDirectLink(TEAM_LOGOS[info.team]) : '';
       const logoHtml = logoUrl ? '<img src="' + logoUrl + '" class="driver-pick-team-logo" alt="">' : '';
 
-      html += '<div class="driver-pick-btn" data-drivername="' + name.replace(/"/g, '&quot;') + '" data-search="' + escapeHtml((name + ' ' + info.team).toLowerCase()) + '" data-team="' + escapeHtml(info.team.toLowerCase()) + '" style="--team-color: ' + info.color + '" onclick="previewDriverBeforeSelect(\'' + safeName + '\')">' +
+      html += '<div class="driver-pick-btn" data-drivername="' + name.replace(/"/g, '&quot;') + '" data-team="' + escapeHtml(info.team.toLowerCase()) + '" style="--team-color: ' + info.color + '" onclick="previewDriverBeforeSelect(\'' + safeName + '\')">' +
                 '<div class="driver-pick-badges"></div>' +
                 '<div class="driver-pick-name">' + escapeHtml(name) + '</div>' +
                 '<div class="driver-pick-team">' + escapeHtml(info.team) + logoHtml + '</div>' +
@@ -135,20 +134,6 @@ function buildDriverGrid() {
     });
   });
   container.innerHTML = html;
-}
-
-// ค้นหานักแข่ง: ซ่อนการ์ดที่ไม่ตรง และซ่อนหัวทีมที่ไม่มีการ์ดเหลือ
-function filterDriverGrid(query) {
-  const q = String(query || '').trim().toLowerCase();
-  const visibleTeams = {};
-  document.querySelectorAll('#driverGridContainer .driver-pick-btn').forEach(function(btn) {
-    const show = !q || (btn.dataset.search || '').indexOf(q) !== -1;
-    btn.style.display = show ? '' : 'none';
-    if (show) visibleTeams[btn.dataset.team] = true;
-  });
-  document.querySelectorAll('#driverGridContainer .pd-team-hd').forEach(function(hd) {
-    hd.style.display = visibleTeams[hd.dataset.team] ? '' : 'none';
-  });
 }
 
 // ---------- แท็บ Sprint / Grand Prix ----------
@@ -246,10 +231,6 @@ function openDriverSelector(slotId) {
 
   const radioBtn = pdEl('btnTeamRadio');
   if (radioBtn) radioBtn.style.setProperty('display', 'none', 'important');
-
-  // เปิดใหม่ทุกครั้งให้เห็นรายชื่อครบ
-  const search = pdEl('driverSearchInput');
-  if (search && search.value) { search.value = ''; filterDriverGrid(''); }
 
   updateSelectorHeaderTitle(slotId);
   refreshDriverGridBadges();
