@@ -501,13 +501,25 @@ if (typeof updateBoxBoxTrackAndSeasonZone === 'function') {
 function hideAppSplash() {
   const el = document.getElementById('appSplash');
   if (!el || el.classList.contains('is-done')) return;
+  // Bootstrap โหลดแบบไม่บล็อกหน้า: รอให้โหลดเสร็จก่อน ไม่ให้เห็นหน้าที่ยังไม่มีสไตล์ (กันค้าง 10 วินาทีด้านล่างยังทำงาน)
+  const bs = document.getElementById('bsCss');
+  if (bs && bs.media === 'print' && !hideAppSplash.waiting) {
+    hideAppSplash.waiting = true;
+    const go = function() { hideAppSplash.waiting = false; bs.media = 'all'; hideAppSplash(); };
+    bs.addEventListener('load', go); bs.addEventListener('error', go);
+    return;
+  }
+  if (hideAppSplash.waiting) return;
   const wait = Math.max(0, 1600 - (Date.now() - (window.__splashStart || 0)));
   setTimeout(function() {
     el.classList.add('is-done');
     setTimeout(function() { el.remove(); }, 600);
   }, wait);
 }
-setTimeout(hideAppSplash, 10000); // กันค้าง: เน็ตช้ามากก็ปิดหน้าโหลดภายใน 10 วินาที
+setTimeout(function() { // กันค้าง: เน็ตช้ามากก็ปิดหน้าโหลดภายใน 10 วินาที
+  const bs = document.getElementById('bsCss'); if (bs) bs.media = 'all';
+  hideAppSplash.waiting = false; hideAppSplash();
+}, 10000);
 
 function loadData(ignoreCache = false) {
   if (!ignoreCache) {
