@@ -85,7 +85,7 @@ function matchDriverOption(selectId, apiName) {
     if (select.options[i].value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim() === cleanApi) { 
       select.selectedIndex = i; 
       if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
-      return; 
+      return true; 
     } 
   }
   const lastName = cleanApi.split(" ").pop(); 
@@ -93,9 +93,27 @@ function matchDriverOption(selectId, apiName) {
     if (select.options[i].value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().includes(lastName)) { 
       select.selectedIndex = i; 
       if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
-      return; 
+      return true; 
     } 
   }
+  return false;
+}
+
+// P5 จาก Jolpica โดยตรง (ใช้เมื่อเซิร์ฟเวอร์ไม่ส่ง P5 มา เช่น Code.gs รุ่นเก่า)
+// นับเฉพาะคนที่ได้รับการจัดอันดับ (positionText เป็นตัวเลข) เหมือนฝั่งเซิร์ฟเวอร์
+async function fetchOfficialP5_(raceId, isSprint) {
+  const m = String(raceId || '').match(/R0*(\d+)/i);
+  if (!m) return '';
+  const race = (typeof globalRaces !== 'undefined' ? globalRaces : []).find(function(r) { return r.id === raceId; });
+  const dl = race && typeof parseThaiDeadline === 'function' ? parseThaiDeadline(race.deadline) : null;
+  const season = (dl && !isNaN(dl.getTime())) ? dl.getFullYear() : APP_SEASON;
+  const url = 'https://api.jolpi.ca/ergast/f1/' + season + '/' + parseInt(m[1], 10) + '/' + (isSprint ? 'sprint' : 'results') + '.json';
+  const json = await fetchJolpicaCached(url, true).catch(function() { return null; });
+  const item = json && json.MRData && json.MRData.RaceTable && json.MRData.RaceTable.Races && json.MRData.RaceTable.Races[0];
+  const list = item ? (isSprint ? item.SprintResults : item.Results) : null;
+  const p5 = list && list[4];
+  if (!p5 || !p5.Driver || !/^\d+$/.test(String(p5.positionText || p5.position || ''))) return '';
+  return p5.Driver.givenName + ' ' + p5.Driver.familyName;
 }
 
 async function handleFetchOfficialResults() { 
@@ -121,10 +139,14 @@ async function handleFetchOfficialResults() {
       matchDriverOption('adP3', d.p3); 
       matchDriverOption('adP4', d.p4); 
       const p5El = document.getElementById('adP5'); if (p5El) p5El.selectedIndex = 0;
-      if (d.p5) matchDriverOption('adP5', d.p5);
+      const rSel = document.getElementById('adminRace');
+      const sprintSel = rSel.options[rSel.selectedIndex] && rSel.options[rSel.selectedIndex].dataset.type === 'Sprint';
+      const p5Name = d.p5 || await fetchOfficialP5_(raceId, sprintSel);
+      const p5Ok = p5Name ? matchDriverOption('adP5', p5Name) : false;
+      if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
       if (d.fl) matchDriverOption('adFL', d.fl);
       if (d.url) document.getElementById('adLink').value = d.url;
-      showToast(officialRes.msg, 'success');
+      showToast(officialRes.msg + (p5Ok ? '' : (p5Name ? ' (หา P5 "' + p5Name + '" ในรายชื่อไม่เจอ กรุณาเลือกเอง)' : ' (ยังไม่มีผล P5 กรุณาเลือกเอง)')), p5Ok ? 'success' : 'error');
       return;
     }
 
@@ -139,19 +161,23 @@ async function handleFetchOfficialResults() {
       latestPositions[p.driver_number] = p.position;
     });
 
-    let results = { p1: '', p2: '', p3: '', p4: '' };
+    let results = { p1: '', p2: '', p3: '', p4: '', p5: '' };
     (Array.isArray(drivers) ? drivers : []).forEach(d => {
       const pos = latestPositions[d.driver_number];
       if (pos === 1) results.p1 = d.full_name;
       if (pos === 2) results.p2 = d.full_name;
       if (pos === 3) results.p3 = d.full_name;
       if (pos === 4) results.p4 = d.full_name;
+      if (pos === 5) results.p5 = d.full_name;
     });
 
     matchDriverOption('adP1', results.p1); 
     matchDriverOption('adP2', results.p2); 
     matchDriverOption('adP3', results.p3); 
     matchDriverOption('adP4', results.p4); 
+    const p5Fb = document.getElementById('adP5'); if (p5Fb) p5Fb.selectedIndex = 0;
+    matchDriverOption('adP5', results.p5);
+    if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
 
     const raceSelect = document.getElementById('adminRace');
     const isSprint = raceSelect.options[raceSelect.selectedIndex].dataset.type === 'Sprint';
