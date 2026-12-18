@@ -1503,7 +1503,12 @@ function adminSyncOfficialSchedule(pin, seasonYear) {
 
 function saveResultAndCalculate(pin, resultData) {
   { const pinErr = adminPinError_(pin); if (pinErr) return { success: false, msg: pinErr }; }
-  return calculateRace_(resultData);
+  const res = calculateRace_(resultData);
+  // แอดมินกรอกผลเอง = ผลนี้เป็นตัวจริง ระบบอัตโนมัติจะไม่ไปแก้ทับภายหลัง
+  if (res && res.success && resultData && resultData.raceId) {
+    PropertiesService.getScriptProperties().deleteProperty("AUTOCALC_" + String(resultData.raceId).trim());
+  }
+  return res;
 }
 
 // บันทึกผลจริง + ตัดคะแนนทั้งลีก (ใช้ทั้งตอนแอดมินกดเอง และตอนระบบอัตโนมัติ)
@@ -2371,10 +2376,15 @@ function autoRaceManager() {
     const id = String(r[0] || "").trim();
     const status = String(r[4] || "").trim().toUpperCase();
     const dl = r[3] ? new Date(r[3]) : null;
-    if (!id || status === "CALCULATED" || !dl || isNaN(dl.getTime())) return;
+    if (!id || !dl || isNaN(dl.getTime())) return;
     const since = now - dl.getTime();
     const isSprintWeekendMain = /-MAIN$/i.test(id) && sprintRounds[id.toUpperCase().replace(/-MAIN$/, "")];
     const waitHours = AUTO_CALC_AFTER_HOURS + (isSprintWeekendMain ? AUTO_CALC_SPRINT_WEEKEND_EXTRA_HOURS : 0);
+    if (status === "CALCULATED") {
+      // ตัดคะแนนเร็วหลังจบเรซไปแล้ว: ครบ 36 ชม. เทียบกับผลทางการล่าสุดอีกครั้ง (เผื่อโดนลงโทษหลังแข่ง)
+      if (since >= waitHours * 3600000) autoConfirmQuickResult_(id, since, log);
+      return;
+    }
     if (since < waitHours * 3600000 || since > AUTO_CALC_GIVE_UP_DAYS * 86400000) return;
 
     const fetched = fetchOfficialResults_(id);
@@ -2410,8 +2420,8 @@ function autoRaceManager() {
 function installAutoRaceManager() {
   removeAutoRaceManager();
   ScriptApp.newTrigger("autoRaceManager").timeBased().everyHours(1).create();
-  ScriptApp.newTrigger("autoDeadlineReminders").timeBased().everyMinutes(15).create();
-  Logger.log("✅ เปิดระบบอัตโนมัติแล้ว: เปิดสนาม/ตัดคะแนนทุก 1 ชั่วโมง · แจ้งเตือนคนที่ยังไม่ส่งโพยเช็กทุก 15 นาที (ดูประวัติได้ที่ชีต AutoLog)");
+  ScriptApp.newTrigger("autoFrequentTasks").timeBased().everyMinutes(10).create();
+  Logger.log("✅ เปิดระบบอัตโนมัติแล้ว: เปิดสนามทุก 1 ชั่วโมง · ตัดคะแนนทันทีหลังจบเรซ และแจ้งเตือนคนที่ยังไม่ส่งโพย เช็กทุก 10 นาที (ดูประวัติได้ที่ชีต AutoLog)");
   if (!PropertiesService.getScriptProperties().getProperty("ONESIGNAL_REST_API_KEY")) {
     Logger.log("⚠️ ยังไม่ได้ตั้ง ONESIGNAL_REST_API_KEY ใน Script Properties: ระบบแจ้งเตือนจะยังไม่ส่งข้อความจนกว่าจะตั้ง");
   }
@@ -2419,7 +2429,7 @@ function installAutoRaceManager() {
 
 function removeAutoRaceManager() {
   ScriptApp.getProjectTriggers()
-    .filter(t => t.getHandlerFunction() === "autoRaceManager" || t.getHandlerFunction() === "autoDeadlineReminders")
+    .filter(t => ["autoRaceManager", "autoDeadlineReminders", "autoFrequentTasks"].indexOf(t.getHandlerFunction()) >= 0)
     .forEach(t => ScriptApp.deleteTrigger(t));
   Logger.log("ปิดระบบอัตโนมัติแล้ว");
 }
@@ -2435,8 +2445,144 @@ function appendAutoLog_(ss, rows) {
 }
 
 // =========================================================
+// 🏁 ตัดคะแนนทันทีหลังธงหมากรุก (ไม่ต้องรอ 36 ชม.)
+// - autoFrequentTasks ทำงานทุก 10 นาที: สนามที่ปิดรับแล้วแต่ยังไม่ตัดคะแนน (ภายใน 4 วัน) ลองดึงผล
+//   1) Jolpica (ผลทางการ) ก่อน  2) ถ้ายังไม่มี ใช้ OpenF1 หลังเซสชันจบตามตาราง 30 นาที (OpenF1 ฟรีเปิดข้อมูลหลังจบเซสชัน)
+// - ได้ผลแล้วตัดคะแนนจริงใน STANDINGS ทันที และจำไว้ (AUTOCALC_<สนาม>)
+// - ครบ 36 ชม. (autoRaceManager) เทียบกับผลทางการ Jolpica อีกครั้ง ถ้าต่าง (เช่น โดนลงโทษหลังแข่ง) ตัดคะแนนใหม่ให้เอง
+// - แอดมินกรอกผลเองเมื่อไหร่ ระบบจะไม่แก้ทับผลของแอดมิน
+// =========================================================
+const QUICK_CALC_MAX_DAYS = 4;
+const QUICK_CALC_OPENF1_BUFFER_MIN = 30;
+const OPENF1_BASE_URL = "https://api.openf1.org/v1";
+
+function autoFrequentTasks() {
+  try { autoQuickResults(); } catch (e) { appendAutoLog_(SpreadsheetApp.getActiveSpreadsheet(), [[new Date(), "ผลแข่ง", "ตัดคะแนนเร็วไม่สำเร็จ", String(e).slice(0, 300)]]); }
+  try { autoDeadlineReminders(); } catch (e) { appendAutoLog_(SpreadsheetApp.getActiveSpreadsheet(), [[new Date(), "แจ้งเตือน", "ส่งแจ้งเตือนไม่สำเร็จ", String(e).slice(0, 300)]]); }
+}
+
+function resultSignature_(d) {
+  return ["p1", "p2", "p3", "p4", "p5", "fl"].map(k => driverKey_(d[k])).join("|");
+}
+
+function autoQuickResults() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("Races");
+  if (!sheet || sheet.getLastRow() <= 1) return { success: true, calculated: 0 };
+  const props = PropertiesService.getScriptProperties();
+  const now = Date.now();
+  const log = [];
+  let done = 0;
+  sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues().forEach(r => {
+    const id = String(r[0] || "").trim();
+    const status = String(r[4] || "").trim().toUpperCase();
+    const dl = r[3] ? new Date(r[3]) : null;
+    if (!id || status === "CALCULATED" || !dl || isNaN(dl.getTime())) return;
+    const since = now - dl.getTime();
+    if (since <= 0 || since > QUICK_CALC_MAX_DAYS * 86400000) return;
+    const isSprint = String(r[2] || "").trim().toLowerCase() === "sprint" || /-SPRINT$/i.test(id);
+
+    let src = "Jolpica", data = null;
+    const j = fetchOfficialResults_(id);
+    if (j.success && j.data) data = j.data;
+    else { data = fetchOpenF1Results_(isSprint, dl, now); src = "OpenF1"; }
+    if (!data) return; // แข่งยังไม่จบ / ผลยังไม่ออก ลองใหม่รอบหน้า
+
+    const calc = calculateRace_({
+      raceId: id, type: isSprint ? "Sprint" : "Main", p1: data.p1, p2: data.p2, p3: data.p3, p4: data.p4,
+      p5: data.p5, p6: data.p6 || "", fl: isSprint ? "" : data.fl, link: data.url || ""
+    });
+    if (calc.success) {
+      done++;
+      props.setProperty("AUTOCALC_" + id, JSON.stringify({ src: src, at: now, sig: resultSignature_(data) }));
+    }
+    log.push([new Date(), id, calc.success ? "ตัดคะแนนทันทีหลังจบเรซ (" + src + ")" : "ตัดคะแนนไม่สำเร็จ",
+      calc.msg + " | ผล: " + [data.p1, data.p2, data.p3, data.p4].join(", ") + (data.p5 ? " | P5: " + data.p5 : "") + (data.fl && !isSprint ? " | FL: " + data.fl : "")]);
+  });
+  appendAutoLog_(ss, log);
+  return { success: true, calculated: done };
+}
+
+// ครบ 36 ชม.: เทียบผลที่ตัดคะแนนเร็วไว้กับผลทางการล่าสุด ถ้าต่างให้ตัดคะแนนใหม่ (ทำครั้งเดียวต่อสนาม)
+function autoConfirmQuickResult_(id, since, log) {
+  const props = PropertiesService.getScriptProperties();
+  const raw = props.getProperty("AUTOCALC_" + id);
+  if (!raw) return;
+  let meta = {};
+  try { meta = JSON.parse(raw) || {}; } catch (e) {}
+  if (meta.final) return;
+  const j = fetchOfficialResults_(id);
+  if (!j.success || !j.data) {
+    if (since > AUTO_CALC_GIVE_UP_DAYS * 86400000) { meta.final = true; props.setProperty("AUTOCALC_" + id, JSON.stringify(meta)); }
+    return; // ผลทางการยังไม่ออก ลองรอบหน้า
+  }
+  const d = j.data;
+  const sig = resultSignature_(d);
+  if (sig !== meta.sig) {
+    const isSprint = /-SPRINT$/i.test(id) || String(d.type || "").toLowerCase() === "sprint";
+    const calc = calculateRace_({ raceId: id, type: isSprint ? "Sprint" : "Main", p1: d.p1, p2: d.p2, p3: d.p3, p4: d.p4, p5: d.p5, p6: d.p6 || "", fl: isSprint ? "" : d.fl, link: d.url || "" });
+    log.push([new Date(), id, calc.success ? "แก้ผลตามผลทางการล่าสุด (ตัดคะแนนใหม่)" : "แก้ผลไม่สำเร็จ",
+      calc.msg + " | ผลใหม่: " + [d.p1, d.p2, d.p3, d.p4].join(", ") + (d.p5 ? " | P5: " + d.p5 : "") + (d.fl ? " | FL: " + d.fl : "")]);
+    if (!calc.success) return;
+  } else {
+    log.push([new Date(), id, "ยืนยันผลทางการ", "ผลตรงกับที่ตัดคะแนนไว้แล้ว ไม่ต้องแก้"]);
+  }
+  meta.final = true; meta.sig = sig;
+  props.setProperty("AUTOCALC_" + id, JSON.stringify(meta));
+}
+
+function openF1Get_(path) {
+  try {
+    const resp = UrlFetchApp.fetch(OPENF1_BASE_URL + path, { muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) return null;
+    const json = JSON.parse(resp.getContentText() || "null");
+    return Array.isArray(json) ? json : null; // ระหว่างถ่ายทอดสด OpenF1 ฟรีจะตอบเป็นข้อความแจ้ง ไม่ใช่รายการ
+  } catch (e) { return null; }
+}
+
+// ผลจาก OpenF1 หลังเซสชันจบ: หาเซสชัน Race/Sprint ที่เริ่มหลังเวลาปิดรับไม่เกิน 3 วัน
+function fetchOpenF1Results_(isSprint, dl, now) {
+  const dlMs = dl.getTime();
+  const sessions = openF1Get_("/sessions?year=" + dl.getFullYear() + "&session_name=" + (isSprint ? "Sprint" : "Race"));
+  if (!sessions) return null;
+  const sess = sessions
+    .filter(x => { const st = Date.parse(x.date_start); return !isNaN(st) && st >= dlMs - 2 * 3600000 && st <= dlMs + 3 * 86400000; })
+    .sort((a, b) => Date.parse(a.date_start) - Date.parse(b.date_start))[0];
+  if (!sess) return null;
+  const end = Date.parse(sess.date_end || sess.date_start);
+  if (isNaN(end) || now < end + QUICK_CALC_OPENF1_BUFFER_MIN * 60000) return null;
+
+  const results = openF1Get_("/session_result?session_key=" + sess.session_key);
+  if (!results || results.length < 4) return null;
+  const drivers = openF1Get_("/drivers?session_key=" + sess.session_key) || [];
+  const nameOf = num => {
+    const d = drivers.find(x => Number(x.driver_number) === Number(num));
+    if (!d) return "";
+    const first = String(d.first_name || "").trim(), last = String(d.last_name || "").trim();
+    return (first || last) ? (first + " " + last).trim() : String(d.full_name || "").trim();
+  };
+  const ranked = results
+    .filter(x => Number(x.position) > 0)
+    .sort((a, b) => Number(a.position) - Number(b.position));
+  if (ranked.length < 4 || ranked.slice(0, 4).some((x, i) => Number(x.position) !== i + 1)) return null;
+  const top = ranked.slice(0, 4).map(x => nameOf(x.driver_number));
+  if (top.some(n => !n)) return null;
+  const fifth = ranked[4];
+  const p5 = (fifth && Number(fifth.position) === 5 && !fifth.dnf && !fifth.dns && !fifth.dsq) ? nameOf(fifth.driver_number) : "";
+
+  let fl = "";
+  if (!isSprint) {
+    const laps = openF1Get_("/laps?session_key=" + sess.session_key) || [];
+    let best = null;
+    laps.forEach(l => { const t = Number(l.lap_duration); if (t > 0 && (!best || t < best.t)) best = { t: t, n: l.driver_number }; });
+    if (best) fl = nameOf(best.n);
+  }
+  return { p1: top[0], p2: top[1], p3: top[2], p4: top[3], p5: p5, p6: "", fl: fl, url: "" };
+}
+
+// =========================================================
 // ⏰ แจ้งเตือนคนที่ยังไม่ส่งโพย (OneSignal Web Push) · 24 ชม. และ 2 ชม. ก่อนปิดรับ
-// - ทำงานทุก 15 นาที (ติดตั้งพร้อม installAutoRaceManager)
+// - ทำงานทุก 10 นาทีผ่าน autoFrequentTasks (ติดตั้งพร้อม installAutoRaceManager)
 // - ต้องตั้ง Script Properties: ONESIGNAL_REST_API_KEY (คีย์ REST API ของแอปใน OneSignal) · ห้ามใส่คีย์ในไฟล์นี้
 //   ไม่บังคับ: ONESIGNAL_APP_ID (ค่าเริ่มต้นคือ App ID ที่ใช้ใน index.html), APP_URL (ลิงก์ที่เปิดเมื่อแตะแจ้งเตือน)
 // - ส่งเฉพาะผู้เล่นที่ยังไม่ส่งโพยของสุดสัปดาห์นั้น (Sprint + Main รวมเป็นครั้งเดียว) และเปิดรับแจ้งเตือนในแอปไว้แล้ว

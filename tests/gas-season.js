@@ -46,7 +46,7 @@ function makeSS(sheets) {
 }
 
 // ---------- บริการของ Apps Script จำลอง ----------
-let PUSHES = [], PUSH_FAIL = false;
+let PUSHES = [], PUSH_FAIL = false, FETCH_HOOK = null;
 let SS, PROPS, API_RACES, NOW = Date.parse('2026-12-20T00:00:00Z');
 const pad = n => String(n).padStart(2, '0');
 const env = {
@@ -54,13 +54,13 @@ const env = {
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in PROPS ? PROPS[k] : null), setProperty: (k, v) => { PROPS[k] = String(v); }, deleteProperty: k => { delete PROPS[k]; } }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {}, removeAll() {} }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-  UrlFetchApp: { fetch: (u, o) => { if (/onesignal/.test(u)) { PUSHES.push({ u, o, body: JSON.parse(o.payload) }); return { getResponseCode: () => PUSH_FAIL ? 400 : 200, getContentText: () => PUSH_FAIL ? '{"errors":["bad key"]}' : '{"id":"n1"}' }; } return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ MRData: { RaceTable: { Races: API_RACES } } }) }; } },
+  UrlFetchApp: { fetch: (u, o) => { if (FETCH_HOOK) { const h = FETCH_HOOK(u); if (h !== undefined) return { getResponseCode: () => h === null ? 404 : 200, getContentText: () => JSON.stringify(h) }; } if (/onesignal/.test(u)) { PUSHES.push({ u, o, body: JSON.parse(o.payload) }); return { getResponseCode: () => PUSH_FAIL ? 400 : 200, getContentText: () => PUSH_FAIL ? '{"errors":["bad key"]}' : '{"id":"n1"}' }; } return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ MRData: { RaceTable: { Races: API_RACES } } }) }; } },
   Utilities: { base64EncodeWebSafe: x => Buffer.from(x).toString('base64'), formatDate: (d, tz, f) => { const x = new FakeDate(d.getTime() + 7 * 3600000); return f.replace('yyyy', x.getUTCFullYear()).replace('MM', pad(x.getUTCMonth() + 1)).replace('dd', pad(x.getUTCDate())).replace('HH', pad(x.getUTCHours())).replace('mm', pad(x.getUTCMinutes())).replace('ss', pad(x.getUTCSeconds())).replace(/'/g, ''); } },
   Logger: { log() {} }
 };
 const RealDate = Date;
 class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
-const G = new Function(...Object.keys(env), 'Date', src + '; return { autoDeadlineReminders, adminSetupNewSeasonCalendar, adminSyncOfficialSchedule, autoRaceManager, getInitDataFromSheets, scheduleFromFallback_, raceDeadlineOf_ };')(...Object.values(env), FakeDate);
+const G = new Function(...Object.keys(env), 'Date', src + '; return { autoQuickResults, autoFrequentTasks, saveResultAndCalculate, autoDeadlineReminders, adminSetupNewSeasonCalendar, adminSyncOfficialSchedule, autoRaceManager, getInitDataFromSheets, scheduleFromFallback_, raceDeadlineOf_ };')(...Object.values(env), FakeDate);
 
 // ---------- ข้อมูลปี 2026 ----------
 function sheets2026() {
@@ -202,4 +202,83 @@ t('ซิงค์: สำเร็จ ไม่มีต่าง', [r.success,
   G.autoDeadlineReminders();
   const last = SS.getSheetByName('AutoLog').data.slice(-2).map(x => x[3]);
   t('แจ้งเตือน: ทุกคนส่งแล้วไม่แจ้ง / ส่งไม่สำเร็จบันทึกสาเหตุ', [PUSHES.length, /ทุกคนส่งโพยแล้ว/.test(last[0]), /ส่งไม่สำเร็จ \(HTTP 400/.test(last[1])], [4, true, true]);
+}
+
+// 8) ตัดคะแนนทันทีหลังธงหมากรุก: Jolpica ก่อน → OpenF1 หลังเซสชันจบ → ครบ 36 ชม. เทียบผลทางการ
+{
+  const T0 = Date.parse('2027-05-02T19:00:00Z'); // เวลาปิดรับ (1 ชม. ก่อนควอลิฟาย)
+  NOW = T0 + 3600000;
+  const head13 = ['RaceID', 'Name', 'Type', 'Deadline', 'Status', 'Link', 'P1', 'P2', 'P3', 'P4', 'FL', 'P5', 'P6'];
+  SS = makeSS({
+    Races: [head13,
+      ['R06-MAIN', 'Miami Grand Prix', 'Main', new RealDate(T0), 'OPEN', '', '', '', '', '', '', '', ''],
+      ['R07-MAIN', 'Emilia Romagna Grand Prix', 'Main', new RealDate(T0 - 86400000), 'OPEN', '', '', '', '', '', '', '', '']],
+    Players: [['Time', 'Name', 'Score', 'Team', 'PIN'], ['', 'Alice', 0, 'Ferrari', "'1111"]],
+    Predictions: [['Time', 'Player', 'RaceID', 'P1', 'P2', 'P3', 'P4', 'FL', 'Score', 'DRS'],
+      [new RealDate(T0 - 3600000), 'Alice', 'R06-MAIN', 'Max Verstappen', 'Lando Norris', 'Charles Leclerc', 'Oscar Piastri', 'Max Verstappen', '', '']],
+    Leaderboard: [['Rank', 'Name', 'Score', 'Exact']]
+  });
+  PROPS = {};
+  const JOLPICA = {}; // รหัสสนาม → ผล Jolpica (ยังไม่มี = ว่าง)
+  const OF1 = { live: false, ended: false };
+  const race = (start) => ({ session_key: 9100, session_name: 'Race', date_start: new RealDate(start).toISOString(), date_end: new RealDate(start + 2 * 3600000).toISOString() });
+  const RACE_START = T0 + 25 * 3600000;
+  const drv = [[1, 'Max', 'Verstappen'], [4, 'Lando', 'Norris'], [16, 'Charles', 'Leclerc'], [81, 'Oscar', 'Piastri'], [63, 'George', 'Russell']];
+  const jRes = names => ({ MRData: { RaceTable: { Races: [{ url: 'https://x', Results: names.map((n, i) => ({ position: String(i + 1), positionText: String(i + 1), Driver: { givenName: n[1], familyName: n[2] }, FastestLap: i === 0 ? { rank: '1' } : undefined })) }] } } });
+  FETCH_HOOK = u => {
+    if (/jolpi/.test(u)) { const m = u.match(/\/(\d+)\/results\.json/); const k = m && JOLPICA[m[1]]; return k ? jRes(k) : { MRData: { RaceTable: { Races: [] } } }; }
+    if (/openf1/.test(u)) {
+      if (OF1.live) return { detail: 'live session in progress' };
+      if (/sessions\?/.test(u)) return [race(RACE_START - 7 * 86400000), race(RACE_START)];
+      if (/session_result/.test(u)) return OF1.ended ? drv.map((d, i) => ({ position: i + 1, driver_number: d[0], dnf: false, dns: false, dsq: false })) : [];
+      if (/drivers\?/.test(u)) return drv.map(d => ({ driver_number: d[0], first_name: d[1], last_name: d[2] }));
+      if (/laps\?/.test(u)) return [{ driver_number: 1, lap_duration: 91.2 }, { driver_number: 16, lap_duration: 90.8 }, { driver_number: 4, lap_duration: null }];
+    }
+    return undefined;
+  };
+  const row = id => SS.getSheetByName('Races').data.find(r => r[0] === id);
+
+  // ยังไม่แข่ง: ไม่มีอะไรเกิดขึ้น
+  G.autoQuickResults();
+  t('ตัดเร็ว: ยังไม่แข่ง ไม่ตัดคะแนน', [row('R06-MAIN')[4], row('R07-MAIN')[4]], ['OPEN', 'OPEN']);
+
+  // R07: Jolpica มีผลแล้ว → ตัดคะแนนทันที
+  JOLPICA['7'] = [[1, 'Lando', 'Norris'], [2, 'Max', 'Verstappen'], [3, 'Oscar', 'Piastri'], [4, 'Charles', 'Leclerc'], [5, 'George', 'Russell']];
+  G.autoQuickResults();
+  t('ตัดเร็ว (Jolpica): R07 ตัดคะแนนแล้ว + เก็บ P5', [row('R07-MAIN')[4], row('R07-MAIN')[6], row('R07-MAIN')[11], JSON.parse(PROPS['AUTOCALC_R07-MAIN']).src], ['CALCULATED', 'Lando Norris', 'George Russell', 'Jolpica']);
+
+  // R06: ระหว่างแข่ง OpenF1 ปิด (ถ่ายทอดสด) → ไม่ตัด
+  NOW = RACE_START + 60 * 60000; OF1.live = true;
+  G.autoQuickResults();
+  t('ตัดเร็ว: ระหว่างแข่ง OpenF1 ไม่ให้ข้อมูล = ไม่ตัด', row('R06-MAIN')[4], 'OPEN');
+  // จบตามตารางแล้วแต่ยังไม่ถึง 30 นาที → ไม่ตัด
+  OF1.live = false; OF1.ended = true; NOW = RACE_START + 2 * 3600000 + 10 * 60000;
+  G.autoQuickResults();
+  t('ตัดเร็ว: จบไม่ถึง 30 นาที รอก่อน', row('R06-MAIN')[4], 'OPEN');
+  // ครบ 30 นาที Jolpica ยังไม่มี → ใช้ OpenF1
+  NOW = RACE_START + 2 * 3600000 + 31 * 60000;
+  G.autoQuickResults();
+  t('ตัดเร็ว (OpenF1): R06 ตัดคะแนนจริงทันที', [row('R06-MAIN')[4], row('R06-MAIN').slice(6, 12).join('|'), JSON.parse(PROPS['AUTOCALC_R06-MAIN']).src],
+    ['CALCULATED', 'Max Verstappen|Lando Norris|Charles Leclerc|Oscar Piastri|Charles Leclerc|George Russell', 'OpenF1']);
+  t('ตัดเร็ว: คะแนนขึ้นใน STANDINGS', SS.getSheetByName('Leaderboard').data.slice(1).map(r => r[1] + ':' + r[2]).join(','), 'Alice:' + (4 * 4 + 5));
+  t('ตัดเร็ว: บันทึก AutoLog', SS.getSheetByName('AutoLog').data.slice(1).map(r => r[2]), ['ตัดคะแนนทันทีหลังจบเรซ (Jolpica)', 'ตัดคะแนนทันทีหลังจบเรซ (OpenF1)']);
+  G.autoQuickResults();
+  t('ตัดเร็ว: ไม่ตัดซ้ำ', SS.getSheetByName('AutoLog').data.length - 1, 2);
+
+  // ครบ 36 ชม.: ผลทางการ Jolpica ต่าง (Verstappen โดนลงโทษ) → ตัดคะแนนใหม่ให้เอง
+  JOLPICA['6'] = [[4, 'Lando', 'Norris'], [1, 'Max', 'Verstappen'], [16, 'Charles', 'Leclerc'], [81, 'Oscar', 'Piastri'], [63, 'George', 'Russell']];
+  JOLPICA['7'] = JOLPICA['7'];
+  NOW = T0 + 37 * 3600000;
+  G.autoRaceManager();
+  t('36 ชม.: ผลทางการต่าง → ตัดคะแนนใหม่', [row('R06-MAIN')[6], JSON.parse(PROPS['AUTOCALC_R06-MAIN']).final], ['Lando Norris', true]);
+  const logs8 = SS.getSheetByName('AutoLog').data.slice(1).map(r => r[1] + ':' + r[2]);
+  t('36 ชม.: บันทึกแก้ผล / R07 ผลตรง ยืนยัน', [logs8.includes('R06-MAIN:แก้ผลตามผลทางการล่าสุด (ตัดคะแนนใหม่)'), logs8.includes('R07-MAIN:ยืนยันผลทางการ')], [true, true]);
+  const n8 = logs8.length; G.autoRaceManager();
+  t('36 ชม.: เทียบครั้งเดียว', SS.getSheetByName('AutoLog').data.length - 1, n8);
+
+  // แอดมินกรอกผลเอง → ล้างสถานะอัตโนมัติ ระบบไม่แก้ทับ
+  PROPS.AdminPIN = '9999'; PROPS['AUTOCALC_R07-MAIN'] = JSON.stringify({ src: 'OpenF1', sig: 'x' });
+  G.saveResultAndCalculate('9999', { raceId: 'R07-MAIN', type: 'Main', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: 'Max Verstappen', p4: 'Charles Leclerc', p5: '', fl: '' });
+  t('แอดมินกรอกเอง: ระบบไม่แก้ทับ', ['AUTOCALC_R07-MAIN' in PROPS, row('R07-MAIN')[6]], [false, 'Oscar Piastri']);
+  FETCH_HOOK = null;
 }
