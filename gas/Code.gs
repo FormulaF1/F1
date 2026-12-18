@@ -78,6 +78,9 @@ function doPost(e) {
       case "getSeasonRecap":
         result = getSeasonRecap();
         break;
+      case "adminVerifyPin":
+        result = adminVerifyPin(req.pin);
+        break;
       case "adminUpdateRaceSettings":
         result = adminUpdateRaceSettings(req.pin, req.raceId, req.newDeadline, req.newStatus);
         break;
@@ -563,6 +566,12 @@ function adminPinError_(pin) {
 
 function verifyAdminPin(pin) {
   return adminPinError_(pin) === null;
+}
+
+// ประตูแผงแอดมินในแอป: ตรวจ PIN อย่างเดียว (ผิดหลายครั้งก็ล็อกเหมือนคำสั่งแอดมินอื่น)
+function adminVerifyPin(pin) {
+  const err = adminPinError_(pin);
+  return err ? { success: false, msg: err } : { success: true };
 }
 
 // ▶️ รันฟังก์ชันนี้ใน Apps Script Editor เพื่อปลดล็อก Admin PIN ทันที (ไม่ต้องรอ 15 นาที)

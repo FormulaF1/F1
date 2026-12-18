@@ -1109,34 +1109,38 @@
       <!-- =========================================================
        🏎️ FIA RACE CONTROL ADMIN CONSOLE (UPGRADED UI/UX)
        ========================================================= -->
-  <div class="modal fade" id="adminModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-      <div class="modal-content f1-card admin-rc-modal text-white">
-        
-        <!-- 1. Sticky Header + Security PIN Bar + Segmented Nav -->
-        <div class="admin-rc-header">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="d-flex align-items-center gap-2">
-              <span class="rc-pulse-dot"></span>
-              <h6 class="modal-title f1-font text-white m-0" style="letter-spacing: 1.5px; font-weight: 900;">
-                FIA RACE CONTROL <span class="text-danger">CONSOLE</span>
-              </h6>
-            </div>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-          </div>
+  <div class="modal fade ad-glass" id="adminModal" tabindex="-1" aria-hidden="true" aria-label="Race Control">
+    <div class="modal-dialog modal-fullscreen">
+      <div class="modal-content admin-rc-modal text-white">
+        <div class="ad-bg" aria-hidden="true"><div class="lg-beam lg-b1"></div><div class="lg-beam lg-b2"></div><div class="lg-beam lg-b3"></div><div class="lg-dark"></div></div>
 
-          <!-- Security Authorization Bar -->
-          <div class="admin-pin-bar" id="adminPinWrapper">
-            <div class="d-flex align-items-center gap-2">
-              <i class="fa-solid fa-lock text-secondary" id="adminPinIcon"></i>
-              <span class="admin-pin-status" id="adminPinStatusText">LOCKED</span>
+        <!-- 0. ประตู Admin PIN: ต้องปลดล็อกก่อนถึงจะเห็นแผงทำงาน -->
+        <div class="ad-gate" id="adminGate">
+          <button type="button" class="ad-x" data-bs-dismiss="modal" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
+          <div class="ad-door">
+            <div class="ad-shield"><i class="fa-solid fa-lock"></i></div>
+            <h2 class="ad-door-title">RACE <span>CONTROL</span></h2>
+            <div class="ad-door-sub">เฉพาะผู้ดูแลลีก · กรุณาใส่ Admin PIN</div>
+            <div class="ad-pin-pill">
+              <label class="ad-pin-area" for="adminPin">
+                <span class="ad-pin-l">ADMIN PIN:</span>
+                <input type="password" id="adminPin" class="ad-pin-input" placeholder="••••••" autocomplete="off" aria-label="Admin PIN" required oninput="updateAdminPinStatus()" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockAdminGate();}">
+              </label>
+              <button type="button" class="ad-pin-eye" onclick="toggleAdminPinVisibility()" title="แสดง/ซ่อน PIN" aria-label="แสดง/ซ่อน PIN"><i class="fa-regular fa-eye" id="adminPinEyeIcon"></i></button>
+              <button type="button" class="lg-go ad-go" id="adminGateBtn" onclick="unlockAdminGate()" aria-label="ปลดล็อก"><i class="fa-solid fa-chevron-right"></i></button>
             </div>
-            <div class="d-flex align-items-center gap-1 flex-grow-1 justify-content-end">
-              <input type="password" id="adminPin" class="admin-pin-input" placeholder="ENTER ADMIN PIN" oninput="updateAdminPinStatus()" autocomplete="off" required>
-              <button type="button" class="btn-pin-eye" onclick="toggleAdminPinVisibility()" title="Show/Hide PIN">
-                <i class="fa-regular fa-eye" id="adminPinEyeIcon"></i>
-              </button>
-            </div>
+            <div class="ad-door-note">เซิร์ฟเวอร์ตรวจ PIN ทุกครั้งที่บันทึก · ปิดแผงแล้วต้องใส่ใหม่</div>
+          </div>
+        </div>
+
+        
+        <!-- 1. ส่วนหัว + แท็บ (เห็นหลังปลดล็อก) -->
+        <div class="admin-rc-header">
+          <div class="ad-head">
+            <span class="ad-live-dot"></span>
+            <h6 class="ad-head-title m-0">RACE CONTROL</h6>
+            <button type="button" class="ad-unlocked" onclick="lockAdminGate()" title="แตะเพื่อล็อกแผงอีกครั้ง"><i class="fa-solid fa-lock-open me-1"></i>UNLOCKED</button>
+            <button type="button" class="ad-x ad-x-head" data-bs-dismiss="modal" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
           </div>
 
           <!-- Segmented Sub-Tabs (4 โหมดการทำงาน) -->
@@ -1177,47 +1181,41 @@
                 <select id="adminRace" class="form-select admin-select mb-3" required onchange="onAdminRaceChange()"></select>
 
                 <div class="row g-2 mb-3">
-                  <div class="col-6">
+                  <div class="col-12">
                     <label class="admin-field-label"><span class="pos-badge pos-1">1</span> P1 WINNER</label>
                     <div class="admin-driver-select-wrap" id="wrap-adP1">
                       <select id="adP1" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
-                  <div class="col-6">
+                  <div class="col-12">
                     <label class="admin-field-label"><span class="pos-badge pos-2">2</span> P2 SECOND</label>
                     <div class="admin-driver-select-wrap" id="wrap-adP2">
                       <select id="adP2" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
-                  <div class="col-6">
+                  <div class="col-12">
                     <label class="admin-field-label"><span class="pos-badge pos-3">3</span> P3 THIRD</label>
                     <div class="admin-driver-select-wrap" id="wrap-adP3">
                       <select id="adP3" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
-                  <div class="col-6">
+                  <div class="col-12">
                     <label class="admin-field-label"><span class="pos-badge pos-4">4</span> P4 FOURTH</label>
                     <div class="admin-driver-select-wrap" id="wrap-adP4">
                       <select id="adP4" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
-                  <div class="col-6">
+                  <div class="col-12">
                     <label class="admin-field-label"><span class="pos-badge pos-4">5</span> P5 (ไม่บังคับ)</label>
                     <div class="admin-driver-select-wrap" id="wrap-adP5">
                       <select id="adP5" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
-                    </div>
-                  </div>
-                  <div class="col-6">
-                    <label class="admin-field-label"><span class="pos-badge pos-4">6</span> P6 (ไม่บังคับ)</label>
-                    <div class="admin-driver-select-wrap" id="wrap-adP6">
-                      <select id="adP6" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
                   <div class="col-12"><div class="small text-secondary">P5 ใช้คิดคะแนน "คลาด 1 อันดับ" ของ P4 ตามกติกาใหม่ (ฤดูกาล 2027) · ปุ่มดึงผลจริง API เติมให้อัตโนมัติ</div></div>
                 </div>
 
                 <div id="adminDupWarning" class="admin-dup-alert mb-3" style="display: none;">
-                  <i class="fa-solid fa-triangle-exclamation me-2"></i>พบรายชื่อนักแข่งซ้ำกันในอันดับ P1 - P6 กรุณาตรวจสอบ!
+                  <i class="fa-solid fa-triangle-exclamation me-2"></i>พบรายชื่อนักแข่งซ้ำกันในอันดับ P1 - P5 กรุณาตรวจสอบ!
                 </div>
 
                 <div class="mb-3" id="adminFlWrapper">
