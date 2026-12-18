@@ -361,7 +361,7 @@ function buildPredictOpenOptionsHtml() {
   const sel = document.getElementById('selRace');
   const values = sel ? Array.from(sel.options).map(function(o) { return o.value; }).filter(Boolean) : [];
   if (!values.length) return { values: [], html: '<option value="" disabled selected>ยังไม่มีสนามที่เปิดรับคำทาย</option>' };
-  const html = '<option value="" disabled>เลือกสนามที่เปิดรับคำทาย</option>' + values.map(function(v) {
+  const html = values.map(function(v) {
     const r = getRaceById(v);
     const label = r ? (getRaceFlagEmoji(r) + ' ' + getRaceGpLabel(r)) : v;
     return '<option value="' + escapeHtml(v) + '">' + escapeHtml(label) + '</option>';
